@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><!-- أداة داخلية لغرفة الأخبار: لا تُفهرس في محركات البحث -->
+<title>محرر النصوص — Syria24</title>
+<!-- v5.1: الربط بخادم اللوحة (#pe=) وشاشة القفل في الملف المشترك — يُحمَّل قبل أي سكربت آخر -->
+<script src="tools-link.js" data-tool="✍️ محرر النصوص"></script>
+<link rel="icon" type="image/png" href="https://syria24news.github.io/s24news-assets/panel-icons/texted.png">
+<script>
+/* أي خطأ برمجي غير متوقع يظهر في شريط أحمر أسفل الشاشة بدل أن تتعطل الأداة بصمت —
+   حتى يمكن معرفة السبب فوراً (انسخ نص الشريط وأرسله). */
+window.addEventListener('error', function (e) {
+  try {
+    if (!e || !e.message) return;
+    var bar = document.getElementById('s24ErrBar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 's24ErrBar';
+      bar.setAttribute('dir', 'rtl');
+      bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#b42318;color:#fff;font:13px/1.6 Tahoma,Arial,sans-serif;padding:8px 12px;max-height:30vh;overflow:auto;white-space:pre-wrap';
+      bar.title = 'اضغط للإخفاء';
+      bar.onclick = function () { bar.remove(); };
+      (document.body || document.documentElement).appendChild(bar);
+    }
+    bar.textContent += (bar.textContent ? '\n' : '⚠️ حدث خطأ في الأداة (انسخ هذا النص وأرسله للمطوّر — اضغط للإخفاء):\n') +
+      e.message + '  [سطر ' + (e.lineno || '?') + ']';
+  } catch (x) {}
+});
+</script>
+<!-- ============================================================
+     S24News Text Editor — محرر النصوص العربي (Syria24News)
+     ------------------------------------------------------------
+     رقم الإصدار الرسمي = قيمة المتغير APP_VERSION في كود
+     الجافاسكربت أدناه (المصدر الوحيد لرقم الإصدار — ممنوع تكراره
+     يدويًا في أي مكان آخر بالملف؛ كل عرض للإصدار في الواجهة
+     "#appVersionLabel" يُقرأ منه تلقائيًا).
+
+     قاعدة الترقيم (نفس نظام S24News Studio / S24News Photo Editor):
+       • تغيير جوهري/كبير (ميزة رئيسية جديدة، إعادة هيكلة جذرية) → +1.0
+         مثال: v3.0 → v4.0
+       • تغيير صغير (تحسين، إصلاح خلل، تعديل تنسيق)            → +0.1
+         مثال: v3.0 → v3.1
+
+     مكان الأداة (منذ v5.1): صفحة على GitHub Pages فقط —
+       s24news-assets/tools/text-editor.html (اسم ثابت؛ الإصدار في APP_VERSION وحده)
+     تُفتح من مربّع «محرر النصوص» في اللوحة المركزية (نوع 'page')، ولا نسخة منها داخل مشروع Apps Script.
+
+     سجل الإصدارات:
+       v5.1 — تغيير بسيط (عزل الأدوات، الأسبوع 3 — 29 نوفمبر 2026):
+              (1) خرجت الأداة من اللوحة المركزية إلى tools/text-editor.html على GitHub، وحُذف ملف
+                  TextEditor من مشروع Apps Script. الربط وشاشة القفل من الملف المشترك tools-link.js.
+                  لا تستدعي الخادم في شيء، فلا دوال لها في بوابة الأدوات.
+              (2) الترويسة الموحّدة للأدوات: صف واحد بارتفاع 44px (الاسم، الوصف، الإصدار، زر الوضع).
+              (3) خطوط الهوية: Readex Pro للواجهة وIBM Plex Sans Arabic للعناوين بدل Cairo،
+                  وأخضر الهوية #77bd1d بدل #6db200.
+              (4) حُذف كود ميت: رفع الصور إلى Firebase Storage (لم يُعرَّف S24_FIREBASE_CONFIG في أي
+                  مكان قط، فكانت الصور تُدرج Base64 دائماً — وهذا ما يحدث الآن مباشرة) وشريط تقدّم الرفع،
+                  وحارس التخزين المحلي (كان لإطار Google؛ والمتصفح الذي يمنع التخزين تُقفل فيه الأداة أصلاً).
+                  وأيقونة التبويب صارت أيقونة القسم نفسها في اللوحة (panel-icons/texted.png).
+              (5) سهم قائمة «فقرة عادية» كان يغطي أول حرف منها (قاعدة Quill أقوى من قاعدة نقله لليسار).
+       v5.0 — تغيير جوهري (تدقيق وإصلاح + دمج في اللوحة المركزية):
+              (1) الكود المنسوخ صار بأنماط مضمّنة: المحاذاة والاتجاه والإزاحة كانت
+                  أصناف Quill (ql-align-center…) لا يعرفها قالب بلوجر فتضيع المحاذاة.
+              (2) الجدول كان يُدرج مسافات فارغة لأن Quill لا يدعم الجداول — صار له
+                  محرر خلايا، ويُدرج كعلامة ⟦جدول N⟧ تُستبدل بجدول حقيقي عند النسخ.
+              (3) الروابط العربية المرمّزة (%D8…) كانت تُرمَّز مرتين فتنكسر.
+              (4) لصق صورة كان قد يُدرجها مرتين.
+              (5) الوضع الفاتح لم يكن يشمل نوافذ الإدراج المنبثقة.
+              (6) وثيقة HTML كاملة بترميز UTF-8 (كان العربي يظهر رموزاً عند فتح الملف
+                  مباشرة)، وحماية من منع التخزين المحلي، وشريط أحمر لأي خطأ.
+              (7) مكتبة Quill من jsDelivr، مع رسالة واضحة إن تعذّر تحميلها.
+       v4.2 — تغيير بسيط: لون دائرة أيقونة التبويب من الأخضر إلى
+              الأصفر (#FFC107)، مع تحويل لون الحرفين "TE" إلى أسود
+              بدل الأبيض للحفاظ على تباين واضح ومقروئية فوق الأصفر.
+       v4.1 — تغيير بسيط: إضافة أيقونة تبويب (favicon) لتمييز الأداة
+              في تبويب المتصفح — دائرة خضراء (#6db200) بحرفي "TE"
+              أبيضين عريضين، SVG مضمّن Base64 داخل <link rel="icon">،
+              بلا ملف خارجي.
+       v4.0 — تغيير جوهري: (1) حفظ تلقائي للمسودة في localStorage
+              مع شريط استعادة عند إعادة فتح الصفحة، (2) رفع الصور
+              كملفات حقيقية عبر Firebase Storage عند توفر
+              window.S24_FIREBASE_CONFIG (مع سقوط تلقائي آمن لـ
+              Base64 إن لم يتوفر)، (3) تعقيم/تحقق من كل الروابط
+              المُدرجة (نص ورابط صورة) بقائمة بروتوكولات مسموحة +
+              encodeURI()، (4) زر إدراج فيديو يوتيوب وزر إدراج
+              جدول أساسي (HTML مضمّن الأنماط ليصمد بعد النسخ
+              لبلوجر).
+       v3.0 — التوثيق الأول لنظام الترقيم على هذه الأداة (تثبيت
+              APP_VERSION + شارة appVersionLabel)، بلا تغيير وظيفي
+              عن النسخة السابقة غير المرقّمة.
+     ============================================================ -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzAiIGZpbGw9IiNGRkMxMDciLz4KICA8dGV4dCB4PSIzMiIgeT0iMzMiIGZvbnQtZmFtaWx5PSJBcmlhbCwgSGVsdmV0aWNhLCBzYW5zLXNlcmlmIiBmb250LXNpemU9IjI0IiBmb250LXdlaWdodD0iYm9sZCIgZmlsbD0iIzAwMDAwMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiPlRFPC90ZXh0Pgo8L3N2Zz4K">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/quill@1.3.6/dist/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/quill@1.3.6/dist/quill.min.js"></script>
+
+<style>
+/* ================== المتغيرات — موحّدة مع تصميم أدوات غرفة الأخبار (أخضر الهوية #77bd1d) ================== */
+:root {
+  --bg:#1e1e2f;--bg-secondary:#2a2a3c;--text:#e0e0e0;--text-secondary:#9aa0a8;
+  --border:#3e3e55;--primary:#77bd1d;--primary-dark:#5f9a14;--accent:#77bd1d;
+  --danger:#c0392b;--shadow:0 1px 3px rgba(0,0,0,.4);--shadow-lg:0 10px 40px rgba(0,0,0,.5);
+  --radius:14px;--toolbar-bg:#222233;--toolbar-btn-hover:rgba(119,189,29,.12);
+  --toolbar-btn-active:rgba(119,189,29,.2);--picker-bg:#2a2a3c;--editor-bg:#1e1e2f;
+  --blockquote-bg:rgba(119,189,29,.08);--header-bg:#2a2a3c;
+  --header-text:#ffffff;--icon-color:#cccccc;
+  --modal-bg:#2a2a3c;--modal-overlay:rgba(0,0,0,.6);
+  --blue:#2980b9;--purple:#8e44ad;
+}
+/* الوضع الفاتح (اختياري عبر زر التبديل) — الوضع الداكن هو الافتراضي ليطابق محرر الفيديو.
+   v5.0: الصنف على body حتى تشمل الألوان النوافذ المنبثقة أيضاً */
+body{margin:0;padding:0;background:var(--bg);transition:background .3s;}
+.light-mode {
+  --bg:#f0f2f5;--bg-secondary:#ffffff;--text:#111827;--text-secondary:#666;
+  --border:#d0d5dd;--primary:#77bd1d;--primary-dark:#5f9a14;--accent:#77bd1d;
+  --danger:#c0392b;--shadow:0 1px 3px rgba(0,0,0,.08);--shadow-lg:0 10px 30px rgba(0,0,0,.1);
+  --toolbar-bg:#ffffff;--toolbar-btn-hover:rgba(119,189,29,.1);
+  --toolbar-btn-active:rgba(119,189,29,.18);--picker-bg:#ffffff;--editor-bg:#ffffff;
+  --blockquote-bg:rgba(119,189,29,.06);--header-bg:#ffffff;
+  --header-text:#111827;--icon-color:#555555;
+  --modal-bg:#ffffff;
+}
+
+#s24-pro-editor-wrapper {
+  font-family:'Readex Pro','IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;
+  direction:rtl;max-width:960px;margin:16px auto;background:var(--bg);
+  border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);overflow:visible;
+  transition:background .3s,color .3s;color:var(--text);
+}
+/* الترويسة الموحّدة لأدوات غرفة الأخبار (v5.1): صف واحد بارتفاع 44px، كما في الاستوديو وقوالب التواصل */
+.tool-header{
+  display:flex;align-items:center;gap:12px;padding:0 16px;height:44px;box-sizing:border-box;
+  background:var(--header-bg);color:var(--header-text);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:6;direction:rtl;
+  font-family:'Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;transition:background .3s;
+}
+.tool-header h1{margin:0;font-size:16px;font-weight:700;white-space:nowrap;font-family:'IBM Plex Sans Arabic','Readex Pro',sans-serif;}
+.tool-header .sub{font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.tool-header .ver{font-size:10px;color:var(--text-secondary);direction:ltr;white-space:nowrap;letter-spacing:.3px;}
+.tool-header .sp{flex:1;}
+.theme-toggle{
+  background:var(--bg-secondary);border:1px solid var(--border);color:var(--text);
+  height:30px;min-width:34px;padding:0 8px;border-radius:8px;cursor:pointer;font-size:14px;
+  font-family:inherit;transition:border-color .2s,background .2s;
+}
+.theme-toggle:hover{border-color:var(--primary);}
+@media(max-width:768px){.tool-header{padding:0 10px;gap:8px;}.tool-header .sub,.tool-header .ver{display:none;}}
+
+/* ================== شريط الأدوات ================== */
+.ql-toolbar.ql-snow {
+  border:none;border-bottom:1px solid var(--border);background:var(--toolbar-bg);
+  direction:rtl;text-align:right;padding:8px 12px;display:flex;flex-wrap:wrap;
+  gap:4px;align-items:center;transition:background .3s,border-color .3s;
+  border-radius:var(--radius) var(--radius) 0 0;
+}
+.ql-toolbar.ql-snow .ql-formats{margin-right:0;margin-left:8px;display:flex;align-items:center;gap:2px;}
+.ql-snow.ql-toolbar button {
+  height:32px;width:32px;border-radius:6px;border:1px solid transparent;
+  color:var(--icon-color);transition:all .2s;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.ql-snow.ql-toolbar button:hover{border-color:var(--primary);background:var(--toolbar-btn-hover);}
+.ql-snow.ql-toolbar button.ql-active{background:var(--toolbar-btn-active);border-color:var(--primary);color:var(--primary);}
+.ql-snow.ql-toolbar button svg{display:block;color:inherit;}
+.ql-snow.ql-toolbar button svg .ql-stroke,.ql-snow.ql-toolbar button svg line,
+.ql-snow.ql-toolbar button svg polyline,.ql-snow.ql-toolbar button svg path:not(.ql-fill),
+.ql-snow.ql-toolbar button svg rect:not(.ql-fill),.ql-snow.ql-toolbar button svg circle:not(.ql-fill){
+  stroke:currentColor !important;fill:none !important;
+}
+.ql-snow.ql-toolbar button svg .ql-fill,.ql-snow.ql-toolbar button svg .ql-thin{
+  fill:currentColor !important;stroke:none !important;
+}
+.ql-snow.ql-toolbar button svg .ql-stroke.ql-fill{stroke:currentColor !important;fill:currentColor !important;}
+.ql-snow.ql-toolbar button.ql-active svg .ql-stroke{stroke:currentColor !important;}
+.ql-snow.ql-toolbar button.ql-active svg .ql-fill{fill:currentColor !important;}
+
+/* القوائم المنسدلة */
+.ql-snow .ql-picker{height:32px;}
+.ql-snow .ql-picker-label{
+  border:1px solid var(--border) !important;border-radius:6px;
+  background:var(--picker-bg) !important;color:var(--text) !important;
+  padding:4px 10px;transition:all .2s;
+}
+.ql-snow .ql-picker-label:hover{border-color:var(--primary) !important;}
+.ql-snow .ql-picker-label svg .ql-stroke{stroke:var(--text-secondary) !important;fill:none !important;}
+.ql-snow .ql-picker-options{
+  border-radius:8px !important;box-shadow:var(--shadow-lg) !important;
+  border:1px solid var(--border) !important;margin-top:6px !important;
+  background:var(--picker-bg) !important;color:var(--text) !important;
+}
+.ql-snow .ql-picker-item{color:var(--text) !important;padding:6px 12px !important;}
+.ql-snow .ql-picker-item:hover,
+.ql-snow .ql-picker-item.ql-selected{background:var(--toolbar-btn-hover) !important;color:var(--primary) !important;}
+
+/* تعريب وتنسيق العناوين */
+.ql-snow .ql-picker.ql-header{width:140px;text-align:right;}
+.ql-snow .ql-picker-options{right:0;left:auto;text-align:right;direction:rtl;}
+.ql-snow .ql-picker.ql-header .ql-picker-label::before,
+.ql-snow .ql-picker.ql-header .ql-picker-item::before{content:'فقرة عادية' !important;}
+.ql-snow .ql-picker.ql-header .ql-picker-label[data-value="1"]::before,
+.ql-snow .ql-picker.ql-header .ql-picker-item[data-value="1"]::before{content:'عنوان رئيسي H1' !important;}
+.ql-snow .ql-picker.ql-header .ql-picker-label[data-value="2"]::before,
+.ql-snow .ql-picker.ql-header .ql-picker-item[data-value="2"]::before{content:'عنوان فرعي H2' !important;}
+.ql-snow .ql-picker.ql-header .ql-picker-label[data-value="3"]::before,
+.ql-snow .ql-picker.ql-header .ql-picker-item[data-value="3"]::before{content:'عنوان ثانوي H3' !important;}
+.ql-snow .ql-picker.ql-header:not(.ql-color-picker):not(.ql-icon-picker) svg{right:auto;left:5px;margin-top:-9px;}
+.ql-snow .ql-picker.ql-header .ql-picker-label{padding-right:8px;padding-left:20px;}
+
+/* ===== إخفاء الـ align picker الأصلي من Quill تماماً =====
+   سنستبدله بأزرار مخصصة بالكامل عبر JavaScript */
+.ql-snow .ql-picker.ql-align { display:none !important; }
+
+/* ===== أزرار المحاذاة المخصصة ===== */
+.s24-align-group {
+  display:inline-flex;align-items:center;gap:2px;
+}
+.s24-align-btn {
+  height:32px;width:32px;border-radius:6px;border:1px solid transparent;
+  color:var(--icon-color);background:transparent;
+  cursor:pointer;transition:all .2s;
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:0;
+}
+.s24-align-btn:hover{border-color:var(--primary);background:var(--toolbar-btn-hover);}
+.s24-align-btn.active{background:var(--toolbar-btn-active);border-color:var(--primary);color:var(--primary);}
+.s24-align-btn svg{display:block;width:16px;height:16px;}
+
+/* ================== مساحة الكتابة ================== */
+.ql-container.ql-snow{border:none;min-height:400px;font-family:inherit;background:var(--editor-bg);transition:background .3s;}
+.ql-editor{
+  min-height:400px;font-size:18px;line-height:1.9;direction:rtl;text-align:right;
+  padding:25px 30px;color:var(--text);transition:color .3s;
+}
+.ql-editor.ql-blank::before{
+  text-align:right;direction:rtl;right:30px;left:auto;font-style:normal;
+  color:#aaa;font-size:16px;
+}
+.ql-editor ol,.ql-editor ul{padding-right:1.5em;padding-left:0;}
+.ql-editor blockquote{
+  border-right:4px solid var(--accent);border-left:none !important;
+  padding:12px 20px;margin:16px 0;color:var(--text);
+  background:var(--blockquote-bg);border-radius:0 8px 8px 0;
+}
+/* تنسيق الصور داخل المحرر */
+.ql-editor img{
+  max-width:100%;height:auto;border-radius:6px;
+  display:block;margin:10px auto;cursor:pointer;
+  transition:opacity .2s;
+}
+.ql-editor img:hover{opacity:.85;}
+
+/* ================== الفوتر والأزرار ================== */
+.editor-footer{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 25px;background:var(--toolbar-bg);border-top:1px solid var(--border);
+  flex-wrap:wrap;gap:10px;transition:background .3s,border-color .3s;
+  border-radius:0 0 var(--radius) var(--radius);
+}
+.word-count{font-size:13px;color:var(--text-secondary);display:flex;gap:15px;}
+.word-count span{font-weight:bold;color:var(--text);}
+.editor-actions{display:flex;gap:10px;flex-wrap:wrap;}
+.btn{
+  padding:10px 20px;font-size:14px;font-weight:bold;border-radius:10px;cursor:pointer;
+  transition:all .25s;border:none;font-family:inherit;
+  display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
+}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:hover{background:var(--primary-dark);}
+.btn-success{background:var(--blue);color:#fff;}
+.btn-success:hover{background:#1f6a9a;}
+.btn-outline{background:var(--bg-secondary);border:1px solid var(--border);color:var(--text);}
+.btn-outline:hover{background:var(--toolbar-btn-hover);border-color:var(--primary);}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-danger:hover{filter:brightness(1.1);}
+
+/* ================== Toast ================== */
+.toast{
+  position:fixed;bottom:30px;left:50%;transform:translateX(-50%);
+  background:#333;color:#fff;padding:12px 24px;border-radius:30px;
+  font-size:14px;z-index:9999;opacity:0;transition:opacity .3s;
+  pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.2);direction:rtl;
+}
+.toast.show{opacity:1;}
+.toast.success{background:var(--accent);}
+.toast.error{background:var(--danger);}
+
+/* ================== Modal الصورة ================== */
+.img-modal-overlay{
+  display:none;position:fixed;inset:0;background:var(--modal-overlay);
+  z-index:10000;align-items:center;justify-content:center;
+}
+.img-modal-overlay.open{display:flex;}
+.img-modal{
+  background:var(--modal-bg);border-radius:12px;padding:24px;
+  width:min(480px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.3);
+  direction:rtl;font-family:'Readex Pro','IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;
+  color:var(--text);
+}
+.img-modal h3{margin:0 0 16px;font-size:17px;font-weight:700;font-family:'IBM Plex Sans Arabic','Readex Pro',sans-serif;}
+.img-modal label{display:block;font-size:13px;color:var(--text-secondary);margin-bottom:6px;}
+.img-modal input[type="text"]{
+  width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;
+  border:1px solid var(--border);background:var(--bg);color:var(--text);
+  font-size:14px;font-family:inherit;outline:none;transition:border-color .2s;
+  margin-bottom:14px;
+}
+.img-modal input[type="text"]:focus{border-color:var(--primary);}
+.img-modal .modal-sep{text-align:center;color:var(--text-secondary);font-size:13px;margin:4px 0 14px;position:relative;}
+.img-modal .modal-sep::before,.img-modal .modal-sep::after{
+  content:'';display:inline-block;width:38%;height:1px;
+  background:var(--border);vertical-align:middle;margin:0 6px;
+}
+.img-modal .drop-zone{
+  border:2px dashed var(--border);border-radius:10px;padding:28px 16px;
+  text-align:center;cursor:pointer;transition:border-color .2s,background .2s;
+  margin-bottom:16px;color:var(--text-secondary);font-size:14px;
+}
+.img-modal .drop-zone:hover,.img-modal .drop-zone.dragover{
+  border-color:var(--primary);background:var(--toolbar-btn-hover);
+}
+.img-modal .drop-zone input{display:none;}
+.img-modal .drop-zone .dz-icon{font-size:28px;margin-bottom:6px;}
+.img-modal-actions{display:flex;gap:10px;justify-content:flex-end;}
+
+/* ================== قسم الإحصائيات الموسّع ================== */
+.stats-bar{
+  display:flex;gap:20px;flex-wrap:wrap;
+  font-size:13px;color:var(--text-secondary);
+}
+.stats-bar span{font-weight:bold;color:var(--primary);}
+
+/* ================== أزرار لون النص ولون الخلفية ================== */
+.s24-color-group {
+  display:inline-flex;align-items:center;gap:2px;position:relative;
+}
+.s24-color-btn {
+  height:32px;width:32px;border-radius:6px;border:1px solid transparent;
+  color:var(--icon-color);background:transparent;
+  cursor:pointer;transition:all .2s;
+  display:inline-flex;align-items:center;justify-content:center;flex-direction:column;
+  gap:2px;padding:4px;position:relative;
+}
+.s24-color-btn:hover{border-color:var(--primary);background:var(--toolbar-btn-hover);}
+.s24-color-btn svg{display:block;width:14px;height:14px;flex-shrink:0;}
+.s24-color-indicator {
+  width:16px;height:3px;border-radius:2px;
+  transition:background-color .2s;
+}
+
+/* Dropdown لوحة الألوان */
+.s24-color-dropdown {
+  position:absolute;top:calc(100% + 6px);right:0;z-index:5000;
+  background:var(--modal-bg);border:1px solid var(--border);
+  border-radius:10px;padding:10px;
+  box-shadow:0 8px 30px rgba(0,0,0,.18);
+  display:none;width:214px;
+  direction:rtl;box-sizing:border-box;overflow:visible;
+}
+.s24-color-dropdown.open{display:block;}
+.s24-color-dropdown-title {
+  font-size:11px;color:var(--text-secondary);margin-bottom:8px;font-weight:600;
+}
+.s24-color-swatches {
+  display:grid;
+  grid-template-columns:repeat(8, 20px);
+  gap:4px;
+  margin-bottom:6px;
+}
+.s24-color-swatch {
+  width:20px;height:20px;border-radius:3px;cursor:pointer;
+  border:1px solid rgba(0,0,0,.12);box-sizing:border-box;
+  transition:transform .15s,box-shadow .15s;
+}
+.s24-color-swatch:hover{transform:scale(1.2);box-shadow:0 0 0 2px var(--primary);z-index:1;position:relative;}
+.s24-color-swatch.selected{box-shadow:0 0 0 2px var(--primary) !important;}
+.s24-color-divider{
+  height:1px;background:var(--border);margin:4px 0;
+  grid-column:1 / -1;
+}
+.s24-color-custom {
+  display:flex;align-items:center;gap:8px;margin-top:6px;border-top:1px solid var(--border);padding-top:8px;
+}
+.s24-color-custom input[type="color"]{
+  width:28px;height:22px;border:1px solid var(--border);padding:1px;cursor:pointer;
+  border-radius:4px;background:var(--bg);flex-shrink:0;
+}
+.s24-color-custom span{font-size:11px;color:var(--text-secondary);}
+.s24-color-remove {
+  width:100%;margin-top:6px;padding:5px 8px;font-size:11px;
+  border:1px solid var(--border);border-radius:6px;
+  background:transparent;color:var(--text-secondary);cursor:pointer;
+  font-family:inherit;transition:all .2s;text-align:center;
+  display:block;box-sizing:border-box;
+}
+.s24-color-remove:hover{border-color:var(--danger);color:var(--danger);background:rgba(217,48,37,.06);}
+
+/* ================== شريط استعادة المسودة المحفوظة ================== */
+.draft-restore-bar{
+  display:none;align-items:center;justify-content:space-between;gap:10px;
+  background:rgba(119,189,29,.12);border-bottom:1px solid var(--border);
+  padding:10px 20px;font-size:13px;color:var(--text);flex-wrap:wrap;
+}
+.draft-restore-bar.show{display:flex;}
+.draft-restore-bar .draft-actions{display:flex;gap:8px;}
+.draft-restore-bar .btn{padding:6px 14px;font-size:12px;}
+.draft-status{opacity:.8;}
+
+/* ================== حقل رقمي داخل المودالات (لمودال الجدول) ================== */
+.img-modal input[type="number"]{
+  width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;
+  border:1px solid var(--border);background:var(--bg);color:var(--text);
+  font-size:14px;font-family:inherit;outline:none;transition:border-color .2s;
+  margin-bottom:14px;
+}
+.img-modal input[type="number"]:focus{border-color:var(--primary);}
+
+/* ================== الفيديو المُضمّن داخل المحرر ================== */
+.ql-editor iframe{
+  max-width:100%;width:100%;aspect-ratio:16/9;height:auto;
+  border:none;border-radius:6px;display:block;margin:10px auto;
+}
+
+/* ================== الجدول داخل المحرر ================== */
+.ql-editor table{width:100%;border-collapse:collapse;margin:14px 0;}
+.ql-editor table td{border:1px solid var(--border);padding:8px 10px;text-align:right;}
+
+/* ================== محرر خلايا الجدول (v5.0) ================== */
+.tbl-grid-wrap{max-height:45vh;overflow:auto;margin-bottom:14px;border:1px solid var(--border);border-radius:8px;}
+.tbl-grid{border-collapse:collapse;width:100%;}
+.tbl-grid td{padding:2px;border:1px solid var(--border);}
+.tbl-grid input{width:100%;min-width:70px;box-sizing:border-box;padding:6px 8px;border:0;background:var(--bg);color:var(--text);font-family:inherit;font-size:13px;}
+.tbl-grid tr.hdr input{font-weight:bold;background:var(--toolbar-btn-hover);}
+.tbl-size{display:flex;gap:10px;}
+.tbl-size > div{flex:1;}
+.img-modal .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);margin:0 0 12px;cursor:pointer;}
+.img-modal .chk input{width:auto;margin:0;}
+.load-error{max-width:700px;margin:40px auto;padding:20px;border-radius:12px;background:#c0392b;color:#fff;font-family:Tahoma,sans-serif;line-height:1.8;direction:rtl;}
+
+/* ================== Responsive ================== */
+@media(max-width:768px){
+  #s24-pro-editor-wrapper{margin:10px;border-radius:8px;}
+  .ql-editor{padding:15px;font-size:16px;}
+  .editor-footer{padding:10px 15px;}
+  .btn{padding:8px 15px;font-size:13px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ================== HTML ================== -->
+<header class="tool-header">
+  <h1>✍️ محرر النصوص</h1>
+  <span class="sub">كتابة الخبر وتنسيقه ونسخه جاهزاً لبلوجر</span>
+  <span class="ver" id="appVersionLabel"></span>
+  <span class="sp"></span>
+  <button class="theme-toggle" id="themeToggle" type="button" title="الوضع النهاري">☀️</button>
+</header>
+
+<div id="s24-pro-editor-wrapper">
+  <div class="draft-restore-bar" id="draftRestoreBar">
+    <span>📝 توجد مسودة محفوظة تلقائيًا (<span id="draftRestoreTime"></span>) — هل تريد استعادتها؟</span>
+    <div class="draft-actions">
+      <button class="btn btn-primary" id="btnRestoreDraft">استعادة</button>
+      <button class="btn btn-outline" id="btnDismissDraft">تجاهل</button>
+    </div>
+  </div>
+
+  <div id="editor-container"></div>
+
+  <div class="editor-footer">
+    <div class="stats-bar">
+      <div>📝 الكلمات: <span id="wordCount">0</span></div>
+      <div>🔤 الأحرف: <span id="charCount">0</span></div>
+      <div>📄 الفقرات: <span id="paraCount">0</span></div>
+      <div class="draft-status" id="draftStatus"></div>
+    </div>
+    <div class="editor-actions">
+      <button class="btn btn-danger" id="btn-clear">🗑️ مسح</button>
+      <button class="btn btn-outline" id="btn-copy-rich">📄 نسخ Rich Text</button>
+      <button class="btn btn-primary" id="btn-copy-html">📋 نسخ HTML</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- Modal إدراج الصورة -->
+<div class="img-modal-overlay" id="imgModalOverlay">
+  <div class="img-modal">
+    <h3>🖼️ إدراج صورة</h3>
+    <label>رابط URL للصورة</label>
+    <input type="text" id="imgUrlInput" placeholder="https://example.com/image.jpg" dir="ltr">
+    <div class="modal-sep">أو</div>
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="imgFileInput" accept="image/*">
+      <div class="dz-icon">📂</div>
+      <div>اسحب صورة هنا أو <strong>اختر ملفاً</strong></div>
+    </div>
+    <div class="img-modal-actions">
+      <button class="btn btn-outline" id="imgModalCancel">إلغاء</button>
+      <button class="btn btn-primary" id="imgModalInsert">إدراج</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal إدراج فيديو يوتيوب -->
+<div class="img-modal-overlay" id="videoModalOverlay">
+  <div class="img-modal">
+    <h3>🎬 إدراج فيديو يوتيوب</h3>
+    <label>رابط الفيديو</label>
+    <input type="text" id="videoUrlInput" placeholder="https://www.youtube.com/watch?v=..." dir="ltr">
+    <div class="img-modal-actions">
+      <button class="btn btn-outline" id="videoModalCancel">إلغاء</button>
+      <button class="btn btn-primary" id="videoModalInsert">إدراج</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal إدراج جدول -->
+<div class="img-modal-overlay" id="tableModalOverlay">
+  <div class="img-modal">
+    <h3>📊 إدراج جدول</h3>
+    <div class="tbl-size">
+      <div><label>عدد الصفوف</label><input type="number" id="tableRowsInput" value="3" min="1" max="30" dir="ltr"></div>
+      <div><label>عدد الأعمدة</label><input type="number" id="tableColsInput" value="3" min="1" max="12" dir="ltr"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="tableHeaderInput" checked> الصف الأول عناوين أعمدة</label>
+    <div class="tbl-grid-wrap"><table class="tbl-grid" id="tableGrid"></table></div>
+    <label style="margin-top:-6px">يظهر الجدول في المحرر كعلامة ⟦جدول 1⟧، ويصبح جدولاً حقيقياً في الكود المنسوخ.</label>
+    <div class="img-modal-actions">
+      <button class="btn btn-outline" id="tableModalCancel">إلغاء</button>
+      <button class="btn btn-primary" id="tableModalInsert">إدراج</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== JS ================== -->
+<script>
+/* المصدر الوحيد لرقم الإصدار (اسم الملف ثابت على GitHub: tools/text-editor.html) */
+var APP_VERSION = 'S24News_TE_v5.1';
+
+document.addEventListener("DOMContentLoaded", function() {
+
+  if (typeof Quill === 'undefined') {
+    var w0 = document.getElementById('s24-pro-editor-wrapper');
+    var box = document.createElement('div');
+    box.className = 'load-error';
+    box.textContent = '⚠️ تعذّر تحميل مكتبة المحرر (Quill) من الإنترنت. تأكد من الاتصال ثم أعد فتح الأداة.';
+    w0.parentNode.insertBefore(box, w0);
+    return;
+  }
+
+  /* ── شارة رقم الإصدار (تُقرأ من APP_VERSION، لا تُكتب يدويًا) ── */
+  var versionLabel = document.getElementById('appVersionLabel');
+  if (versionLabel) versionLabel.textContent = APP_VERSION;
+
+  /* ── الثيم ── */
+  var themeToggle = document.getElementById('themeToggle');
+  if (localStorage.getItem('editorTheme') === 'light') {
+    document.body.classList.add('light-mode');
+    themeToggle.textContent = '🌙'; themeToggle.title = 'الوضع الليلي';
+  }
+  themeToggle.addEventListener('click', function() {
+    var isLight = document.body.classList.toggle('light-mode');
+    localStorage.setItem('editorTheme', isLight ? 'light' : 'dark');
+    themeToggle.textContent = isLight ? '🌙' : '☀️';
+    themeToggle.title = isLight ? 'الوضع الليلي' : 'الوضع النهاري';
+  });
+
+  /* ── أيقونات Quill المخصصة ── */
+  var icons = Quill.import('ui/icons');
+  icons['bold']       = '<svg viewBox="0 0 18 18"><path class="ql-stroke" d="M5,4H9.5A2.5,2.5,0,0,1,12,6.5v0A2.5,2.5,0,0,1,9.5,9H5Z"/><path class="ql-stroke" d="M5,9h5.5A2.5,2.5,0,0,1,13,11.5v0A2.5,2.5,0,0,1,10.5,14H5Z"/></svg>';
+  icons['italic']     = '<svg viewBox="0 0 18 18"><line class="ql-stroke" x1="7" x2="13" y1="4" y2="4"/><line class="ql-stroke" x1="5" x2="11" y1="14" y2="14"/><line class="ql-stroke" x1="8" x2="10" y1="14" y2="4"/></svg>';
+  icons['underline']  = '<svg viewBox="0 0 18 18"><path class="ql-stroke" d="M5,3V9a4.012,4.012,0,0,0,4,4H9a4.012,4.012,0,0,0,4-4V3"/><rect class="ql-fill" height="1" rx="0.5" ry="0.5" width="12" x="3" y="15"/></svg>';
+  icons['strike']     = '<svg viewBox="0 0 18 18"><line class="ql-stroke" x1="15.5" x2="2.5" y1="8.5" y2="8.5"/><path class="ql-stroke" d="M11.746,3.44A4.3,4.3,0,0,0,9.078,2.5a4.081,4.081,0,0,0-4.22,4.22h0a2.68,2.68,0,0,0,.527,1.72"/><path class="ql-stroke" d="M6.254,14.56A4.3,4.3,0,0,0,8.922,15.5a4.081,4.081,0,0,0,4.22-4.22h0a2.68,2.68,0,0,0-.527-1.72"/></svg>';
+  icons['blockquote'] = '<svg viewBox="0 0 18 18"><rect class="ql-fill" height="10" width="3" x="4" y="4"/><rect class="ql-fill" height="10" width="3" x="11" y="4"/><path class="ql-fill" d="M7,11H5V9H7Zm6,0H11V9h2Z"/></svg>';
+  icons['list']['ordered']  = '<svg viewBox="0 0 18 18"><line class="ql-stroke" x1="7" x2="15" y1="4" y2="4"/><line class="ql-stroke" x1="7" x2="15" y1="9" y2="9"/><line class="ql-stroke" x1="7" x2="15" y1="14" y2="14"/><path class="ql-fill" d="M3.5,6A0.5,0.5,0,0,1,3,5.5V3.085l-0.276.138A0.48,0.48,0,0,1,2.5,3.29a0.483,0.483,0,0,1-.048-0.96l1-.5A0.5,0.5,0,0,1,4,2.5v3A0.5,0.5,0,0,1,3.5,6Z"/><path class="ql-fill" d="M4.5,10h-2a0.5,0.5,0,0,1,0-1H3.9L2.9,10a0.483,0.483,0,0,1,.1.96h-1a0.5,0.5,0,0,1,0-1h0.5L3.4,9H2.5a0.5,0.5,0,0,1,0-1h2a0.5,0.5,0,0,1,.4.8L3.75,10H4.5A0.5,0.5,0,0,1,4.5,10Z"/><path class="ql-fill" d="M4.5,14h-2a0.5,0.5,0,0,1,0-1H3.5a0.5,0.5,0,0,0,0-1H2.5a0.5,0.5,0,0,1,0-1h2a0.5,0.5,0,0,1,0,1H3.5a0.5,0.5,0,0,0,0,1H4.5A0.5,0.5,0,0,1,4.5,14Z"/></svg>';
+  icons['list']['bullet']   = '<svg viewBox="0 0 18 18"><line class="ql-stroke" x1="6" x2="15" y1="4" y2="4"/><line class="ql-stroke" x1="6" x2="15" y1="9" y2="9"/><line class="ql-stroke" x1="6" x2="15" y1="14" y2="14"/><line class="ql-stroke" x1="3" x2="3" y1="4" y2="4"/><line class="ql-stroke" x1="3" x2="3" y1="9" y2="9"/><line class="ql-stroke" x1="3" x2="3" y1="14" y2="14"/></svg>';
+  icons['link']   = '<svg viewBox="0 0 18 18"><line class="ql-stroke" x1="7" x2="11" y1="7" y2="11"/><path class="ql-stroke ql-thin" d="M8.9,4.577a3.476,3.476,0,0,1,.36,4.679A3.476,3.476,0,0,1,5.2,13.985a3.483,3.483,0,0,1-2.6-5.788l1.34-1.545"/><path class="ql-stroke ql-thin" d="M10.835,13.423a3.476,3.476,0,0,1-.36-4.679A3.476,3.476,0,0,1,14.6,4.015a3.483,3.483,0,0,1,2.6,5.788l-1.34,1.545"/></svg>';
+  icons['clean']  = '<svg viewBox="0 0 18 18"><line class="ql-stroke" x1="5" x2="13" y1="3" y2="3"/><line class="ql-stroke" x1="8" x2="10" y1="3" y2="8"/><line class="ql-stroke" x1="5" x2="6" y1="16" y2="8"/><line class="ql-stroke" x1="13" x2="12" y1="16" y2="8"/><line class="ql-stroke" x1="4" x2="14" y1="16" y2="16"/></svg>';
+  icons['undo']   = '<svg viewBox="0 0 18 18"><polygon points="6 10 4 12 2 10 6 10" stroke="currentColor" stroke-width="1" fill="currentColor"/><path stroke="currentColor" stroke-width="1.5" fill="none" d="M8.09,13.91A4.6,4.6,0,0,0,9,14,5,5,0,1,0,4,9"/></svg>';
+  icons['redo']   = '<svg viewBox="0 0 18 18"><polygon points="12 10 14 12 16 10 12 10" stroke="currentColor" stroke-width="1" fill="currentColor"/><path stroke="currentColor" stroke-width="1.5" fill="none" d="M9.91,13.91A4.6,4.6,0,0,1,9,14a5,5,0,1,1,5-5"/></svg>';
+  icons['image']  = '<svg viewBox="0 0 18 18"><rect class="ql-stroke" height="12" width="14" x="2" y="3"/><circle class="ql-fill" cx="6" cy="7" r="1.5"/><polyline class="ql-stroke" points="5 12 7 9 9 11 11 8 14 12"/></svg>';
+  icons['video']  = '<svg viewBox="0 0 18 18"><rect class="ql-stroke" height="12" width="14" x="2" y="3" rx="1.5"/><path class="ql-fill" d="M7.5,6.5 L11.5,9 L7.5,11.5 Z"/></svg>';
+
+  /* ── خيارات شريط الأدوات ── */
+  /* نُبقي {'align':[]} ليُنشئ Quill الـ format group في DOM
+     ثم نُخفيه بـ CSS ونُدخل أزرارنا المخصصة بجانبه */
+  var toolbarOptions = [
+    [{'header':[1,2,3,false]}],
+    ['bold','italic','underline','strike'],
+    ['blockquote'],
+    [{'list':'ordered'},{'list':'bullet'}],
+    [{'align':[]}],
+    [{'color':[]},{'background':[]}],
+    ['link','image','video'],
+    ['undo','redo'],
+    ['clean']
+  ];
+
+  /* إخفاء الـ color/background picker الأفتراضي من Quill — سنستبدله بأزرارنا */
+  var styleHideColorPicker = document.createElement('style');
+  styleHideColorPicker.textContent =
+    '.ql-snow .ql-picker.ql-color { display:none !important; }'
+    + '.ql-snow .ql-picker.ql-background { display:none !important; }';
+  document.head.appendChild(styleHideColorPicker);
+
+  var quill = new Quill('#editor-container', {
+    modules: {
+      toolbar: {
+        container: toolbarOptions,
+        handlers: {
+          'undo':  function(){ this.quill.history.undo(); },
+          'redo':  function(){ this.quill.history.redo(); },
+          'image': function(){ openImgModal(); },
+          'video': function(){ openVideoModal(); },
+          'link':  function(value){
+            if (!value) { this.quill.format('link', false); return; }
+            var range = this.quill.getSelection();
+            if (!range || range.length === 0) { showToast('⚠️ حدّد نصًا أولاً لإضافة رابط','error'); return; }
+            var preview = this.quill.getText(range.index, range.length);
+            var suggestion = /^\S+@\S+\.\S+$/.test(preview) ? ('mailto:' + preview) : 'https://';
+            var raw = window.prompt('أدخل رابط الوجهة:', suggestion);
+            if (raw === null) return;
+            var safe = sanitizeUrl(raw);
+            if (!safe) { showToast('⚠️ الرابط غير صالح أو البروتوكول غير مسموح','error'); return; }
+            this.quill.format('link', safe);
+          }
+        }
+      },
+      history:{delay:1000,maxStack:100,userOnly:true}
+    },
+    theme:'snow',
+    placeholder:'ابدأ الكتابة هنا باللغة العربية...'
+  });
+
+  quill.format('direction','rtl');
+  quill.format('align','right');
+
+  /* ── بناء أزرار المحاذاة المخصصة ──
+     نتجاوز Quill picker تماماً لأنه يُحوّل '' إلى undefined في data-value */
+  var ALIGN_OPTIONS = [
+    { value: 'right',   title: 'يمين',
+      svg: '<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="3" y1="4" x2="15" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="6" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3" y1="12" x2="15" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="6" y1="16" x2="15" y2="16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' },
+    { value: 'center',  title: 'وسط',
+      svg: '<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="3" y1="4" x2="15" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="5" y1="8" x2="13" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3" y1="12" x2="15" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="5" y1="16" x2="13" y2="16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' },
+    { value: 'left',    title: 'يسار',
+      svg: '<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="3" y1="4" x2="15" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3" y1="8" x2="12" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3" y1="12" x2="15" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3" y1="16" x2="10" y2="16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' },
+    { value: 'justify', title: 'ضبط',
+      svg: '<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="3" y1="4" x2="15" y2="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3" y1="8" x2="15" y2="8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3" y1="12" x2="15" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="3" y1="16" x2="15" y2="16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' }
+  ];
+
+  var alignGroup = document.createElement('span');
+  alignGroup.className = 's24-align-group ql-formats';
+  var alignBtns = {};
+
+  ALIGN_OPTIONS.forEach(function(opt) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 's24-align-btn';
+    btn.title = opt.title;
+    btn.innerHTML = opt.svg;
+    btn.dataset.align = opt.value;
+    if (opt.value === 'right') btn.classList.add('active');
+    btn.addEventListener('click', function() {
+      /* Quill يُعامل "right" كـ false — لا نُمرّر قيمة */
+      var quillVal = (opt.value === 'right') ? false : opt.value;
+      quill.format('align', quillVal);
+      Object.values(alignBtns).forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+    });
+    alignBtns[opt.value] = btn;
+    alignGroup.appendChild(btn);
+  });
+
+  /* أضف المجموعة مباشرةً بعد الـ ql-formats التي تحتوي align picker المخفي */
+  var qlAlignEl = document.querySelector('.ql-align');
+  if (qlAlignEl && qlAlignEl.closest('.ql-formats')) {
+    var qlAlignFormats = qlAlignEl.closest('.ql-formats');
+    qlAlignFormats.parentNode.insertBefore(alignGroup, qlAlignFormats.nextSibling);
+  } else {
+    document.querySelector('.ql-toolbar').appendChild(alignGroup);
+  }
+
+  /* مزامنة حالة الأزرار عند تغيّر موضع الكيرسور */
+  quill.on('selection-change', function(range) {
+    if (!range) return;
+    var fmt = quill.getFormat(range);
+    var cur = fmt.align || 'right';
+    Object.values(alignBtns).forEach(function(b){ b.classList.remove('active'); });
+    if (alignBtns[cur]) alignBtns[cur].classList.add('active');
+  });
+
+  /* ══════════════════════════════════════════════════════
+     أزرار لون النص ولون الخلفية المخصصة
+  ══════════════════════════════════════════════════════ */
+  /* لوحة ألوان منظمة في 4 صفوف × 8 ألوان */
+  var COLOR_PALETTE = [
+    /* الصف 1: أسود → أبيض */
+    '#000000','#333333','#555555','#777777','#999999','#bbbbbb','#dddddd','#ffffff',
+    /* الصف 2: ألوان قوية */
+    '#c00000','#ff0000','#ff9900','#ffff00','#00ff00','#00ffff','#4a86e8','#9900ff',
+    /* الصف 3: ألوان متوسطة */
+    '#e06666','#ea9999','#f9cb9c','#ffe599','#b6d7a8','#a2c4c9','#9fc5e8','#b4a7d6',
+    /* الصف 4: ألوان داكنة */
+    '#990000','#b45309','#7d6608','#274e13','#0d4b3c','#1c4587','#1a237e','#4a148c'
+  ];
+
+  function buildColorTool(opts) {
+    /* opts: { format:'color'|'background', iconSvg, title, dropdownTitle } */
+    var group = document.createElement('span');
+    group.className = 's24-color-group ql-formats';
+
+    /* ── الزر الرئيسي ── */
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 's24-color-btn';
+    btn.title = opts.title;
+
+    var iconEl = document.createElement('span');
+    iconEl.style.cssText = 'display:flex;align-items:center;justify-content:center;';
+    iconEl.innerHTML = opts.iconSvg;
+
+    var indicator = document.createElement('span');
+    indicator.className = 's24-color-indicator';
+    var currentColor = opts.format === 'color' ? '#000000' : 'transparent';
+    indicator.style.backgroundColor = currentColor;
+    if (opts.format === 'background') {
+      indicator.style.border = '1px solid var(--border)';
+    }
+
+    btn.appendChild(iconEl);
+    btn.appendChild(indicator);
+
+    /* ── Dropdown ── */
+    var dropdown = document.createElement('div');
+    dropdown.className = 's24-color-dropdown';
+
+    var titleEl = document.createElement('div');
+    titleEl.className = 's24-color-dropdown-title';
+    titleEl.textContent = opts.dropdownTitle;
+    dropdown.appendChild(titleEl);
+
+    var swatchGrid = document.createElement('div');
+    swatchGrid.className = 's24-color-swatches';
+
+    var selectedSwatch = null;
+
+    COLOR_PALETTE.forEach(function(color, idx) {
+      var sw = document.createElement('span');
+      sw.className = 's24-color-swatch';
+      sw.style.backgroundColor = color;
+      sw.title = color;
+      /* حدٌّ للألوان الفاتحة جداً */
+      var light = ['#ffffff','#ffff00','#ffe599','#dddddd','#00ffff','#00ff00'];
+      if (light.indexOf(color) !== -1) {
+        sw.style.border = '1px solid rgba(0,0,0,.20)';
+      }
+      sw.addEventListener('click', function(e) {
+        e.stopPropagation();
+        applyColor(color, sw);
+      });
+      swatchGrid.appendChild(sw);
+    });
+    dropdown.appendChild(swatchGrid);
+
+    /* ── اختيار لون مخصص ── */
+    var customRow = document.createElement('div');
+    customRow.className = 's24-color-custom';
+    var colorPicker = document.createElement('input');
+    colorPicker.type = 'color';
+    colorPicker.value = '#000000';
+    colorPicker.title = 'لون مخصص';
+    var customLabel = document.createElement('span');
+    customLabel.textContent = 'لون مخصص...';
+    colorPicker.addEventListener('input', function(e) {
+      e.stopPropagation();
+      applyColor(colorPicker.value, null);
+    });
+    customRow.appendChild(colorPicker);
+    customRow.appendChild(customLabel);
+    dropdown.appendChild(customRow);
+
+    /* ── زر إزالة اللون ── */
+    var removeBtn = document.createElement('button');
+    removeBtn.className = 's24-color-remove';
+    removeBtn.textContent = opts.format === 'color' ? '✕ إزالة لون النص' : '✕ إزالة لون الخلفية';
+    removeBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      quill.format(opts.format, false);
+      indicator.style.backgroundColor = opts.format === 'background' ? 'transparent' : '#000000';
+      if (selectedSwatch) { selectedSwatch.classList.remove('selected'); selectedSwatch = null; }
+      closeDropdown();
+    });
+    dropdown.appendChild(removeBtn);
+
+    group.appendChild(btn);
+    group.appendChild(dropdown);
+
+    /* ── تطبيق اللون ── */
+    function applyColor(color, swEl) {
+      quill.format(opts.format, color);
+      indicator.style.backgroundColor = color;
+      colorPicker.value = color;
+      if (selectedSwatch) selectedSwatch.classList.remove('selected');
+      if (swEl) { swEl.classList.add('selected'); selectedSwatch = swEl; }
+      closeDropdown();
+    }
+
+    function toggleDropdown(e) {
+      e.stopPropagation();
+      /* أغلق كل الـ dropdowns الأخرى */
+      document.querySelectorAll('.s24-color-dropdown.open').forEach(function(d){
+        if (d !== dropdown) d.classList.remove('open');
+      });
+      dropdown.classList.toggle('open');
+    }
+
+    function closeDropdown() {
+      dropdown.classList.remove('open');
+    }
+
+    btn.addEventListener('click', toggleDropdown);
+
+    /* إغلاق عند النقر خارج */
+    document.addEventListener('click', function() { closeDropdown(); });
+    dropdown.addEventListener('click', function(e) { e.stopPropagation(); });
+
+    /* مزامنة الـ indicator عند تحريك الكيرسور */
+    quill.on('selection-change', function(range) {
+      if (!range) return;
+      var fmt = quill.getFormat(range);
+      var clr = fmt[opts.format];
+      if (clr) {
+        indicator.style.backgroundColor = clr;
+      } else {
+        indicator.style.backgroundColor = opts.format === 'background' ? 'transparent' : '#000000';
+      }
+    });
+
+    return group;
+  }
+
+  /* SVG أيقونة لون النص */
+  var textColorSvg = '<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    + '<path d="M3 15L6.5 4H11.5L15 15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<line x1="5" y1="11" x2="13" y2="11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
+    + '</svg>';
+
+  /* SVG أيقونة لون الخلفية */
+  var bgColorSvg = '<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    + '<rect x="2" y="3" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/>'
+    + '<rect x="5" y="6" width="8" height="4" rx="1" fill="currentColor" opacity="0.4"/>'
+    + '</svg>';
+
+  var textColorGroup = buildColorTool({
+    format: 'color',
+    iconSvg: textColorSvg,
+    title: 'لون النص',
+    dropdownTitle: '🎨 لون النص'
+  });
+
+  var bgColorGroup = buildColorTool({
+    format: 'background',
+    iconSvg: bgColorSvg,
+    title: 'لون خلفية النص',
+    dropdownTitle: '🖍️ لون خلفية النص'
+  });
+
+  /* أضف الأزرار إلى شريط الأدوات — بعد مجموعة المحاذاة */
+  var toolbar_el = document.querySelector('.ql-toolbar');
+  toolbar_el.appendChild(textColorGroup);
+  toolbar_el.appendChild(bgColorGroup);
+
+  /* ── زر إدراج جدول مخصص (Quill لا يدعم الجداول أصلاً) ── */
+  var tableBtn = document.createElement('button');
+  tableBtn.type = 'button';
+  tableBtn.className = 's24-align-btn';
+  tableBtn.title = 'إدراج جدول';
+  tableBtn.innerHTML = '<svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">'
+    + '<rect x="2" y="3" width="14" height="12" rx="1" stroke="currentColor" stroke-width="1.3"/>'
+    + '<line x1="2" y1="7" x2="16" y2="7" stroke="currentColor" stroke-width="1.3"/>'
+    + '<line x1="2" y1="11" x2="16" y2="11" stroke="currentColor" stroke-width="1.3"/>'
+    + '<line x1="7" y1="3" x2="7" y2="15" stroke="currentColor" stroke-width="1.3"/>'
+    + '<line x1="11.5" y1="3" x2="11.5" y2="15" stroke="currentColor" stroke-width="1.3"/></svg>';
+  tableBtn.addEventListener('click', function(){ openTableModal(); });
+  var tableGroup = document.createElement('span');
+  tableGroup.className = 'ql-formats';
+  tableGroup.appendChild(tableBtn);
+  toolbar_el.appendChild(tableGroup);
+
+  /* ── تحسين 1: Clean يحافظ على RTL ── */
+  var toolbar = quill.getModule('toolbar');
+  toolbar.addHandler('clean', function() {
+    var range = quill.getSelection();
+    if (!range) return;
+    if (range.length === 0) quill.removeFormat(0, quill.getLength());
+    else                    quill.removeFormat(range.index, range.length);
+    quill.formatLine(0, quill.getLength(), {'direction':'rtl','align':'right'});
+  });
+
+  /* ── العداد والعداد الفقرات ── */
+  var wordEl  = document.getElementById('wordCount');
+  var charEl  = document.getElementById('charCount');
+  var paraEl  = document.getElementById('paraCount');
+
+  function updateCounts(){
+    var text = quill.getText().trim();
+    charEl.textContent = text.length;
+    wordEl.textContent = text ? text.split(/\s+/).filter(Boolean).length : 0;
+    // عد الفقرات: كل سطر غير فارغ
+    paraEl.textContent = text ? text.split('\n').filter(function(l){ return l.trim(); }).length : 0;
+  }
+
+  /* ── تحسين 2: text-change يضمن RTL + يُحدّث العداد + يُجدول حفظًا تلقائيًا ── */
+  quill.on('text-change', function(delta, oldDelta, source) {
+    updateCounts();
+
+    if (source === 'user') {
+      scheduleDraftSave();
+      setTimeout(function(){
+        var fmt = quill.getFormat();
+        if (fmt.direction !== 'rtl') quill.format('direction','rtl');
+        if (!fmt.align) quill.format('align','right');
+      }, 10);
+    }
+  });
+
+  /* ── التلميحات ── */
+  var tips = {
+    '.ql-bold':'عريض (Ctrl+B)','.ql-italic':'مائل (Ctrl+I)','.ql-underline':'تسطير (Ctrl+U)',
+    '.ql-strike':'يتوسطه خط','.ql-blockquote':'اقتباس',
+    '.ql-list[value="ordered"]':'قائمة رقمية','.ql-list[value="bullet"]':'قائمة نقطية',
+    '.ql-link':'إدراج رابط','.ql-image':'إدراج صورة','.ql-video':'إدراج فيديو يوتيوب',
+    '.ql-undo':'تراجع (Ctrl+Z)','.ql-redo':'إعادة (Ctrl+Y)',
+    '.ql-clean':'مسح التنسيق','.ql-header .ql-picker-label':'نمط النص'
+  };
+  for (var sel in tips) {
+    var el = document.querySelector(sel);
+    if (el) el.setAttribute('title', tips[sel]);
+  }
+
+  /* ── Toast ── */
+  function showToast(msg, type){
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast ' + (type||'');
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function(){ t.classList.remove('show'); }, 2800);
+  }
+
+  /* ── زر المسح ── */
+  document.getElementById('btn-clear').onclick = function(){
+    if (!confirm('هل أنت متأكد من مسح المحتوى بالكامل؟')) return;
+    quill.setText('');
+    TABLES = {}; tableSeq = 0;
+    quill.format('direction','rtl');
+    quill.format('align','right');
+    clearDraft();
+    showToast('تم المسح ✅','success');
+  };
+
+  /* ── نسخ HTML (Clipboard API الحديثة) ── */
+  document.getElementById('btn-copy-html').onclick = function(){
+    if (!quill.getText().trim()) return showToast('⚠️ المحرر فارغ!','error');
+    var html = '<div dir="rtl" style="text-align:right;direction:rtl;">' + exportHtml() + '</div>';
+    /* استخدام Clipboard API الحديثة بدلاً من execCommand */
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(html)
+        .then(function(){ showToast('تم نسخ كود HTML 📋','success'); })
+        .catch(function(){ fallbackCopyText(html,'تم نسخ كود HTML 📋'); });
+    } else {
+      fallbackCopyText(html,'تم نسخ كود HTML 📋');
+    }
+  };
+
+  /* ════════════════════════════════════════
+     v5.0: تحويل كود Quill إلى كود يفهمه بلوجر
+     Quill يحفظ المحاذاة والاتجاه والإزاحة كأصناف (ql-align-center …) لا يعرفها
+     قالب الموقع، فتُحوَّل هنا إلى أنماط مضمّنة، وتُستبدل علامات الجداول بجداولها.
+  ════════════════════════════════════════ */
+  function exportHtml(){
+    var tmp = document.createElement('div');
+    tmp.innerHTML = quill.root.innerHTML;
+    Array.prototype.forEach.call(tmp.querySelectorAll('p'), function(p){
+      var m = TABLE_MARK_RE.exec(p.textContent);
+      if (m && TABLES[m[1]]) {
+        var holder = document.createElement('div');
+        holder.innerHTML = TABLES[m[1]];
+        p.parentNode.replaceChild(holder.firstChild, p);
+      }
+    });
+    Array.prototype.forEach.call(tmp.querySelectorAll('[class]'), function(el){
+      var cls = el.className.split(/\s+/), st = [], keep = [];
+      cls.forEach(function(c){
+        var m;
+        if ((m = /^ql-align-(\w+)$/.exec(c))) st.push('text-align:' + m[1]);
+        else if (c === 'ql-direction-rtl') st.push('direction:rtl');
+        else if ((m = /^ql-indent-(\d+)$/.exec(c))) st.push('padding-right:' + (3 * m[1]) + 'em');
+        else if (c && c.indexOf('ql-') !== 0) keep.push(c);
+      });
+      if (el.tagName === 'IFRAME') {
+        st.push('width:100%;max-width:100%;aspect-ratio:16/9;height:auto;border:0');
+        el.setAttribute('allowfullscreen', '');
+      }
+      if (keep.length) el.className = keep.join(' '); else el.removeAttribute('class');
+      if (st.length) {
+        var old = el.getAttribute('style') || '';
+        el.setAttribute('style', (old ? old.replace(/;?\s*$/, ';') : '') + st.join(';'));
+      }
+    });
+    Array.prototype.forEach.call(tmp.querySelectorAll('img'), function(img){
+      if (!/max-width/.test(img.getAttribute('style') || '')) img.setAttribute('style', 'max-width:100%;height:auto;');
+    });
+    return tmp.innerHTML;
+  }
+
+  /* ── تحسين 3: نسخ Rich Text عبر ClipboardItem الحديثة ── */
+  document.getElementById('btn-copy-rich').onclick = function(){
+    if (!quill.getText().trim()) return showToast('⚠️ المحرر فارغ!','error');
+    var html = '<div dir="rtl" style="text-align:right;direction:rtl;font-family:Tahoma,Arial,sans-serif;">'
+               + exportHtml() + '</div>';
+    var plain = quill.getText();
+
+    /* محاولة ClipboardItem الحديثة (تدعم HTML + plaintext معاً) */
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      try {
+        var item = new ClipboardItem({
+          'text/html':  new Blob([html],  {type:'text/html'}),
+          'text/plain': new Blob([plain], {type:'text/plain'})
+        });
+        navigator.clipboard.write([item])
+          .then(function(){ showToast('تم نسخ النص المنسق 📄','success'); })
+          .catch(function(){ richFallback(html); });
+      } catch(e) { richFallback(html); }
+    } else {
+      richFallback(html);
+    }
+  };
+
+  /* fallback Rich Text: إنشاء عنصر مؤقت + execCommand */
+  function richFallback(html){
+    var div = document.createElement('div');
+    div.innerHTML = html;
+    div.setAttribute('dir','rtl');
+    div.style.cssText = 'position:absolute;left:-9999px;white-space:pre-wrap;word-wrap:break-word;';
+    document.body.appendChild(div);
+    var rng = document.createRange();
+    rng.selectNodeContents(div);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(rng);
+    try { document.execCommand('copy'); showToast('تم نسخ النص المنسق 📄','success'); }
+    catch(e){ showToast('فشل النسخ ❌','error'); }
+    sel.removeAllRanges();
+    document.body.removeChild(div);
+  }
+
+  /* fallback نص عادي */
+  function fallbackCopyText(text, okMsg){
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:absolute;left:-9999px;';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast(okMsg,'success'); }
+    catch(e){ showToast('فشل النسخ ❌','error'); }
+    document.body.removeChild(ta);
+  }
+
+  /* ════════════════════════════════════════
+     تعقيم الروابط (نفس روح encodeURI() المستخدم بالقالب الرئيسي)
+  ════════════════════════════════════════ */
+  var SAFE_URL_PROTOCOLS = ['http:','https:','mailto:','tel:'];
+
+  /* v5.0: الرابط المرمّز مسبقاً (مثل روابط المقالات العربية %D8…) لا يُرمَّز مرة ثانية */
+  function encodeOnce(url){
+    try { return encodeURI(decodeURI(url)); } catch(e) { return encodeURI(url); }
+  }
+  function sanitizeUrl(raw){
+    if (!raw) return null;
+    var url = raw.trim();
+    if (!url) return null;
+    /* روابط نسبية داخل نفس الموقع (تبدأ بـ / أو #) */
+    if (/^[\/#]/.test(url)) return encodeOnce(url);
+    try {
+      var u = new URL(url, window.location.href);
+      if (SAFE_URL_PROTOCOLS.indexOf(u.protocol) === -1) return null;
+      return encodeOnce(url);
+    } catch(e) { return null; }
+  }
+
+  function sanitizeImageUrl(raw){
+    if (!raw) return null;
+    var url = raw.trim();
+    /* لا نُشفّر Data URI (صور Base64 صالحة) كي لا نُفسدها */
+    if (/^data:image[\/]/i.test(url)) return url;
+    return sanitizeUrl(url);
+  }
+
+  /* ════════════════════════════════════════
+     قراءة الصورة المرفوعة: تُدرج Base64 داخل المقالة (لا رفع إلى خادم)
+  ════════════════════════════════════════ */
+  function readImageFile(file, onDone){
+    var reader = new FileReader();
+    reader.onload = function(ev){ onDone(ev.target.result); };
+    reader.onerror = function(){ showToast('⚠️ تعذّرت قراءة الصورة','error'); };
+    reader.readAsDataURL(file);
+  }
+
+  /* ════════════════════════════════════════
+     الحفظ التلقائي للمسودة (localStorage)
+  ════════════════════════════════════════ */
+  var DRAFT_KEY = 's24te_autosave_draft';
+  var draftStatusEl = document.getElementById('draftStatus');
+  var draftSaveTimer = null;
+
+  function updateDraftStatus(ts){
+    if (!draftStatusEl) return;
+    if (!ts) { draftStatusEl.textContent = ''; return; }
+    var d = new Date(ts);
+    var hh = String(d.getHours()).padStart(2,'0');
+    var mm = String(d.getMinutes()).padStart(2,'0');
+    draftStatusEl.textContent = '💾 آخر حفظ تلقائي: ' + hh + ':' + mm;
+  }
+
+  function saveDraft(){
+    try {
+      if (!quill.getText().trim()) { localStorage.removeItem(DRAFT_KEY); updateDraftStatus(null); return; }
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ html: quill.root.innerHTML, tables: TABLES, tableSeq: tableSeq, savedAt: Date.now() }));
+      updateDraftStatus(Date.now());
+    } catch(e) { /* تجاوز حصة التخزين أو غيره — نتجاهل بصمت */ }
+  }
+
+  function scheduleDraftSave(){
+    clearTimeout(draftSaveTimer);
+    draftSaveTimer = setTimeout(saveDraft, 1500);
+  }
+
+  function clearDraft(){
+    try { localStorage.removeItem(DRAFT_KEY); } catch(e){}
+    updateDraftStatus(null);
+  }
+
+  /* فحص وجود مسودة سابقة عند التحميل */
+  (function checkDraft(){
+    try {
+      var raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return;
+      var draft = JSON.parse(raw);
+      if (!draft || !draft.html) return;
+      var bar = document.getElementById('draftRestoreBar');
+      var timeEl = document.getElementById('draftRestoreTime');
+      var d = new Date(draft.savedAt);
+      var hh = String(d.getHours()).padStart(2,'0');
+      var mm = String(d.getMinutes()).padStart(2,'0');
+      timeEl.textContent = hh + ':' + mm;
+      bar.classList.add('show');
+
+      document.getElementById('btnRestoreDraft').onclick = function(){
+        quill.root.innerHTML = draft.html;
+        if (draft.tables) { TABLES = draft.tables; tableSeq = draft.tableSeq || Object.keys(TABLES).length; }
+        quill.format('direction','rtl');
+        updateCounts();
+        bar.classList.remove('show');
+        showToast('تم استعادة المسودة ✅','success');
+      };
+      document.getElementById('btnDismissDraft').onclick = function(){
+        clearDraft();
+        bar.classList.remove('show');
+      };
+    } catch(e){ /* مسودة تالفة — نتجاهلها بصمت */ }
+  })();
+
+  /* ════════════════════════════════════════
+     إدارة Modal الصورة
+  ════════════════════════════════════════ */
+  var imgModal    = document.getElementById('imgModalOverlay');
+  var imgUrlInput = document.getElementById('imgUrlInput');
+  var dropZone    = document.getElementById('dropZone');
+  var fileInput   = document.getElementById('imgFileInput');
+  var savedRange  = null;   // نحفظ موضع الكيرسور قبل فتح أي مودال إدراج (صورة/فيديو/جدول)
+
+  function openImgModal(){
+    savedRange = quill.getSelection();
+    imgUrlInput.value = '';
+    imgModal.classList.add('open');
+    setTimeout(function(){ imgUrlInput.focus(); }, 100);
+  }
+
+  function closeImgModal(){
+    imgModal.classList.remove('open');
+  }
+
+  function insertImage(src){
+    if (!src) return;
+    var index = savedRange ? savedRange.index : quill.getLength();
+    quill.insertEmbed(index, 'image', src);
+    quill.setSelection(index + 1);
+    closeImgModal();
+    showToast('تم إدراج الصورة ✅','success');
+  }
+
+  function handleImageFile(file){
+    if (!file.type.startsWith('image/')) return showToast('⚠️ الملف ليس صورة','error');
+    if (file.size > 5 * 1024 * 1024) return showToast('⚠️ حجم الصورة أكبر من 5 ميغابايت','error');
+    readImageFile(file, insertImage);
+  }
+
+  document.getElementById('imgModalCancel').onclick = closeImgModal;
+  imgModal.addEventListener('click', function(e){
+    if (e.target === imgModal) closeImgModal();
+  });
+
+  /* إدراج عبر URL */
+  document.getElementById('imgModalInsert').onclick = function(){
+    var url = sanitizeImageUrl(imgUrlInput.value.trim());
+    if (!url) return showToast('⚠️ رابط الصورة غير صالح أو البروتوكول غير مسموح','error');
+    insertImage(url);
+  };
+  imgUrlInput.addEventListener('keydown', function(e){
+    if (e.key === 'Enter') document.getElementById('imgModalInsert').click();
+  });
+
+  /* إدراج عبر رفع ملف */
+  dropZone.addEventListener('click', function(){ fileInput.click(); });
+  fileInput.addEventListener('change', function(){
+    var file = fileInput.files[0];
+    if (!file) return;
+    handleImageFile(file);
+  });
+
+  /* Drag & Drop */
+  dropZone.addEventListener('dragover', function(e){
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+  dropZone.addEventListener('dragleave', function(){
+    dropZone.classList.remove('dragover');
+  });
+  dropZone.addEventListener('drop', function(e){
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    var file = e.dataTransfer.files[0];
+    if (!file) return showToast('⚠️ الملف ليس صورة','error');
+    handleImageFile(file);
+  });
+
+  /* لصق الصور مباشرة (Ctrl+V) */
+  quill.root.addEventListener('paste', function(e){
+    var items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (var i = 0; i < items.length; i++){
+      if (items[i].type.indexOf('image') !== -1){
+        e.preventDefault();
+        e.stopPropagation();
+        var file = items[i].getAsFile();
+        if (file.size > 5 * 1024 * 1024) return showToast('⚠️ حجم الصورة أكبر من 5 ميغابايت','error');
+        var pasteRange = quill.getSelection() || {index: quill.getLength()};
+        readImageFile(file, function(url){
+          quill.insertEmbed(pasteRange.index, 'image', url);
+          quill.setSelection(pasteRange.index + 1);
+          showToast('تم لصق الصورة ✅','success');
+        });
+        break;
+      }
+    }
+  }, true); /* v5.0: مرحلة الالتقاط — قبل معالج Quill فلا تُدرج الصورة مرتين */
+
+  /* ════════════════════════════════════════
+     إدارة Modal الفيديو (يوتيوب)
+  ════════════════════════════════════════ */
+  var videoModal    = document.getElementById('videoModalOverlay');
+  var videoUrlInput = document.getElementById('videoUrlInput');
+
+  function openVideoModal(){
+    savedRange = quill.getSelection();
+    videoUrlInput.value = '';
+    videoModal.classList.add('open');
+    setTimeout(function(){ videoUrlInput.focus(); }, 100);
+  }
+  function closeVideoModal(){ videoModal.classList.remove('open'); }
+
+  function extractYouTubeId(url){
+    var m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+
+  document.getElementById('videoModalCancel').onclick = closeVideoModal;
+  videoModal.addEventListener('click', function(e){
+    if (e.target === videoModal) closeVideoModal();
+  });
+  document.getElementById('videoModalInsert').onclick = function(){
+    var raw = videoUrlInput.value.trim();
+    var id = extractYouTubeId(raw);
+    if (!id) return showToast('⚠️ رابط يوتيوب غير صالح','error');
+    var embed = 'https://www.youtube.com/embed/' + id;
+    var index = savedRange ? savedRange.index : quill.getLength();
+    quill.insertEmbed(index, 'video', embed);
+    quill.setSelection(index + 1);
+    closeVideoModal();
+    showToast('تم إدراج الفيديو ✅','success');
+  };
+  videoUrlInput.addEventListener('keydown', function(e){
+    if (e.key === 'Enter') document.getElementById('videoModalInsert').click();
+  });
+
+  /* ════════════════════════════════════════
+     إدارة Modal الجدول (جدول أساسي — أنماط مضمّنة تصمد بعد النسخ لبلوجر)
+  ════════════════════════════════════════ */
+  var tableModal      = document.getElementById('tableModalOverlay');
+  var tableRowsInput  = document.getElementById('tableRowsInput');
+  var tableColsInput  = document.getElementById('tableColsInput');
+
+  var tableGrid       = document.getElementById('tableGrid');
+  var tableHeaderInput= document.getElementById('tableHeaderInput');
+  var TABLES = {};          /* رقم الجدول ← كوده */
+  var tableSeq = 0;
+  var TABLE_MARK_RE = /^\s*⟦جدول (\d+)⟧\s*$/;
+
+  function escHtml(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  /* يبني شبكة خانات بالحجم المطلوب، ويحتفظ بما كُتب سابقاً */
+  function buildTableGrid(){
+    var rows = Math.max(1, Math.min(30, parseInt(tableRowsInput.value, 10) || 1));
+    var cols = Math.max(1, Math.min(12, parseInt(tableColsInput.value, 10) || 1));
+    var old = readGrid();
+    tableGrid.innerHTML = '';
+    for (var r = 0; r < rows; r++){
+      var tr = document.createElement('tr');
+      if (r === 0 && tableHeaderInput.checked) tr.className = 'hdr';
+      for (var c = 0; c < cols; c++){
+        var td = document.createElement('td');
+        var inp = document.createElement('input');
+        inp.type = 'text';
+        inp.placeholder = (r === 0 && tableHeaderInput.checked) ? 'عنوان' : '';
+        inp.value = (old[r] && old[r][c]) || '';
+        td.appendChild(inp); tr.appendChild(td);
+      }
+      tableGrid.appendChild(tr);
+    }
+  }
+  function readGrid(){
+    return Array.prototype.map.call(tableGrid.querySelectorAll('tr'), function(tr){
+      return Array.prototype.map.call(tr.querySelectorAll('input'), function(i){ return i.value; });
+    });
+  }
+  tableRowsInput.addEventListener('input', buildTableGrid);
+  tableColsInput.addEventListener('input', buildTableGrid);
+  tableHeaderInput.addEventListener('change', buildTableGrid);
+
+  function openTableModal(){
+    savedRange = quill.getSelection();
+    tableGrid.innerHTML = '';
+    buildTableGrid();
+    tableModal.classList.add('open');
+  }
+  function closeTableModal(){ tableModal.classList.remove('open'); }
+
+  function buildTableHtml(data, withHeader){
+    var html = '<table style="width:100%;border-collapse:collapse;margin:14px 0;" dir="rtl">';
+    data.forEach(function(row, r){
+      var isH = withHeader && r === 0;
+      html += '<tr>';
+      row.forEach(function(cell){
+        var tag = isH ? 'th' : 'td';
+        html += '<' + tag + ' style="border:1px solid #999999;padding:8px;text-align:right;'
+             + (isH ? 'background:#f2f4f7;font-weight:bold;' : '') + '">'
+             + (cell.trim() ? escHtml(cell.trim()) : '&nbsp;') + '</' + tag + '>';
+      });
+      html += '</tr>';
+    });
+    return html + '</table>';
+  }
+
+  document.getElementById('tableModalCancel').onclick = closeTableModal;
+  tableModal.addEventListener('click', function(e){
+    if (e.target === tableModal) closeTableModal();
+  });
+  document.getElementById('tableModalInsert').onclick = function(){
+    var rows = parseInt(tableRowsInput.value, 10);
+    var cols = parseInt(tableColsInput.value, 10);
+    if (!rows || !cols || rows < 1 || cols < 1 || rows > 30 || cols > 12) {
+      return showToast('⚠️ عدد الصفوف/الأعمدة غير صالح','error');
+    }
+    /* Quill لا يدعم الجداول: نحفظ الجدول ونضع علامته في سطر مستقل، وتُستبدل عند النسخ */
+    tableSeq += 1;
+    TABLES[tableSeq] = buildTableHtml(readGrid(), tableHeaderInput.checked);
+    var index = savedRange ? savedRange.index : Math.max(0, quill.getLength() - 1);
+    var before = (index > 0 && quill.getText(index - 1, 1) !== '\n') ? '\n' : '';
+    quill.insertText(index, before + '⟦جدول ' + tableSeq + '⟧\n', 'user');
+    quill.setSelection(index + before.length + ('⟦جدول ' + tableSeq + '⟧\n').length);
+    scheduleDraftSave();
+    closeTableModal();
+    showToast('تم إدراج الجدول ✅ — يظهر جدولاً حقيقياً عند النسخ','success');
+  };
+
+});
+</script>
+</body>
+</html>
