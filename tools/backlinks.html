@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><!-- أداة داخلية لغرفة الأخبار: لا تُفهرس في محركات البحث -->
+<title>عدّاد الإشارات — Syria24</title>
+<!-- v1.3: الربط بخادم اللوحة (#pe=) وشاشة القفل في الملف المشترك — يُحمَّل قبل أي سكربت آخر -->
+<script src="tools-link.js" data-tool="🔗 عدّاد الإشارات"></script>
+<link rel="icon" type="image/png" href="https://syria24news.github.io/s24news-assets/panel-icons/backlinks.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500&display=swap" rel="stylesheet">
+<!--
+  عدّاد الإشارات — S24News_Backlinks_v1.3
+  مكانها: صفحة على GitHub Pages فقط — s24news-assets/tools/backlinks.html (اسم ثابت؛ الإصدار في APP_VERSION داخل السكربت).
+  تُفتح من مربّع «عدّاد الإشارات» في اللوحة المركزية (نوع 'page')، ولا نسخة منها داخل مشروع Apps Script.
+  تعمل كلها في المتصفح، ولا تستدعي خادم اللوحة في شيء:
+    • المقالات: خلاصة بلوجر (posts ثم pages) عبر JSONP، 150 مقالة للطلب — لا حصة عليها.
+    • فهرس الموسوعة: كما يجلبه tooltip.js تماماً — Firestore glossary/index (قراءة واحدة لكل مسح)،
+      ثم Realtime glossaryIndex.json إن فشل Firestore.
+  الإشارة = اختصار تلميح [[كلمة|شرح]] فقط، لا الذكر النصي ولا رابط <a> عادي.
+-->
+<style>
+:root{
+  --main:#77bd1d;
+  --paper:#f0f2f5;
+  --panel:#ffffff;
+  --field:#ffffff;
+  --ink:#1a1d22;
+  --muted:#5f6773;
+  --line:#dde1e4;
+  --sel:#eef4e6;
+  --linked:#2f7d12;   --linked-bg:#e6f2dc;
+  --fuzzy:#8a5a00;    --fuzzy-bg:#fbefd6;
+  --orphan:#a1441d;   --orphan-bg:#f8e6dc;
+  --unused:#5b4a9a;   --unused-bg:#ece9f6;
+  --broken:#a11d1d;   --broken-bg:#f8e3e3;
+  --note-bg:#f7f8f7;
+}
+/* الوضع الليلي (الافتراضي، كبقية أدوات غرفة الأخبار) — زر ☀️/🌙 في الترويسة، والاختيار يُحفظ في هذا المتصفح */
+body.dark{
+  --paper:#16161f; --panel:#1f1f2b; --field:#262636; --ink:#e8e8ee; --muted:#a0a0b4; --line:#33334a; --sel:#28301f;
+  --linked:#9bd86a;  --linked-bg:#243318;
+  --fuzzy:#f0c35a;   --fuzzy-bg:#3a2f14;
+  --orphan:#f09a74;  --orphan-bg:#3b2219;
+  --unused:#b3a6ee;  --unused-bg:#2b2645;
+  --broken:#ff7b6e;  --broken-bg:#3d1c1c;
+  --note-bg:#1a1a26;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Readex Pro",system-ui,"Segoe UI",Tahoma,sans-serif;
+  font-size:15px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 20px 60px}
+
+/* الترويسة الموحّدة لأدوات غرفة الأخبار: صف واحد بارتفاع 44px، كما في الآيات والاستوديو وقوالب التواصل */
+header{display:flex;align-items:center;gap:12px;padding:0 16px;height:44px;background:var(--panel);border-bottom:1px solid var(--line);border-top:3px solid var(--main);position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:16px;font-weight:700;white-space:nowrap;font-family:"IBM Plex Sans Arabic",sans-serif;color:var(--ink)}
+header .sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+header .ver{font-size:10px;color:var(--muted);direction:ltr;white-space:nowrap;letter-spacing:.3px}
+header .sp{flex:1}
+.theme-btn{height:30px;min-width:34px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);cursor:pointer;font-size:14px;font-weight:400}
+.theme-btn:hover{border-color:var(--main);background:var(--field)}
+@media(max-width:768px){header{padding:0 10px;gap:8px}header .sub,header .ver{display:none}}
+
+code{font-size:.92em}
+h2,.stat b{font-family:"IBM Plex Sans Arabic",sans-serif}
+
+/* ---------- شريط التحكم ---------- */
+.bar{
+  background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  padding:14px 16px;margin:0 0 18px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;
+}
+.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:230px}
+.field label{font-size:12.5px;color:var(--muted)}
+input[type=text]{
+  font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);
+  border-radius:4px;background:var(--field);color:var(--ink);width:100%;
+}
+input[type=text]:focus,button:focus-visible{outline:2px solid var(--main);outline-offset:1px}
+button{
+  font:inherit;font-size:14px;font-weight:600;padding:9px 20px;border-radius:4px;
+  border:1px solid var(--main);background:var(--main);color:#fff;cursor:pointer;
+}
+button:hover{background:#68a818}
+button.ghost{background:var(--field);color:var(--ink);border-color:var(--line);font-weight:500}
+button.ghost:hover{background:var(--sel);border-color:var(--main)}
+button[disabled]{opacity:.45;cursor:default}
+
+/* ---------- حالة وتقدّم ---------- */
+.status{font-size:13.5px;color:var(--muted);min-height:22px;margin-bottom:8px}
+.status.err{color:var(--broken)}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-bottom:14px}
+.prog i{display:block;height:100%;width:0;background:var(--main);transition:width .25s}
+
+/* ---------- إحصاءات ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;margin-bottom:22px;overflow:hidden}
+.stat{background:var(--panel);padding:13px 15px}
+.stat b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3}
+.stat span{font-size:12.5px;color:var(--muted)}
+.stat.is-linked b{color:var(--linked)}
+.stat.is-fuzzy b{color:var(--fuzzy)}
+.stat.is-orphan b{color:var(--orphan)}
+.stat.is-unused b{color:var(--unused)}
+
+/* ---------- شبكة النتائج ---------- */
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.card h2{font-size:14.5px;font-weight:600;margin:0;padding:12px 15px;border-bottom:1px solid var(--line)}
+.card h2 small{font-weight:400;color:var(--muted);font-size:12.5px}
+.filter{padding:10px 15px;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:12.5px;font-weight:500;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--field);color:var(--ink)}
+.chip:hover{background:var(--sel);border-color:var(--line)}
+.chip.on{background:var(--main);border-color:var(--main);color:#fff}
+
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:right;font-weight:500;font-size:12.5px;color:var(--muted);padding:8px 15px;border-bottom:1px solid var(--line)}
+th[data-sort]{cursor:pointer;user-select:none}
+th[data-sort]:hover{color:var(--ink)}
+th .arr{font-size:10px}
+td{padding:9px 15px;border-bottom:1px solid var(--line)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--sel)}
+tbody tr.on{background:var(--sel);box-shadow:inset 3px 0 0 var(--main)}
+.num{font-variant-numeric:tabular-nums;text-align:left;width:1%;white-space:nowrap;color:var(--muted)}
+.term{font-weight:500}
+.tag{font-size:11.5px;padding:1px 7px;border-radius:2px;white-space:nowrap;display:inline-block}
+.tag.link{background:var(--linked-bg);color:var(--linked)}
+.tag.fuzzy{background:var(--fuzzy-bg);color:var(--fuzzy)}
+.tag.no{background:var(--orphan-bg);color:var(--orphan)}
+.tag.unused{background:var(--unused-bg);color:var(--unused)}
+.tag.brk{background:var(--broken-bg);color:var(--broken);margin-inline-start:4px}
+.scroll{max-height:520px;overflow-y:auto}
+
+.empty{padding:26px 15px;color:var(--muted);font-size:13.5px}
+ol.posts{margin:0;padding:0;list-style:none}
+ol.posts li{padding:11px 15px;border-bottom:1px solid var(--line);font-size:14px}
+ol.posts a{color:var(--ink);text-decoration:none}
+ol.posts a:hover{color:var(--main)}
+ol.posts .meta{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.note{font-size:12.5px;color:var(--muted);padding:11px 15px;border-top:1px solid var(--line);background:var(--note-bg)}
+.note.warn{color:var(--fuzzy);background:var(--fuzzy-bg)}
+.note a{color:var(--linked);text-decoration:none}
+.note a:hover{color:var(--main)}
+@media(prefers-reduced-motion:no-preference){tbody tr{transition:background .12s}}
+</style>
+</head>
+<body class="dark">
+<header>
+  <h1>🔗 عدّاد الإشارات</h1>
+  <span class="sub">يمسح مقالات الموقع ويحصي اختصارات التلميح [[كلمة|شرح]] إلى مقالات الموسوعة</span>
+  <span class="ver" id="ver"></span>
+  <span class="sp"></span>
+  <button class="theme-btn" id="themeBtn" type="button" title="الوضع النهاري">☀️</button>
+</header>
+
+<div class="wrap">
+
+  <div class="bar">
+    <div class="field">
+      <label for="blog">عنوان المدونة</label>
+      <input type="text" id="blog" value="https://www.syria24.news" spellcheck="false">
+    </div>
+    <button id="run">ابدأ المسح</button>
+    <button id="exportCsv" class="ghost" hidden>تصدير Excel (CSV)</button>
+    <button id="export" class="ghost" hidden>تصدير JSON</button>
+  </div>
+
+  <div class="status" id="status">اضغط «ابدأ المسح». الجلب يستغرق دقيقة تقريباً حسب عدد المقالات.</div>
+  <div class="prog" id="prog" hidden><i id="progBar"></i></div>
+
+  <div class="stats" id="stats" hidden>
+    <div class="stat"><b id="s-posts">—</b><span>مقالة ممسوحة</span></div>
+    <div class="stat"><b id="s-hits">—</b><span>اختصار مكتوب</span></div>
+    <div class="stat"><b id="s-terms">—</b><span>مصطلح مختلف</span></div>
+    <div class="stat is-linked"><b id="s-linked">—</b><span>اختصار يتحول إلى رابط</span></div>
+    <div class="stat is-fuzzy"><b id="s-fuzzy">—</b><span>مصطلح مربوط بفارق حرف</span></div>
+    <div class="stat is-orphan"><b id="s-orphan">—</b><span>مصطلح بلا رابط</span></div>
+    <div class="stat is-unused"><b id="s-unused">—</b><span>مقالة موسوعية بلا إشارات</span></div>
+  </div>
+
+  <div class="grid" id="grid" hidden>
+    <div class="card">
+      <h2>المصطلحات <small id="cnt-terms"></small></h2>
+      <div class="filter">
+        <input type="text" id="q" placeholder="ابحث عن مصطلح… (لا يفرّق بين أ وإ وا، ولا بين ة وه)" spellcheck="false">
+        <div class="chips" id="chips">
+          <button class="chip on" data-f="all">الكل</button>
+          <button class="chip" data-f="linked">رابط</button>
+          <button class="chip" data-f="fuzzy">بفارق حرف</button>
+          <button class="chip" data-f="orphan">تلميح فقط</button>
+          <button class="chip" data-f="broken">مكسور</button>
+          <button class="chip" data-f="unused">مقالة بلا إشارات</button>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr>
+            <th data-sort="term">المصطلح <span class="arr"></span></th>
+            <th class="num" data-sort="posts">مقالات <span class="arr"></span></th>
+            <th class="num" data-sort="hits">مرات <span class="arr"></span></th>
+            <th>الحالة</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="note">«مقالات» عدد المقالات المختلفة التي تذكر المصطلح. «مرات» مجموع تكراره فيها. اضغط عنوان العمود للترتيب.</div>
+    </div>
+
+    <div class="card">
+      <h2 id="panel-title">المقالات المشيرة</h2>
+      <div id="panel"><div class="empty">اختر مصطلحاً من القائمة لعرض المقالات التي تشير إليه.</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ══════════════════════════════════════════════════════════════
+     عدّاد الإشارات إلى الموسوعة — الإصدار
+     • تحسين/إصلاح → يزاد الرقم العشري. تغيير جذري → يزاد الرقم الرئيسي.
+     سجل التغييرات:
+     v1.3 (29 نوفمبر 2026) — خرجت من اللوحة إلى GitHub (tools/backlinks.html) وحُذف ملف Backlinks من مشروع Apps Script؛
+            الربط وشاشة القفل من tools-link.js؛ الترويسة الموحّدة 44px؛ خطوط الهوية والأخضر #77bd1d؛ الوضع الليلي/النهاري.
+            إصلاحات بعد الدراسة:
+            • الفهرس من مصدر الموقع نفسه: Firestore glossary/index أولاً ثم Realtime، مع فحص نجاح الطلب
+              (كان ردّ الرفض يُقرأ فهرساً فارغاً فتظهر كل الكلمات «تلميح فقط» بلا تحذير). حُذفت خانة رابط Firebase.
+            • حالة الربط تطابق tooltip.js بمراحله الأربع (تامة، بعد التوحيد، الأسماء البديلة، بفارق حرف)؛
+              كانت تقبل التامة وحدها فتعدّ كلمات مربوطة في الموقع «تلميحاً فقط». المربوط بفارق حرف له حالة وفلتر
+              لأنه قد يُربط بمقالة غير مقصودة.
+            • «بلا إشارات» تُعدّ بالمقالة الموسوعية (الرابط) لا بالاسم: الفهرس يفرد الأسماء البديلة مداخل مستقلة،
+              فكانت أسماء مقالة مُشار إليها تظهر «بلا إشارات».
+     v1.2 — تعبير الروابط صار بلا // متتاليتين حتى لا يحسبه محلّل Apps Script تعليقاً فيتعطل الكود.
+     v1.1 — فلاتر، مداخل بلا إشارات، اقتراح تصحيح، بحث موحّد، ترتيب، شريط تقدّم، إعادة محاولة، حفظ آخر مسح، تصدير CSV.
+     v1.0 — الإصدار الأول.
+     ══════════════════════════════════════════════════════════════ */
+  var APP_VERSION = 'S24News_Backlinks_v1.3';
+
+  /* مصدرا الفهرس — نفس ترتيب tooltip.js */
+  var INDEX_FS = 'https://firestore.googleapis.com/v1/projects/s24n-views/databases/(default)/documents/glossary/index?mask.fieldPaths=json&mask.fieldPaths=aliases';
+  var INDEX_RT = 'https://s24n-views-default-rtdb.firebaseio.com/glossaryIndex.json';
+
+  /* نفس تعبير tooltip.js للاختصار المكسور — يلتقط السليم والمكسور معاً */
+  var RE = /\[\[((?:(?!\]\]|\[\[)[^|]){1,120})\|((?:(?!\]\]|\[\[)[\s\S]){1,600})\]\]/g;
+  var PAGE = 150, MAX_PAGES = 60;
+  var CACHE_KEY = 's24bl_last_v2';   /* v2: شكل البيانات تغيّر في v1.3 */
+  var THEME_KEY = 's24_backlinks_theme';
+
+  var el = function(id){ return document.getElementById(id); };
+  var capped = false;
+  var data = null, selected = null;
+  var filterMode = 'all', sortKey = 'posts', sortDir = -1;
+
+  el('ver').textContent = APP_VERSION;
+
+  /* تنظيف مطابق لدالة clean في tooltip.js */
+  function clean(str){
+    var t = document.createElement('textarea');
+    t.innerHTML = String(str).replace(/<[^>]*>/g, '');
+    return t.value.replace(/ /g,' ').replace(/\s+/g,' ').trim();
+  }
+
+  /* توحيد للبحث في الجدول فقط — لا يغيّر ما يُعرض */
+  function norm(s){
+    return String(s)
+      .replace(/[ً-ْٰـ]/g, '')   /* التشكيل والتطويل */
+      .replace(/[آأإٱ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  /* ── نسخة حرفية من دالتي tooltip.js (s24Normalize وs24LevenshteinDistance) — لمطابقة الربط في الموقع ── */
+  function siteNormalize(text){
+    return String(text || '')
+      .replace(/[ً-ْـ]/g, '')
+      .replace(/[آأإٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .trim()
+      .toLowerCase();
+  }
+  function levenshtein(a, b){
+    var m = a.length, n = b.length, i, j;
+    var dp = [];
+    for(i = 0; i <= m; i++){ dp.push([]); for(j = 0; j <= n; j++) dp[i].push(0); }
+    for(i = 0; i <= m; i++) dp[i][0] = i;
+    for(j = 0; j <= n; j++) dp[0][j] = j;
+    for(i = 1; i <= m; i++){
+      for(j = 1; j <= n; j++){
+        dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+      }
+    }
+    return dp[m][n];
+  }
+
+  /* ربط الكلمة كما يفعل tooltip.js بالترتيب نفسه؛ يعيد { how, url, key } أو null.
+     how: exact تامة | norm بعد التوحيد | alias اسم بديل | fuzzy بفارق حرف */
+  function resolve(word, map, aliasesMap){
+    var normalized = siteNormalize(word), key, i;
+    if(map[word]) return { how: 'exact', url: map[word], key: word };
+    for(key in map){ if(siteNormalize(key) === normalized) return { how: 'norm', url: map[key], key: key }; }
+    if(aliasesMap){
+      for(var mainTerm in aliasesMap){
+        var al = aliasesMap[mainTerm], hit = null;
+        if(!Array.isArray(al)) continue;
+        for(i = 0; i < al.length; i++){ if(siteNormalize(al[i]) === normalized){ hit = map[mainTerm]; break; } }
+        if(hit) return { how: 'alias', url: hit, key: mainTerm };
+      }
+    }
+    for(key in map){ if(levenshtein(normalized, siteNormalize(key)) <= 1) return { how: 'fuzzy', url: map[key], key: key }; }
+    return null;
+  }
+
+  /* فيد بلوجر لا يرسل ترويسات CORS — الجلب عبر JSONP */
+  function jsonp(url){
+    return new Promise(function(resolve, reject){
+      var cb = 's24bl_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
+      var s = document.createElement('script');
+      var done = false;
+      function cleanup(){
+        try{ delete window[cb]; }catch(e){ window[cb] = undefined; }
+        if(s.parentNode) s.parentNode.removeChild(s);
+      }
+      window[cb] = function(d){ done = true; cleanup(); resolve(d); };
+      s.onerror = function(){ if(!done){ done = true; cleanup(); reject(new Error('تعذّر الوصول إلى الفيد')); } };
+      s.src = url + (url.indexOf('?') > -1 ? '&' : '?') + 'callback=' + cb;
+      document.head.appendChild(s);
+      setTimeout(function(){ if(!done){ done = true; cleanup(); reject(new Error('انتهت مهلة الطلب')); } }, 25000);
+    });
+  }
+
+  /* محاولة ثانية واحدة بعد ثانية ونصف إن فشلت الأولى */
+  function jsonpRetry(url){
+    return jsonp(url).catch(function(){
+      return new Promise(function(r){ setTimeout(r, 1500); }).then(function(){ return jsonp(url); });
+    });
+  }
+
+  /* فهرس الموسوعة: Firestore (مستند واحد = قراءة واحدة) ثم Realtime — كما في tooltip.js، مع فحص نجاح كل طلب */
+  function fetchIndex(){
+    return fetch(INDEX_FS)
+      .then(function(r){ if(!r.ok) throw new Error('fs ' + r.status); return r.json(); })
+      .then(function(doc){
+        var f = doc && doc.fields;
+        if(!f || !f.json) throw new Error('fs بلا حقل json');
+        return { list: JSON.parse(f.json.stringValue), aliases: f.aliases ? JSON.parse(f.aliases.stringValue) : {}, source: 'Firestore' };
+      })
+      .catch(function(){
+        return fetch(INDEX_RT)
+          .then(function(r){ if(!r.ok) throw new Error('rt ' + r.status); return r.json(); })
+          .then(function(d){
+            if(!d || d.error) throw new Error('rt ' + (d && d.error));
+            var arr = Array.isArray(d) ? d : Object.keys(d).map(function(k){ return d[k]; });
+            return { list: arr, aliases: {}, source: 'Realtime' };
+          });
+      });
+  }
+
+  function say(msg, isErr){
+    var n = el('status');
+    n.textContent = msg;
+    n.className = 'status' + (isErr ? ' err' : '');
+  }
+
+  function progress(pct){
+    if(pct === null){ el('prog').hidden = true; return; }
+    el('prog').hidden = false;
+    el('progBar').style.width = Math.max(2, Math.min(100, Math.round(pct))) + '%';
+  }
+
+  function altLink(entry){
+    var L = entry.link || [];
+    for(var i=0;i<L.length;i++){ if(L[i].rel === 'alternate') return L[i].href; }
+    return '';
+  }
+
+  /* يجلب كل صفحات فيد معيّن (posts أو pages) */
+  function fetchAll(blog, kind, onBatch){
+    var start = 1, page = 0;
+    function next(){
+      var url = blog + '/feeds/' + kind + '/default?alt=json-in-script&max-results=' + PAGE + '&start-index=' + start;
+      return jsonpRetry(url).then(function(d){
+        var feed = (d && d.feed) || {};
+        var entries = feed.entry || [];
+        var total = parseInt(feed.openSearch$totalResults && feed.openSearch$totalResults.$t, 10) || 0;
+        onBatch(entries, total);
+        page++;
+        if(entries.length < PAGE) return;
+        if(page >= MAX_PAGES){ capped = true; return; }
+        start += PAGE;
+        return next();
+      });
+    }
+    return next();
+  }
+
+  function scan(entries, bucket, counter){
+    entries.forEach(function(e){
+      var html = (e.content && e.content.$t) || (e.summary && e.summary.$t) || '';
+      if(html.indexOf('[[') === -1) return;
+
+      var title = (e.title && e.title.$t) || '(بلا عنوان)';
+      var url = altLink(e);
+      var m;
+      RE.lastIndex = 0;
+      while((m = RE.exec(html)) !== null){
+        var term = clean(m[1]);
+        if(!term) continue;
+        var broken = m[1].indexOf('<') > -1 || m[2].indexOf('<') > -1;
+
+        var rec = bucket[term];
+        if(!rec){ rec = bucket[term] = { term: term, hits: 0, broken: 0, posts: {} }; }
+        rec.hits++;
+        if(broken) rec.broken++;
+        var p = rec.posts[url];
+        if(!p){ p = rec.posts[url] = { title: title, url: url, n: 0 }; }
+        p.n++;
+        counter.hits++;
+      }
+    });
+  }
+
+  function run(){
+    var blog = el('blog').value.trim().replace(/\/+$/,'');
+    if(!blog){ say('اكتب عنوان المدونة أولاً.', true); return; }
+
+    el('run').disabled = true;
+    capped = false;
+    say('جارٍ جلب فهرس الموسوعة…');
+    progress(2);
+
+    var index = null;
+    var bucket = {}, counter = { hits: 0 }, postCount = 0;
+
+    fetchIndex()
+      .then(function(ix){ index = ix; })
+      .catch(function(){ index = null; })
+      .then(function(){
+        say('جارٍ جلب المقالات…');
+        return fetchAll(blog, 'posts', function(entries, total){
+          postCount += entries.length;
+          scan(entries, bucket, counter);
+          if(total) progress(postCount / total * 95);
+          say('جارٍ الجلب… ' + postCount + (total ? ' من ' + total : '') + ' مقالة.');
+        });
+      })
+      .then(function(){
+        return fetchAll(blog, 'pages', function(entries){
+          postCount += entries.length;
+          scan(entries, bucket, counter);
+        }).catch(function(){});
+      })
+      .then(function(){
+        el('run').disabled = false;
+        progress(null);
+        data = build(bucket, counter, postCount, index, blog);
+        saveCache(data);
+        selected = null;
+        render();
+        var tail = data.indexAvailable ? ' (الفهرس من ' + data.indexSource + ')' : ' ⚠ تعذّر جلب فهرس الموسوعة من Firestore وRealtime، فحالة الربط غير معروفة.';
+        if(capped) tail += ' ⚠ بلغ المسح حدّ ' + (PAGE * MAX_PAGES) + ' مقالة وتوقف — ارفع MAX_PAGES.';
+        say(counter.hits ? 'اكتمل المسح.' + tail : 'اكتمل المسح — لا يوجد أي اختصار تلميح في مقالات الموقع.' + tail, !data.indexAvailable);
+      })
+      .catch(function(err){
+        el('run').disabled = false;
+        progress(null);
+        say(err.message + ' — تأكد من صحة عنوان المدونة ومن اتصالك بالإنترنت.', true);
+      });
+  }
+
+  /* يحوّل نتيجة المسح إلى بنية واحدة قابلة للحفظ والعرض */
+  function build(bucket, counter, postCount, index, blog){
+    /* خريطة الربط كما يبنيها tooltip.js: الاسم ← الرابط (الأسماء البديلة مفرودة فيها) */
+    var map = null, aliasesMap = null;
+    if(index){
+      map = {};
+      (index.list || []).forEach(function(it){ if(it && it.term) map[it.term] = it.url; });
+      aliasesMap = index.aliases || {};
+    }
+
+    var usedUrls = Object.create(null);
+    var terms = Object.keys(bucket).map(function(k){
+      var r = bucket[k];
+      var postList = Object.keys(r.posts).map(function(u){ return r.posts[u]; })
+                           .sort(function(a,b){ return b.n - a.n; });
+      var res = map ? resolve(r.term, map, aliasesMap) : null;
+      if(res && res.url) usedUrls[res.url] = true;
+      return { term: r.term, hits: r.hits, broken: r.broken, postList: postList,
+               how: map ? (res ? res.how : 'none') : null,   /* null = الفهرس غير متاح */
+               url: res ? (res.url || '') : '', key: res ? res.key : '', names: [], unused: false };
+    });
+
+    /* المقالات الموسوعية (كل رابط مرة واحدة) التي لا يُربط بها أي اختصار */
+    var unusedCount = 0, articleCount = 0;
+    if(map){
+      var byUrl = Object.create(null), order = [];
+      (index.list || []).forEach(function(it){
+        if(!it || !it.term || !it.url) return;
+        if(!byUrl[it.url]){ byUrl[it.url] = []; order.push(it.url); }
+        if(byUrl[it.url].indexOf(it.term) === -1) byUrl[it.url].push(it.term);
+      });
+      /* الاسم الرئيسي: مفتاح الأسماء البديلة الذي يشير إلى الرابط، وإلا أول اسم */
+      var mainOf = Object.create(null);
+      Object.keys(aliasesMap).forEach(function(mt){ var u = map[mt]; if(u && !mainOf[u]) mainOf[u] = mt; });
+      articleCount = order.length;
+      order.forEach(function(u){
+        if(usedUrls[u]) return;
+        unusedCount++;
+        var main = mainOf[u] || byUrl[u][0];
+        terms.push({ term: main, hits: 0, broken: 0, postList: [], how: 'exact', url: u, key: main,
+                     names: byUrl[u].filter(function(n){ return n !== main; }), unused: true });
+      });
+    }
+
+    var linkedHits = 0, orphanTerms = 0, fuzzyTerms = 0;
+    terms.forEach(function(t){
+      if(t.unused || t.how === null) return;
+      if(t.how === 'none') orphanTerms++;
+      else { linkedHits += t.hits; if(t.how === 'fuzzy') fuzzyTerms++; }
+    });
+
+    return {
+      at: new Date().toISOString(), blog: blog, posts: postCount, hits: counter.hits, capped: capped,
+      indexAvailable: !!map, indexSource: index ? index.source : '', articleCount: articleCount,
+      linkedHits: linkedHits, orphanTerms: orphanTerms, fuzzyTerms: fuzzyTerms, unusedCount: unusedCount,
+      terms: terms
+    };
+  }
+
+  function fmtNum(n){ return Number(n).toLocaleString('en-US'); }
+  function fmtDate(iso){
+    var d = new Date(iso), p = function(x){ return String(x).padStart(2,'0'); };
+    return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function render(){
+    if(!data) return;
+    var used = data.terms.filter(function(t){ return !t.unused; });
+    var ok = data.indexAvailable;
+    el('s-posts').textContent  = fmtNum(data.posts);
+    el('s-hits').textContent   = fmtNum(data.hits);
+    el('s-terms').textContent  = fmtNum(used.length);
+    el('s-linked').textContent = ok ? fmtNum(data.linkedHits) : '؟';
+    el('s-fuzzy').textContent  = ok ? fmtNum(data.fuzzyTerms) : '؟';
+    el('s-orphan').textContent = ok ? fmtNum(data.orphanTerms) : '؟';
+    el('s-unused').textContent = ok ? fmtNum(data.unusedCount) + ' من ' + fmtNum(data.articleCount) : '؟';
+    el('stats').hidden = false;
+    el('grid').hidden = false;
+    el('export').hidden = !data.terms.length;
+    el('exportCsv').hidden = !data.terms.length;
+    el('panel').innerHTML = '<div class="empty">اختر مصطلحاً من القائمة لعرض المقالات التي تشير إليه.</div>';
+    el('panel-title').textContent = 'المقالات المشيرة';
+    draw();
+  }
+
+  function isLinked(t){ return t.how === 'exact' || t.how === 'norm' || t.how === 'alias' || t.how === 'fuzzy'; }
+
+  function matchesFilter(t){
+    switch(filterMode){
+      case 'linked': return !t.unused && isLinked(t);
+      case 'fuzzy':  return !t.unused && t.how === 'fuzzy';
+      case 'orphan': return !t.unused && t.how === 'none';
+      case 'broken': return !t.unused && t.broken > 0;
+      case 'unused': return t.unused;
+      default:       return !t.unused;
+    }
+  }
+
+  function sorted(list){
+    var k = sortKey, d = sortDir;
+    return list.slice().sort(function(a,b){
+      if(k === 'term') return d * a.term.localeCompare(b.term, 'ar');
+      if(k === 'hits') return d * (a.hits - b.hits) || a.term.localeCompare(b.term,'ar');
+      return d * (a.postList.length - b.postList.length) || d * (a.hits - b.hits) || a.term.localeCompare(b.term,'ar');
+    });
+  }
+
+  function statusTag(t){
+    if(t.unused) return '<span class="tag unused">بلا إشارات</span>';
+    switch(t.how){
+      case 'exact': return '<span class="tag link">رابط</span>';
+      case 'norm':  return '<span class="tag link">رابط بالتوحيد</span>';
+      case 'alias': return '<span class="tag link">رابط باسم بديل</span>';
+      case 'fuzzy': return '<span class="tag fuzzy">رابط بفارق حرف</span>';
+      case 'none':  return '<span class="tag no">تلميح فقط</span>';
+      default:      return '';
+    }
+  }
+
+  function draw(){
+    if(!data) return;
+    var q = norm(el('q').value);
+    var list = data.terms.filter(function(t){ return matchesFilter(t) && (!q || norm(t.term).indexOf(q) > -1); });
+    list = sorted(list);
+    el('cnt-terms').textContent = '(' + list.length + ')';
+
+    document.querySelectorAll('th[data-sort] .arr').forEach(function(a){
+      a.textContent = a.parentNode.getAttribute('data-sort') === sortKey ? (sortDir < 0 ? '▼' : '▲') : '';
+    });
+
+    if(!list.length){
+      var msg = (filterMode === 'unused' || filterMode === 'fuzzy') && !data.indexAvailable ? 'تعذّر جلب فهرس الموسوعة في آخر مسح.' : 'لا نتائج.';
+      el('rows').innerHTML = '<tr><td colspan="4" class="empty">' + msg + '</td></tr>';
+      return;
+    }
+
+    var html = '';
+    list.forEach(function(t){
+      var tag = statusTag(t);
+      if(t.broken) tag += '<span class="tag brk">مكسور ' + t.broken + '</span>';
+      html += '<tr data-term="' + encodeURIComponent(t.term) + '" data-unused="' + (t.unused ? 1 : 0) + '"' + (selected === t.term ? ' class="on"' : '') + '>'
+            +   '<td class="term">' + esc(t.term) + '</td>'
+            +   '<td class="num">' + t.postList.length + '</td>'
+            +   '<td class="num">' + t.hits + '</td>'
+            +   '<td>' + tag + '</td>'
+            + '</tr>';
+    });
+    el('rows').innerHTML = html;
+  }
+
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function safeUrl(u){ return /^https?:[\/]{2}/i.test(u || '') ? u : ''; }
+  function encLink(u){ var s = safeUrl(u); return s ? '<a href="' + esc(s) + '" target="_blank" rel="noopener">' + esc(s) + '</a>' : ''; }
+
+  function show(term, unused){
+    var rec = null;
+    for(var i=0;i<data.terms.length;i++){
+      var t = data.terms[i];
+      if(t.term === term && !!t.unused === unused){ rec = t; break; }
+    }
+    if(!rec) return;
+    selected = term;
+    draw();
+
+    if(rec.unused){
+      el('panel-title').innerHTML = '«' + esc(rec.term) + '» <small>مقالة موسوعية بلا إشارات</small>';
+      var lk = encLink(rec.url);
+      el('panel').innerHTML =
+        '<div class="empty">لا يشير إلى هذه المقالة أي اختصار <code>[[…|…]]</code> في مقالات الموقع، بأي من أسمائها.</div>' +
+        (rec.names.length ? '<div class="note">أسماؤها الأخرى في الفهرس: ' + rec.names.map(esc).join('، ') + '</div>' : '') +
+        (lk ? '<div class="note">المقالة الموسوعية: ' + lk + '</div>' : '') +
+        '<div class="note">فرصة لربطها: ابحث في الموقع عن المقالات التي تذكرها نصاً، وأضف إليها الاختصار.</div>';
+      return;
+    }
+
+    el('panel-title').innerHTML = 'المقالات المشيرة إلى «' + esc(rec.term) + '» <small>' + rec.postList.length + ' مقالة</small>';
+
+    var html = '<ol class="posts">';
+    rec.postList.forEach(function(p){
+      var pu = safeUrl(p.url);
+      html += '<li>' + (pu ? '<a href="' + esc(pu) + '" target="_blank" rel="noopener">' + esc(p.title) + '</a>' : esc(p.title))
+            + '<span class="meta">' + (p.n > 1 ? p.n + ' إشارات' : 'إشارة واحدة') + '</span></li>';
+    });
+    html += '</ol>';
+
+    var lk2 = encLink(rec.url);
+    if(rec.how === 'fuzzy'){
+      html += '<div class="note warn">⚠️ الموقع يربط هذه الكلمة بمقالة «' + esc(rec.key) + '» لأن الفرق بينهما حرف واحد. '
+            + 'تأكد أنها المقصودة؛ وإن كانت خطأً إملائياً فصحّح الاختصار في المقالات أعلاه.</div>';
+    } else if(rec.how === 'norm' || rec.how === 'alias'){
+      html += '<div class="note">تُربط بمقالة «' + esc(rec.key) + '» '
+            + (rec.how === 'alias' ? 'عبر الأسماء البديلة.' : 'بعد توحيد الهمزات والتاء المربوطة والألف المقصورة والتشكيل.') + '</div>';
+    } else if(rec.how === 'none'){
+      html += '<div class="note">هذا المصطلح غير موجود في فهرس الموسوعة، فيبقى تلميحاً شارحاً ولا يتحول إلى رابط. راجع الإملاء أو أضف مقالة موسوعية له.</div>';
+    }
+    if(isLinked(rec) && lk2) html += '<div class="note">المقالة الموسوعية: ' + lk2 + '</div>';
+    if(rec.broken){
+      html += '<div class="note">' + rec.broken + ' من هذه الاختصارات مكتوبة بوسوم تنسيق داخل القوسين. القالب يصلحها غالباً، لكنها تفشل إذا كانت الفقرة تحوي صورة أو إطاراً.</div>';
+    }
+
+    el('panel').innerHTML = html;
+  }
+
+  /* ---------- حفظ آخر مسح في المتصفح ---------- */
+  function saveCache(d){
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(d)); } catch(e){ /* المساحة ممتلئة — نكمل دون حفظ */ }
+  }
+  function loadCache(){
+    try {
+      var raw = localStorage.getItem(CACHE_KEY);
+      if(!raw) return;
+      var d = JSON.parse(raw);
+      if(!d || !d.terms) return;
+      data = d;
+      if(d.blog) el('blog').value = d.blog;
+      render();
+      say('نتائج آخر مسح: ' + fmtDate(d.at) + ' — اضغط «ابدأ المسح» للتحديث.');
+    } catch(e){}
+  }
+
+  /* ---------- التصدير ---------- */
+  function download(blob, name){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 0);
+  }
+  function stamp(){ return new Date().toISOString().slice(0,10); }
+
+  var HOW_LABEL = { exact: 'رابط', norm: 'رابط بالتوحيد', alias: 'رابط باسم بديل', fuzzy: 'رابط بفارق حرف', none: 'تلميح فقط' };
+  function statusText(t){ return t.unused ? 'مقالة بلا إشارات' : t.how === null ? 'غير معروف' : HOW_LABEL[t.how]; }
+
+  function exportJSON(){
+    if(!data || !data.terms.length) return;
+    var payload = {
+      generatedAt: data.at, blog: data.blog, scannedPosts: data.posts, capped: data.capped,
+      indexSource: data.indexSource, encyclopediaArticles: data.articleCount,
+      termCount: data.terms.filter(function(t){ return !t.unused; }).length,
+      unusedArticles: data.unusedCount,
+      terms: data.terms.map(function(t){
+        return {
+          term: t.term, status: statusText(t), match: t.how, matchedTerm: t.key || '', unused: t.unused, url: t.url || '',
+          otherNames: t.names || [], hits: t.hits, broken: t.broken, postCount: t.postList.length,
+          posts: t.postList.map(function(p){ return { title: p.title, url: p.url, n: p.n }; })
+        };
+      })
+    };
+    download(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' }),
+             's24-backlinks-' + stamp() + '.json');
+  }
+
+  function exportCSV(){
+    if(!data || !data.terms.length) return;
+    var q = function(v){ v = String(v == null ? '' : v); return '"' + v.replace(/"/g,'""') + '"'; };
+    var lines = [['المصطلح','الحالة','مربوط بـ','مقالات','مرات','مكسور','رابط المقالة الموسوعية'].map(q).join(',')];
+    sorted(data.terms).forEach(function(t){
+      lines.push([t.term, statusText(t), (t.key && t.key !== t.term) ? t.key : '', t.postList.length, t.hits, t.broken, t.url || ''].map(q).join(','));
+    });
+    /* BOM في البداية حتى يقرأ Excel العربية بشكل صحيح */
+    download(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }),
+             's24-backlinks-' + stamp() + '.csv');
+  }
+
+  /* ---------- الوضع الليلي/النهاري ---------- */
+  function applyTheme(t){
+    var light = (t === 'light');
+    document.body.classList.toggle('dark', !light);
+    el('themeBtn').textContent = light ? '🌙' : '☀️';
+    el('themeBtn').title = light ? 'الوضع الليلي' : 'الوضع النهاري';
+  }
+  el('themeBtn').addEventListener('click', function(){
+    var t = document.body.classList.contains('dark') ? 'light' : 'dark';
+    try{ localStorage.setItem(THEME_KEY, t); }catch(e){}
+    applyTheme(t);
+  });
+  try{ applyTheme(localStorage.getItem(THEME_KEY) || 'dark'); }catch(e){ applyTheme('dark'); }
+
+  /* ---------- الأحداث ---------- */
+  el('run').addEventListener('click', run);
+  el('export').addEventListener('click', exportJSON);
+  el('exportCsv').addEventListener('click', exportCSV);
+  el('q').addEventListener('input', draw);
+  el('chips').addEventListener('click', function(e){
+    var b = e.target.closest('.chip'); if(!b) return;
+    filterMode = b.getAttribute('data-f');
+    document.querySelectorAll('.chip').forEach(function(c){ c.classList.toggle('on', c === b); });
+    draw();
+  });
+  document.querySelectorAll('th[data-sort]').forEach(function(th){
+    th.addEventListener('click', function(){
+      var k = th.getAttribute('data-sort');
+      if(sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === 'term' ? 1 : -1; }
+      draw();
+    });
+  });
+  el('rows').addEventListener('click', function(e){
+    var tr = e.target.closest('tr[data-term]');
+    if(tr) show(decodeURIComponent(tr.getAttribute('data-term')), tr.getAttribute('data-unused') === '1');
+  });
+
+  loadCache();
+})();
+</script>
+</body>
+</html>
