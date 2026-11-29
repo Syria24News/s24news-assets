@@ -48,6 +48,13 @@ window.addEventListener('error', function (e) {
      تُفتح من مربّع «محرر النصوص» في اللوحة المركزية (نوع 'page')، ولا نسخة منها داخل مشروع Apps Script.
 
      سجل الإصدارات:
+       v5.2 — تغيير بسيط (تدقيق بعد العزل — 29 نوفمبر 2026):
+              (1) «مسح التنسيق» بلا تحديد كان يمحو تنسيق المقالة كلها، ومع التحديد كان يعيد محاذاة كل
+                  أسطرها إلى اليمين؛ صار يعمل على النص المحدَّد وحده (وبلا تحديد ينبّه).
+              (2) فشل الحفظ التلقائي (مسودة أكبر من مساحة المتصفح بسبب الصور) صار يظهر بدل الصمت.
+              (3) حذف المسودة واستعادتها فوق نص جديد يطلبان تأكيداً؛ والزر «تجاهل» صار «حذف المسودة».
+              (4) علامات الجداول ⟦جدول N⟧ لا تدخل في عدّ الكلمات والأحرف والفقرات.
+              (5) Esc يغلق نوافذ الإدراج.
        v5.1 — تغيير بسيط (عزل الأدوات، الأسبوع 3 — 29 نوفمبر 2026):
               (1) خرجت الأداة من اللوحة المركزية إلى tools/text-editor.html على GitHub، وحُذف ملف
                   TextEditor من مشروع Apps Script. الربط وشاشة القفل من الملف المشترك tools-link.js.
@@ -463,7 +470,7 @@ body{margin:0;padding:0;background:var(--bg);transition:background .3s;}
     <span>📝 توجد مسودة محفوظة تلقائيًا (<span id="draftRestoreTime"></span>) — هل تريد استعادتها؟</span>
     <div class="draft-actions">
       <button class="btn btn-primary" id="btnRestoreDraft">استعادة</button>
-      <button class="btn btn-outline" id="btnDismissDraft">تجاهل</button>
+      <button class="btn btn-outline" id="btnDismissDraft">حذف المسودة</button>
     </div>
   </div>
 
@@ -538,7 +545,7 @@ body{margin:0;padding:0;background:var(--bg);transition:background .3s;}
 <!-- ================== JS ================== -->
 <script>
 /* المصدر الوحيد لرقم الإصدار (اسم الملف ثابت على GitHub: tools/text-editor.html) */
-var APP_VERSION = 'S24News_TE_v5.1';
+var APP_VERSION = 'S24News_TE_v5.2';
 
 document.addEventListener("DOMContentLoaded", function() {
 
@@ -890,14 +897,16 @@ document.addEventListener("DOMContentLoaded", function() {
   tableGroup.appendChild(tableBtn);
   toolbar_el.appendChild(tableGroup);
 
-  /* ── تحسين 1: Clean يحافظ على RTL ── */
+  /* ── «مسح التنسيق»: على النص المحدَّد وحده، ويعيد أسطره فقط إلى اليمين (v5.2) ──
+     كان يمحو تنسيق المقالة كلها إن لم يُحدَّد شيء، ويعيد محاذاة كل الأسطر — فيضيع توسيط العناوين في أنحاء المقالة. */
   var toolbar = quill.getModule('toolbar');
   toolbar.addHandler('clean', function() {
     var range = quill.getSelection();
     if (!range) return;
-    if (range.length === 0) quill.removeFormat(0, quill.getLength());
-    else                    quill.removeFormat(range.index, range.length);
-    quill.formatLine(0, quill.getLength(), {'direction':'rtl','align':'right'});
+    if (range.length === 0) { showToast('⚠️ حدّد النص الذي تريد مسح تنسيقه أولاً','error'); return; }
+    quill.removeFormat(range.index, range.length, 'user');
+    quill.formatLine(range.index, range.length, {'direction':'rtl','align':false}, 'user');
+    scheduleDraftSave();
   });
 
   /* ── العداد والعداد الفقرات ── */
@@ -906,7 +915,7 @@ document.addEventListener("DOMContentLoaded", function() {
   var paraEl  = document.getElementById('paraCount');
 
   function updateCounts(){
-    var text = quill.getText().trim();
+    var text = quill.getText().replace(/⟦جدول \d+⟧/g, '').trim();   /* علامات الجداول لا تُعدّ */
     charEl.textContent = text.length;
     wordEl.textContent = text ? text.split(/\s+/).filter(Boolean).length : 0;
     // عد الفقرات: كل سطر غير فارغ
@@ -1131,7 +1140,10 @@ document.addEventListener("DOMContentLoaded", function() {
       if (!quill.getText().trim()) { localStorage.removeItem(DRAFT_KEY); updateDraftStatus(null); return; }
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ html: quill.root.innerHTML, tables: TABLES, tableSeq: tableSeq, savedAt: Date.now() }));
       updateDraftStatus(Date.now());
-    } catch(e) { /* تجاوز حصة التخزين أو غيره — نتجاهل بصمت */ }
+    } catch(e) {
+      /* تجاوز مساحة التخزين — غالباً صور مرفوعة (Base64) كبيرة. نُظهر ذلك بدل أن يبقى وقت حفظ قديم يوهم بالأمان */
+      if (draftStatusEl) draftStatusEl.textContent = '⚠️ لم تُحفظ المسودة تلقائياً: أكبر من مساحة المتصفح (غالباً بسبب الصور)';
+    }
   }
 
   function scheduleDraftSave(){
@@ -1160,6 +1172,7 @@ document.addEventListener("DOMContentLoaded", function() {
       bar.classList.add('show');
 
       document.getElementById('btnRestoreDraft').onclick = function(){
+        if (quill.getText().trim() && !confirm('في المحرر نص جديد سيُستبدل بالمسودة المحفوظة. هل تريد المتابعة؟')) return;
         quill.root.innerHTML = draft.html;
         if (draft.tables) { TABLES = draft.tables; tableSeq = draft.tableSeq || Object.keys(TABLES).length; }
         quill.format('direction','rtl');
@@ -1168,6 +1181,7 @@ document.addEventListener("DOMContentLoaded", function() {
         showToast('تم استعادة المسودة ✅','success');
       };
       document.getElementById('btnDismissDraft').onclick = function(){
+        if (!confirm('ستُحذف المسودة المحفوظة نهائياً. هل أنت متأكد؟')) return;
         clearDraft();
         bar.classList.remove('show');
       };
@@ -1268,6 +1282,12 @@ document.addEventListener("DOMContentLoaded", function() {
       }
     }
   }, true); /* v5.0: مرحلة الالتقاط — قبل معالج Quill فلا تُدرج الصورة مرتين */
+
+  /* Esc يغلق نافذة الإدراج المفتوحة (صورة/فيديو/جدول) */
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Escape') return;
+    document.querySelectorAll('.img-modal-overlay.open').forEach(function(m){ m.classList.remove('open'); });
+  });
 
   /* ════════════════════════════════════════
      إدارة Modal الفيديو (يوتيوب)

@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" href="https://syria24news.github.io/s24news-assets/panel-icons/ayat.png"/>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=IBM+Plex+Sans+Arabic:wght@400;700&family=Readex+Pro&display=swap" rel="stylesheet"/>
 <!--
-  أداة الآيات — S24News_Ayat_v2.1
+  أداة الآيات — S24News_Ayat_v2.2
   مكانها: صفحة على GitHub Pages فقط — s24news-assets/tools/ayat.html (اسم ثابت؛ الإصدار في VERSION داخل السكربت).
   تُفتح من مربّع «أداة الآيات» في اللوحة المركزية (نوع 'page')، ولا نسخة منها داخل مشروع Apps Script.
   تعمل كلها في المتصفح: النص من الكتلة المضمّنة أدناه، ولا تستدعي الخادم في شيء.
@@ -18,11 +18,18 @@
   v2.1 (29 نوفمبر 2026، عزل الأدوات — الأسبوع 3): خرجت من اللوحة إلى GitHub وحُذف ملف Ayat من المشروع؛
   الربط وشاشة القفل من tools-link.js؛ الترويسة الموحّدة للأدوات (صف واحد 44px)؛ أيقونة التبويب أيقونة القسم.
   لا تغيير في الاستبدال ولا في الكود الناتج ولا في نص المصحف.
+  v2.2 (29 نوفمبر 2026، تدقيق بعد العزل): الوضع الليلي/النهاري (الليلي افتراضي كبقية الأدوات، والاختيار محفوظ)؛
+  العلامات بأرقام هندية [آية ٢:٢٥٥] تُستبدل؛ العلامة المكتوبة خطأً تُذكر بدل بقائها في الناتج بصمت؛
+  «تفريغ» بتأكيد؛ رابطا مقالة السورة لا يقبلان إلا https:// أو رابطاً داخلياً يبدأ بـ /.
   (قيد HtmlService القديم — منع القوالب ذات العلامة المائلة الخلفية وتعليقات // داخل النصوص — سقط بخروجها من
   Apps Script؛ والكود الحالي يبقى على حاله.)
 -->
 <style>
-:root{--main:#77bd1d;--dark:#2c3e50;--bg:#f5f7f5;--card:#fff;--bd:#dde2dd;--txt:#1a1a1a;--sec:#666;--warn:#e0a800;--err:#c0392b}
+:root{--main:#77bd1d;--dark:#2c3e50;--bg:#f5f7f5;--card:#fff;--bd:#dde2dd;--txt:#1a1a1a;--sec:#666;--warn:#e0a800;--err:#c0392b;
+  --field:#fff;--code-bg:#fafafa;--code-txt:#222;--prev-bg:#fafcf8}
+/* v2.2: الوضع الليلي (الافتراضي، كبقية أدوات غرفة الأخبار) — زر ☀️/🌙 في الترويسة، والاختيار يُحفظ في هذا المتصفح */
+body.dark{--dark:#e8e8ee;--bg:#16161f;--card:#1f1f2b;--bd:#33334a;--txt:#e8e8ee;--sec:#a0a0b4;--err:#ff6b5b;
+  --field:#262636;--code-bg:#191924;--code-txt:#dcdce6;--prev-bg:#1a1a26}
 *{box-sizing:border-box}
 body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:"Readex Pro",Tahoma,sans-serif;direction:rtl}
 .wrap{max-width:960px;margin:0 auto;padding:20px}
@@ -32,6 +39,8 @@ header h1{margin:0;font-size:16px;font-weight:700;white-space:nowrap;font-family
 header .sub{font-size:12px;color:var(--sec);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 header .ver{font-size:10px;color:var(--sec);direction:ltr;white-space:nowrap;letter-spacing:.3px}
 header .sp{flex:1}
+.theme-btn{height:30px;min-width:34px;padding:0 8px;border:1px solid var(--bd);border-radius:8px;background:var(--field);color:var(--txt);cursor:pointer;font-size:14px}
+.theme-btn:hover{border-color:var(--main)}
 @media(max-width:768px){header{padding:0 10px;gap:8px}header .sub,header .ver{display:none}}
 
 .tabs{display:flex;gap:8px;border-bottom:2px solid var(--bd);margin-bottom:16px}
@@ -46,15 +55,15 @@ h2{font-size:15px;margin:0 0 12px;font-family:"IBM Plex Sans Arabic",sans-serif;
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
 .f{flex:1;min-width:130px}
 label{display:block;font-size:13px;font-weight:700;color:var(--sec);margin-bottom:6px;font-family:"IBM Plex Sans Arabic",sans-serif}
-select,input[type=number],input[type=text]{width:100%;padding:10px 12px;font-size:15px;font-family:inherit;border:1px solid var(--bd);border-radius:8px;background:#fff;color:var(--txt)}
+select,input[type=number],input[type=text]{width:100%;padding:10px 12px;font-size:15px;font-family:inherit;border:1px solid var(--bd);border-radius:8px;background:var(--field);color:var(--txt)}
 select:focus,input:focus,textarea:focus{outline:2px solid var(--main);outline-offset:-1px}
-textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Consolas,monospace;font-size:12px;direction:ltr;text-align:left;border:1px solid var(--bd);border-radius:8px;background:#fafafa;color:#222;resize:vertical}
+textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Consolas,monospace;font-size:12px;direction:ltr;text-align:left;border:1px solid var(--bd);border-radius:8px;background:var(--code-bg);color:var(--code-txt);resize:vertical}
 .opts{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:14px}
 .opts label{display:flex;align-items:center;gap:6px;font-weight:400;color:var(--txt);margin:0;cursor:pointer}
 .modes{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.modes button{padding:9px 14px;border:1px solid var(--bd);background:#fff;border-radius:8px;cursor:pointer;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:13px;font-weight:700;color:var(--txt)}
+.modes button{padding:9px 14px;border:1px solid var(--bd);background:var(--field);border-radius:8px;cursor:pointer;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:13px;font-weight:700;color:var(--txt)}
 .modes button.on{background:var(--main);color:#fff;border-color:var(--main)}
-.prev{font-family:'Amiri Quran',serif;font-size:28px;line-height:2.4;text-align:justify;padding:16px;background:#fafcf8;border:1px dashed var(--bd);border-radius:8px;min-height:70px;max-height:60vh;overflow:auto}
+.prev{font-family:'Amiri Quran',serif;font-size:28px;line-height:2.4;text-align:justify;padding:16px;background:var(--prev-bg);color:var(--txt);border:1px dashed var(--bd);border-radius:8px;min-height:70px;max-height:60vh;overflow:auto}
 .prev .n{color:var(--main);font-size:.9em}
 .prev .bsm{text-align:center;margin-bottom:12px}
 .bar{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
@@ -67,16 +76,18 @@ textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Conso
 .msg .bad{color:var(--err);font-weight:700}
 .msg .ok{color:var(--main);font-weight:700}
 .foot{font-size:12px;color:var(--sec);text-align:center;line-height:1.8;margin-top:8px}
+.foot a{color:var(--main)}
 .is-hidden{display:none !important}
 @media(max-width:600px){.wrap{padding:10px}.prev{font-size:23px}.tabs button{font-size:13px}}
 </style>
 </head>
-<body>
+<body class="dark">
 <header>
   <h1>📖 أداة الآيات</h1>
   <span class="sub">استبدال علامات [آية س:ن] بالنص العثماني، وتصفّح السور واستخراج الآيات</span>
   <span class="ver" id="ver"></span>
   <span class="sp"></span>
+  <button class="theme-btn" id="themeBtn" type="button" title="الوضع النهاري">☀️</button>
 </header>
 
 <div class="wrap">
@@ -6432,7 +6443,7 @@ textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Conso
 <script>
 (function(){
   "use strict";
-  var VERSION = "S24News_Ayat_v2.1";
+  var VERSION = "S24News_Ayat_v2.2";
 
   /* ═══ بيانات السور: [رقم، عدد الآيات، الاسم] ═══ */
   var SURAS=[[1,7,"الفاتحة"],[2,286,"البقرة"],[3,200,"آل عمران"],[4,176,"النساء"],[5,120,"المائدة"],
@@ -6551,6 +6562,10 @@ textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Conso
     if(!src.trim()){ $("repMsg").innerHTML='<span class="bad">الصق كود المقالة أولاً.</span>'; return; }
     var opts={ nums:$("repNums").checked, span:repMode==="full", usedIds:{} };
     var done=0, allMissing=[];
+    /* الأرقام الهندية (٠-٩ و۰-۹) داخل العلامات تُحوَّل إلى إنجليزية ليطابقها النمط */
+    src=src.replace(/\[\s*آية[^\]]{0,20}\]/g,function(t){
+      return t.replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632;}).replace(/[۰-۹]/g,function(d){return d.charCodeAt(0)-1776;});
+    });
     var res=src.replace(RE,function(m,s,a,b){
       s=+s; a=+a; b=b?+b:a;
       if(b<a){ var tmp=a; a=b; b=tmp; }
@@ -6563,11 +6578,15 @@ textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Conso
     $("output").value=res;
     var msg='<span class="ok">✓ تم استبدال '+done+' علامة.</span>';
     if(allMissing.length) msg+=' <span class="bad">آيات غير موجودة: '+esc(allMissing.join("، "))+'</span>';
-    if(!done && !allMissing.length) msg='<span class="bad">لم يُعثر على أي علامة [آية س:ن] في النص.</span>';
+    /* علامة مكتوبة بصيغة غير صحيحة (مثل [آية 2/255]) كانت تبقى في الناتج بصمت */
+    var left=res.match(/\[\s*آية[^\]]{0,20}\]/g);
+    if(left) msg+=' <span class="bad">علامات لم تُفهم وبقيت كما هي: '+esc(left.slice(0,5).join(" "))+(left.length>5?" …":"")+'</span>';
+    if(!done && !allMissing.length && !left) msg='<span class="bad">لم يُعثر على أي علامة [آية س:ن] في النص.</span>';
     $("repMsg").innerHTML=msg;
   });
 
   $("clearIn").addEventListener("click",function(){
+    if(($("input").value.trim()||$("output").value.trim()) && !confirm("سيُحذف كود المقالة والناتج. هل أنت متأكد؟")) return;
     $("input").value=""; $("output").value=""; $("repMsg").textContent="";
   });
 
@@ -6620,10 +6639,12 @@ textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Conso
     $("prev").innerHTML=(bism?'<div class="bsm">'+esc(bism)+"</div>":"")+(pv||"—");
   }
 
+  /* رابط مقبول: http(s) أو رابط داخلي يبدأ بـ / — غير ذلك (مثل javascript:) يُترك فارغاً مع تنبيه */
+  function safeUrl(u){ u=(u||"").trim(); return (!u||/^(https?:\/\/|\/(?!\/))/i.test(u)) ? u : null; }
   function articleCode(s,list){
     var nm=suraName(s);
-    var info=($("infoUrl").value||"").trim();
-    var img=($("imgUrl").value||"").trim();
+    var info=safeUrl($("infoUrl").value)||"";
+    var img=safeUrl($("imgUrl").value)||"";
     var bism=basmalaFor(s);
     var cover = img
       ? '<div class="s24-cover-thumb"><div class="separator" style="clear: both; text-align: center;">\n'
@@ -6666,8 +6687,10 @@ textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Conso
       setPreview(all,true,basmalaFor(s));
       plainText=all.map(function(x){return x.t;}).join(" ");
       $("out").value=articleCode(s,all);
+      var badUrl=(safeUrl($("infoUrl").value)===null||safeUrl($("imgUrl").value)===null)
+        ? '<br/><span class="bad">⚠ رابط غير صالح أُهمل — يُقبل ما يبدأ بـ https:// أو /</span>' : '';
       $("brMsg").innerHTML='<b>مقالة سورة '+suraName(s)+' جاهزة</b> — '+all.length+' آية.'
-        +'<br/>العنوان: <b>سورة '+suraName(s)+' (النص الكامل)</b> — الوسمان: <b>الموسوعة</b> + <b>الموسوعة القرآنية</b> — الرابط الثابت: <b>quran-'+s+'-text</b>';
+        +'<br/>العنوان: <b>سورة '+suraName(s)+' (النص الكامل)</b> — الوسمان: <b>الموسوعة</b> + <b>الموسوعة القرآنية</b> — الرابط الثابت: <b>quran-'+s+'-text</b>'+badUrl;
       return;
     }
 
@@ -6717,6 +6740,20 @@ textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Conso
   $("copyOut").addEventListener("click",function(){ copy($("output").value,this); });
   $("copy").addEventListener("click",function(){ copy($("out").value,this); });
   $("copyTxt").addEventListener("click",function(){ copy(plainText,this); });
+
+  /* ═══ الوضع الليلي/النهاري ═══ */
+  function applyTheme(t){
+    var light=(t==="light");
+    document.body.classList.toggle("dark",!light);
+    $("themeBtn").textContent=light?"🌙":"☀️";
+    $("themeBtn").title=light?"الوضع الليلي":"الوضع النهاري";
+  }
+  $("themeBtn").addEventListener("click",function(){
+    var t=document.body.classList.contains("dark")?"light":"dark";
+    try{ localStorage.setItem("s24_ayat_theme",t); }catch(e){}
+    applyTheme(t);
+  });
+  try{ applyTheme(localStorage.getItem("s24_ayat_theme")||"dark"); }catch(e){ applyTheme("dark"); }
 
   /* ═══ الإقلاع ═══ */
   $("ver").textContent=VERSION;
