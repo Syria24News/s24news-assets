@@ -131,7 +131,7 @@ document.addEventListener("DOMContentLoaded", function() {
     // ✅ دالة attachStoryClickHandlers - معرّفة هنا
     // ============================================================
     function attachStoryClickHandlers() {
-        storyItemsArray = Array.from(document.querySelectorAll('#main-stories-grid .story-item'));
+        storyItemsArray = Array.from(document.querySelectorAll('#main-stories-grid .story-item:not(.story-empty)'));
         
         document.removeEventListener('click', storyClickHandler);
         document.addEventListener('click', storyClickHandler);
@@ -140,6 +140,7 @@ document.addEventListener("DOMContentLoaded", function() {
     function storyClickHandler(e) {
         var targetLink = e.target.closest('#main-stories-grid a');
         if (!targetLink) return;
+        if (targetLink.classList.contains('story-empty')) return; // دائرة بلا جديد: رابط عادي لصفحة القسم (1 ديسمبر 2026)
         
         e.preventDefault();
         e.stopPropagation();
@@ -240,11 +241,12 @@ document.addEventListener("DOMContentLoaded", function() {
             grid.innerHTML = '';
             
             items.forEach(function (metadata) {
-                // دائرة بلا مقالات خلال 24 ساعة لا تُرسم أصلاً (كانت تُرسم ثم تُخفى بطلب ثانٍ)
-                if (!metadata.latestEntry && !metadata.fetchFailed) return;
+                // دائرة بلا مقالات خلال 24 ساعة: تُرسم رمادية وتفتح صفحة القسم (1 ديسمبر 2026)
+                // كانت لا تُرسم، فإن خلت الدوائر كلها اختفى الشريط المحجوز وقفزت الصفحة (CLS)
+                var isEmpty = !metadata.latestEntry && !metadata.fetchFailed;
                 var a = document.createElement('a');
-                a.setAttribute('href', metadata.label);
-                a.className = 'story-item';
+                a.setAttribute('href', isEmpty ? storyLabelPage(metadata.label) : metadata.label);
+                a.className = isEmpty ? 'story-item story-seen story-empty' : 'story-item';
                 
                 var img = document.createElement('img');
                 img.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3E%3Crect width="100" height="100" fill="%23e0e0e0"/%3E%3C/svg%3E';
@@ -258,7 +260,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 a.appendChild(span);
                 
                 metadata.domElement = a;
+                metadata.isEmpty = isEmpty;
                 if (metadata.latestEntry) applyLatestEntry(a, img, metadata.label, metadata.latestEntry, metadata.newestUrl);
+                else if (isEmpty) loadEmptyCircleImage(img, metadata.label);
                 grid.appendChild(a);
             });
             
@@ -275,8 +279,8 @@ document.addEventListener("DOMContentLoaded", function() {
             var bc = document.body.classList;
             // المقالات فقط (الصفحات الثابتة كـ«من نحن» تبقى بالشريط الكامل)
             if (!box || !bc.contains('item-page') || bc.contains('static-page-view')) return;
-            var drawn = items.filter(function (m) { return m.domElement; });
-            if (!drawn.length) return;
+            var drawn = items.filter(function (m) { return m.domElement && !m.isEmpty; });
+            if (!drawn.length) { box.style.display = 'none'; return; } // صفحة المقالة بلا جديد: كما كان سابقاً
 
             var total = drawn.reduce(function (n, m) { return n + (m.postCount || 0); }, 0);
             var old = box.querySelector('.stories-preview');
@@ -324,6 +328,25 @@ document.addEventListener("DOMContentLoaded", function() {
     // ============================================================
     // 1. تحديث دوائر الدخول
     // ============================================================
+    // رابط صفحة القسم من وسم الدائرة (الوسم قد يأتي رابطاً كاملاً أو اسماً فقط)
+    function storyLabelPage(label) {
+        var name = String(label || '').replace(/^.*\//, '');
+        try { name = decodeURIComponent(name); } catch (e) {}
+        return '/search/label/' + encodeURIComponent(name);
+    }
+    // صورة الدائرة الفارغة: آخر مقالة في القسم أياً كان عمرها (طلب صغير واحد)
+    function loadEmptyCircleImage(img, label) {
+        fetch('/feeds/posts/summary/-/' + encodeURIComponent(label) + '?alt=json&max-results=1')
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var e = d.feed && d.feed.entry && d.feed.entry[0];
+                var u = e && e.media$thumbnail && e.media$thumbnail.url;
+                if (!u) return;
+                img.src = /=s\d+(-c)?$/.test(u) ? u.replace(/=s\d+(-c)?$/, '=s150-c') : u.replace(/\/s[0-9]+.*?\//, '/s150-c/');
+            })
+            .catch(function () {});
+    }
+
     // صورة الدائرة ورابط أحدث مقالة وحالة «شوهدت» — من بيانات الطلب الأول نفسه
     function applyLatestEntry(item, imgElement, label, entry, newestUrl) {
         var imgUrl = '';
@@ -347,7 +370,7 @@ document.addEventListener("DOMContentLoaded", function() {
     }
 
     function reinitializeStoryItemsArray() {
-        storyItemsArray = Array.from(document.querySelectorAll('#main-stories-grid .story-item'));
+        storyItemsArray = Array.from(document.querySelectorAll('#main-stories-grid .story-item:not(.story-empty)'));
         
         // ✅ تحديث الـ listeners
         setTimeout(function() {
