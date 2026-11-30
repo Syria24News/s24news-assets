@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S24 CSS Compare 1.0</title>
+<style>
+  body { font-family: system-ui, Tahoma, sans-serif; margin: 0; background: #f6f7f4; color: #222; }
+  header { background: #77bd1d; color: #fff; padding: 14px 20px; font-size: 18px; font-weight: 700; }
+  main { max-width: 1100px; margin: 18px auto; padding: 0 16px; }
+  .box { background: #fff; border: 1px solid #dde2d6; border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
+  h2 { margin: 0 0 10px; font-size: 16px; }
+  button, label.btn { background: #77bd1d; color: #fff; border: 0; border-radius: 8px; padding: 8px 16px; font: inherit; cursor: pointer; }
+  input[type=file] { margin: 6px 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border-bottom: 1px solid #eee; padding: 6px 8px; text-align: right; vertical-align: top; word-break: break-all; }
+  th { background: #f0f3ea; }
+  .ok { color: #2e7d32; font-weight: 700; } .bad { color: #c62828; font-weight: 700; }
+  code { direction: ltr; unicode-bidi: embed; font-size: 12px; }
+  .muted { color: #777; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>S24 CSS Compare — مقارنة قبل/بعد + خريطة الاستعمال</header>
+<main>
+
+  <div class="box">
+    <h2>1) مقارنة صفحة قبل وبعد التقسيم</h2>
+    <p class="muted">ملف «قبل» وملف «بعد» لنفس الصفحة بنفس الإعدادات (الحجم، الوضع). يُظهر العناصر التي تغيّر شيء من نمطها المحسوب.</p>
+    <div>قبل: <input type="file" id="fa" accept=".json"></div>
+    <div>بعد: <input type="file" id="fb" accept=".json"></div>
+    <button id="go1">قارن</button>
+    <div id="r1"></div>
+  </div>
+
+  <div class="box">
+    <h2>2) خريطة الاستعمال عبر الصفحات</h2>
+    <p class="muted">اختر ملفات كل الصفحات معاً. الجدول يبيّن لكل قاعدة عدد الصفحات التي تطابق فيها عناصر، وهل تقع فوق الطيّة، ويصدّر CSV للجلسة 6.</p>
+    <input type="file" id="fm" accept=".json" multiple>
+    <button id="go2">اجمع</button> <button id="csv" style="display:none">تنزيل CSV</button>
+    <div id="r2"></div>
+  </div>
+
+</main>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  function read(f) { return new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(JSON.parse(r.result)); }; r.readAsText(f); }); }
+  function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
+
+  $('go1').onclick = async function () {
+    if (!$('fa').files[0] || !$('fb').files[0]) { $('r1').textContent = 'اختر الملفين.'; return; }
+    var a = await read($('fa').files[0]), b = await read($('fb').files[0]);
+    var warn = (a.viewport.join() !== b.viewport.join() || a.theme !== b.theme) ? '<p class="bad">تنبيه: الحجم أو الوضع مختلف بين الملفين، فالنتيجة غير موثوقة.</p>' : '';
+    var diffs = [], missing = [], added = [];
+    Object.keys(a.snap).forEach(function (k) {
+      if (!b.snap[k]) { missing.push(k); return; }
+      var ch = [];
+      Object.keys(a.snap[k]).forEach(function (p) { if (a.snap[k][p] !== b.snap[k][p]) ch.push(p + ': ' + a.snap[k][p] + ' ← ' + b.snap[k][p]); });
+      if (ch.length) diffs.push([k, ch]);
+    });
+    Object.keys(b.snap).forEach(function (k) { if (!a.snap[k]) added.push(k); });
+    var h = warn + (diffs.length || missing.length || added.length
+      ? '<p class="bad">فروق: ' + diffs.length + ' عنصر تغيّر نمطه، ' + missing.length + ' اختفى، ' + added.length + ' ظهر.</p>'
+      : '<p class="ok">✅ لا فروق: الشكل مطابق (' + Object.keys(a.snap).length + ' عنصراً).</p>');
+    if (diffs.length) h += '<table><tr><th>العنصر</th><th>التغيّر</th></tr>' + diffs.slice(0, 200).map(function (d) { return '<tr><td><code>' + esc(d[0]) + '</code></td><td><code>' + d[1].map(esc).join('<br>') + '</code></td></tr>'; }).join('') + '</table>' + (diffs.length > 200 ? '<p class="muted">عُرض أول 200 فقط.</p>' : '');
+    if (missing.length) h += '<p>اختفت:</p><code>' + missing.slice(0, 50).map(esc).join('<br>') + '</code>';
+    if (added.length) h += '<p>ظهرت:</p><code>' + added.slice(0, 50).map(esc).join('<br>') + '</code>';
+    $('r1').innerHTML = h;
+  };
+
+  var rows = [];
+  $('go2').onclick = async function () {
+    var fs = $('fm').files;
+    if (!fs.length) { $('r2').textContent = 'اختر ملفاً واحداً على الأقل.'; return; }
+    var data = []; for (var i = 0; i < fs.length; i++) data.push(await read(fs[i]));
+    var n = data[0].ruleCount, bad = data.filter(function (d) { return d.ruleCount !== n; });
+    var warn = bad.length ? '<p class="bad">تنبيه: عدد القواعد يختلف بين الملفات (نسخ مختلفة من s24-main.css).</p>' : '';
+    rows = [];
+    for (var r = 0; r < n; r++) {
+      var used = [], fold = [];
+      data.forEach(function (d) { var u = d.usage[r]; if (u && u[1] !== 0) { used.push(d.name); if (u[2]) fold.push(d.name); } });
+      rows.push({ id: r, sel: data[0].selectors[r], used: used, fold: fold });
+    }
+    var never = rows.filter(function (x) { return !x.used.length; }).length;
+    var all = rows.filter(function (x) { return x.used.length === data.length; }).length;
+    var onlyFold = rows.filter(function (x) { return x.fold.length; }).length;
+    $('r2').innerHTML = warn + '<p>' + data.length + ' صفحة، ' + n + ' قاعدة: <b>' + never + '</b> لا تُستعمل في أي منها، <b>' + all + '</b> تُستعمل في كلها، <b>' + onlyFold + '</b> تظهر فوق الطيّة في صفحة على الأقل.</p>'
+      + '<table><tr><th>#</th><th>المحدد</th><th>صفحات الاستعمال</th><th>فوق الطيّة</th></tr>'
+      + rows.slice(0, 300).map(function (x) { return '<tr><td>' + x.id + '</td><td><code>' + esc(x.sel) + '</code></td><td>' + x.used.length + '/' + data.length + '</td><td>' + x.fold.length + '</td></tr>'; }).join('')
+      + '</table><p class="muted">الجدول يعرض أول 300؛ الباقي في CSV.</p>';
+    $('csv').style.display = '';
+  };
+  $('csv').onclick = function () {
+    var t = '﻿id,selector,pages_used,pages_fold,used_in,fold_in\n' + rows.map(function (x) {
+      return [x.id, '"' + x.sel.replace(/"/g, '""') + '"', x.used.length, x.fold.length, '"' + x.used.join('|') + '"', '"' + x.fold.join('|') + '"'].join(',');
+    }).join('\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv' })); a.download = 's24-css-usage-map.csv'; a.click();
+  };
+})();
+</script>
+</body>
+</html>
