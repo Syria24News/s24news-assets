@@ -80,6 +80,10 @@ document.addEventListener("DOMContentLoaded", function() {
 
     var groupDataCache = {};
     var STORY_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+    // ── مفتاح حالة «لا قصص» (2 ديسمبر 2026) ──
+    // 'placeholder' = دائرة رمادية منقطة + «لا قصص جديدة اليوم»؛ الشريط يبقى فلا تقفز الصفحة
+    // 'hide'        = سلوك ما قبل 30 نوفمبر: يُخفى الشريط كاملاً — للعودة غيّر هذه الكلمة وحدها
+    var STORIES_EMPTY_MODE = 'placeholder';
     var STORY_GROUP_MAX_RESULTS = 40;
     var GROUP_CACHE_TTL_MS = 60 * 60 * 1000;
     
@@ -161,6 +165,22 @@ document.addEventListener("DOMContentLoaded", function() {
         // الـ CSS يحجز ارتفاع الشريط قبل الرسم (منع إزاحة التخطيط)؛ إن لم تُرسم أي دائرة يُخفى الشريط فلا يبقى فراغ
         function hideEmptyStrip() { if (grid && !grid.children.length && grid.parentElement) grid.parentElement.style.display = 'none'; }
         if (!grid || !configItems.length) { hideEmptyStrip(); return; }
+        // بعد اكتمال الجلب: لا دوائر ← حالة «لا قصص جديدة اليوم» أو الإخفاء، حسب STORIES_EMPTY_MODE
+        function showEmptyOrHide() {
+            if (STORIES_EMPTY_MODE !== 'placeholder' || grid.children.length) { hideEmptyStrip(); return; }
+            var ph = document.createElement('div');
+            ph.className = 'story-empty';
+            ph.setAttribute('role', 'status');
+            var ring = document.createElement('span');
+            ring.className = 'story-empty-ring';
+            ring.setAttribute('aria-hidden', 'true');
+            var txt = document.createElement('span');
+            txt.className = 'story-empty-text';
+            txt.textContent = 'لا قصص جديدة اليوم';
+            ph.appendChild(ring);
+            ph.appendChild(txt);
+            grid.appendChild(ph);
+        }
 
         var storiesMetadata = [];
         
@@ -263,7 +283,7 @@ document.addEventListener("DOMContentLoaded", function() {
             });
             
             reinitializeStoryItemsArray();
-            hideEmptyStrip();
+            showEmptyOrHide();
             buildStoriesPreview(items);
         }
 
