@@ -185,7 +185,12 @@ document.addEventListener("DOMContentLoaded", function() {
             var btn = document.createElement('a');
             btn.className = 'story-empty-btn';
             btn.href = '/p/polls.html';
-            btn.textContent = 'شارك في استطلاع اليوم';
+            // «شارك في» تختفي على الجوال فيبقى «استطلاع اليوم» (توفير المساحة)
+            var pre = document.createElement('span');
+            pre.className = 'story-empty-btn-pre';
+            pre.textContent = 'شارك في ';
+            btn.appendChild(pre);
+            btn.appendChild(document.createTextNode('استطلاع اليوم'));
             ph.appendChild(brand);
             ph.appendChild(btn);
             grid.appendChild(ph);
