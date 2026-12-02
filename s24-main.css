@@ -5581,14 +5581,23 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 .post.hentry > .sy-related-posts-container .sy-related-info { padding: 10px 15px; width: auto; flex: 1; min-width: 0; }
 .post.hentry > .sy-related-posts-container .sy-related-card-title { font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-/* القصص: حالة «لا قصص جديدة اليوم» — 2 ديسمبر 2026 (stories.js، المفتاح STORIES_EMPTY_MODE)
-   بنفس مقاسات الدائرة فيبقى ارتفاع الشريط المحجوز كما هو. للعودة إلى الإخفاء: 'hide' في stories.js (هذا القسم يصبح بلا أثر) */
-.story-empty { display: flex; flex-direction: column; align-items: center; flex: 0 0 auto; cursor: default; }
-.story-empty-ring { display: block; box-sizing: border-box; width: 96px; height: 96px; border-radius: 50%; border: 3px dashed #c9c9c9; margin: 0 0 8px; }
-.story-empty-text { font-size: 13px; font-weight: 700; line-height: 16px; white-space: nowrap; color: #888; }
+/* القصص: صندوق الهوية حين لا قصص خلال 24 ساعة — 2 ديسمبر 2026 (stories.js، المفتاح STORIES_EMPTY_MODE)
+   بارتفاع الشريط المحجوز نفسه (120 / 101 / 60 في مقالة الجوال) فلا تقفز الصفحة. للعودة إلى الإخفاء: 'hide' في stories.js */
+.story-empty { flex: 1 0 100%; box-sizing: border-box; height: 120px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 28px; border: 1px solid var(--sy-green); border-radius: 10px; background: rgba(119, 189, 29, .08); }
+.story-empty-brand { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.story-empty-name { font-family: var(--font-title); font-size: 26px; font-weight: 800; line-height: 1.2; color: #2f4a10; text-align: right; }
+.story-empty-motto { font-size: 15px; font-weight: 600; color: #4a6b1e; }
+.story-empty-btn { flex: 0 0 auto; padding: 10px 22px; border-radius: 22px; background: var(--sy-green); color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.story-empty-btn:hover { opacity: .9; }
 @media (max-width: 1023.98px) {
-  .story-empty-ring { width: 82px; height: 82px; margin-bottom: 3px; }
-  /* صفحة المقالة على الموبايل: المحجوز 60px فقط ← سطر واحد (دائرة صغيرة + الجملة) */
-  body.item-page:not(.static-page-view) .story-empty { flex-direction: row; gap: 12px; min-height: 60px; }
-  body.item-page:not(.static-page-view) .story-empty-ring { width: 52px; height: 52px; margin: 0; border-width: 2px; }
+  .story-empty { height: 101px; padding: 0 16px; gap: 10px; }
+  .story-empty-name { font-size: 20px; }
+  .story-empty-motto { font-size: 13px; }
+  .story-empty-btn { padding: 8px 14px; font-size: 13px; }
+  /* صفحة المقالة على الجوال: المحجوز 60px ← سطر واحد */
+  body.item-page:not(.static-page-view) .story-empty { height: 56px; }
+  body.item-page:not(.static-page-view) .story-empty-brand { flex-direction: row; align-items: baseline; gap: 8px; }
+  body.item-page:not(.static-page-view) .story-empty-name { font-size: 16px; }
+  body.item-page:not(.static-page-view) .story-empty-motto { font-size: 12px; }
+  body.item-page:not(.static-page-view) .story-empty-btn { padding: 6px 12px; font-size: 12px; }
 }
