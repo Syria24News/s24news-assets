@@ -5582,21 +5582,27 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 .post.hentry > .sy-related-posts-container .sy-related-card-title { font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* القصص: صندوق الهوية حين لا قصص خلال 24 ساعة — 2 ديسمبر 2026 (stories.js، المفتاح STORIES_EMPTY_MODE)
-   سطر واحد: Syria24.News | حرية ومسؤولية ... زر الاستطلاع. الارتفاع = الشريط المحجوز (120 / 101 / 56 في مقالة الجوال) فلا تقفز الصفحة.
+   سطر واحد: Syria24.News | حرية ومسؤولية يميناً، وزر الاستطلاع يساراً.
+   الارتفاع = المحجوز للشريط بالضبط (120 كمبيوتر / 101 جوال / 60 مقالة الجوال) فلا تقفز الصفحة.
+   العرض = عرض الشريط بلا تجاوز، فالحافتان متساويتان على كل الشاشات (قيس على 320–1440px).
+   الصندوق يقيس عرضه هو (container query) لا عرض الشاشة: إن ضاق تختفي «شارك في» أولاً، ثم «حرية ومسؤولية».
    للعودة إلى الإخفاء: 'hide' في stories.js */
-.story-empty { flex: 0 0 100%; min-width: 0; box-sizing: border-box; height: 120px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 28px; border: 1px solid var(--sy-green); border-radius: 10px; background: rgba(119, 189, 29, .08); overflow: hidden; }
-.story-empty-brand { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
+.story-empty { container-type: inline-size; flex: 0 0 100%; min-width: 0; box-sizing: border-box; height: 120px; border: 1px solid var(--sy-green); border-radius: 10px; background: rgba(119, 189, 29, .08); overflow: hidden; }
+.story-empty-in { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 28px; }
+.story-empty-brand { display: flex; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; }
 .story-empty-name { font-family: var(--font-title); font-size: 26px; font-weight: 800; line-height: 1.2; color: #2f4a10; }
-.story-empty-motto { font-size: 17px; font-weight: 600; color: #4a6b1e; margin-inline-start: 14px; padding-inline-start: 14px; border-inline-start: 2px solid var(--sy-green); line-height: 1.2; }
-.story-empty-btn { flex: 0 0 auto; padding: 10px 22px; border-radius: 22px; background: var(--sy-green); color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.story-empty-motto { font-size: 17px; font-weight: 600; line-height: 1.2; color: #4a6b1e; margin-inline-start: 14px; padding-inline-start: 14px; border-inline-start: 2px solid var(--sy-green); }
+.story-empty-btn { flex: 0 0 auto; padding: 10px 22px; border-radius: 22px; background: var(--sy-green); color: #fff; font-size: 15px; font-weight: 700; line-height: 1.3; text-decoration: none; white-space: nowrap; }
 .story-empty-btn:hover { opacity: .9; }
 @media (max-width: 1023.98px) {
-  .story-empty { height: 101px; padding: 0 12px; gap: 8px; }
+  .story-empty { height: 101px; }
+  .story-empty-in { padding: 0 12px; gap: 12px; }
   .story-empty-name { font-size: 17px; }
-  .story-empty-motto { font-size: 13px; margin-inline-start: 8px; padding-inline-start: 8px; }
-  .story-empty-btn { padding: 7px 12px; font-size: 13px; }
-  .story-empty-btn-pre { display: none; }
-  body.item-page:not(.static-page-view) .story-empty { height: 56px; }
+  .story-empty-motto { font-size: 12px; margin-inline-start: 8px; padding-inline-start: 8px; }
+  .story-empty-btn { padding: 7px 10px; font-size: 13px; }
+  body.item-page:not(.static-page-view) .story-empty { height: 60px; }
 }
-/* الشاشات الضيقة جداً: يبقى الاسم والزر فقط */
-@media (max-width: 379.98px) { .story-empty-motto { display: none; } }
+/* العتبات مقيسة بخطَّي الموقع (Readex Pro وIBM Plex Sans Arabic): الكامل يحتاج 414px، وبلا «شارك في» 352px */
+@container (max-width: 414px) { .story-empty-btn-pre { display: none; } }
+@container (max-width: 352px) { .story-empty-motto { display: none; } }
+@container (max-width: 280px) { .story-empty-in { padding: 0 10px; gap: 8px; } .story-empty-name { font-size: 16px; } }

@@ -185,14 +185,17 @@ document.addEventListener("DOMContentLoaded", function() {
             var btn = document.createElement('a');
             btn.className = 'story-empty-btn';
             btn.href = '/p/polls.html';
-            // «شارك في» تختفي على الجوال فيبقى «استطلاع اليوم» (توفير المساحة)
+            // «شارك في» تختفي حين يضيق الصندوق فيبقى «استطلاع اليوم» (CSS: container query)
             var pre = document.createElement('span');
             pre.className = 'story-empty-btn-pre';
             pre.textContent = 'شارك في ';
             btn.appendChild(pre);
             btn.appendChild(document.createTextNode('استطلاع اليوم'));
-            ph.appendChild(brand);
-            ph.appendChild(btn);
+            var inner = document.createElement('div'); // الحاوية الداخلية: الصندوق نفسه حاوية قياس (container query)
+            inner.className = 'story-empty-in';
+            inner.appendChild(brand);
+            inner.appendChild(btn);
+            ph.appendChild(inner);
             grid.appendChild(ph);
         }
 
