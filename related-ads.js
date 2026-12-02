@@ -2,7 +2,8 @@
    S24News — المقالات ذات الصلة («إقرأ المزيد»)
    1 نوفمبر 2026: نُقل وضع كتل الإعلانات من هذا الملف إلى ads.js،
    وبقي هنا «إقرأ المزيد» فقط. الاسم related-ads.js باقٍ لأن القالب يستدعيه به.
-   الترتيب تحت المقال: المقال ← إعلان article-under (إن وُجد) ← «إقرأ المزيد».
+   الترتيب (نمط RT، 2 ديسمبر 2026): نص المقال ← «إقرأ المزيد» داخل البطاقة ← التاريخ والوسوم والمشاهدات؛
+   وتحت البطاقة: إعلان article-under (إن وُجد) ← التعليقات.
    ============================================================ */
 
 /* =============== 1) المقالات ذات الصلة =============== */
@@ -70,14 +71,13 @@ document.addEventListener("DOMContentLoaded", function() {
                         </div>
                     </div>
                 `;        
-                // الترتيب: المقال ← إعلان «تحت المقال» (يضعه ads.js) ← إقرأ المزيد
+                // 2 ديسمبر 2026 (نمط RT): «إقرأ المزيد» داخل بطاقة المقال بعد النص مباشرة
+                // (وبعد إعلان article-end الذي يضعه ads.js داخل جسم المقالة)، وقبل التاريخ والوسوم والمشاهدات.
+                // order: 2 في s24-main.css يضعها بصرياً بعد .post-body. وتحت البطاقة: إعلان article-under ثم التعليقات.
                 const mainEntry = document.querySelector('.post.hentry');
-                const adUnderPost = mainEntry && mainEntry.nextElementSibling &&
-                    mainEntry.nextElementSibling.matches('.s24-ad[data-slot="article-under"]')
-                    ? mainEntry.nextElementSibling : null;
-
-                if (adUnderPost) {
-                    adUnderPost.insertAdjacentHTML('afterend', sectionHTML);
+                const postBody = mainEntry && mainEntry.querySelector('.post-body');
+                if (postBody) {
+                    postBody.insertAdjacentHTML('afterend', sectionHTML);
                 } else if (mainEntry) {
                     mainEntry.insertAdjacentHTML('afterend', sectionHTML);
                 }

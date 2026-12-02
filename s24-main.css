@@ -5557,3 +5557,26 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 .video-js.s24-skin .vjs-live-control { display: none !important; }
 .video-js.s24-skin.vjs-live .vjs-play-progress { width: 100% !important; }
 @media (max-width: 768.98px) { .video-js.s24-skin .vjs-control-bar { font-size: 12px; } .video-js.s24-skin .s24-seek { width: 2.6em; } }
+
+/* =========================================================
+   إقرأ المزيد داخل بطاقة المقال (نمط RT) — 2 ديسمبر 2026
+   related-ads.js يضعها بعد .post-body داخل .post.hentry (بطاقة flex عمودية):
+   order: 2 = بعد النص مباشرة، وقبل التاريخ والوسوم (3) وشريط المشاهدات (10).
+   بطاقات أفقية (صورة + عنوان) على كل الشاشات، والحشوة الجانبية بحشوة نص المقالة نفسها
+   (20px حتى 1023px، و65px من 1024px). على الجوال تبقى قاعدة الجوال (صورة 110×85).
+   ========================================================= */
+.post.hentry > .sy-related-posts-container {
+    order: 2;
+    margin-top: 10px;
+    padding: 0 20px;
+    border-top: none;
+}
+@media only screen and (min-width: 1024px) {
+    .post.hentry > .sy-related-posts-container { padding: 0 65px; }
+}
+.post.hentry > .sy-related-posts-container .sy-related-main-title { padding-right: 0; font-size: 17px; margin-bottom: 12px; }
+.post.hentry > .sy-related-posts-container .sy-related-grid { grid-template-columns: 1fr; gap: 12px; padding: 0; }
+.post.hentry > .sy-related-posts-container .sy-related-card { flex-direction: row; align-items: stretch; background: var(--bg-body); }
+.post.hentry > .sy-related-posts-container .sy-related-thumb { width: 160px; height: 90px; }
+.post.hentry > .sy-related-posts-container .sy-related-info { padding: 10px 15px; width: auto; flex: 1; min-width: 0; }
+.post.hentry > .sy-related-posts-container .sy-related-card-title { font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
