@@ -52,6 +52,12 @@ window.addEventListener('error', function (e) {
      الكلمة بين نجمتين *هكذا* تُلوَّن (والنجوم لا تُرسم ولا تدخل في القياس).
    - «🖼️ خلفية نص على لون»: تسع خلفيات بمصغّرات حية (تدرّج، لون واحد، توهّج، خطوط، نقاط، شبكة، أمواج، لونان، إطار)،
      و«قوة اللون فوق الصورة» لتصير نصاً على صورة.
+  v1.7 (3 ديسمبر 2026):
+   - شكلان جديدان للبطاقات المعلوماتية على خلفيات «نص على لون» (والصورة اختيارية تحتها)، ولونهما الافتراضي أخضر الهوية:
+     «📊 أرقام»: من 1 إلى 6 مربعات، كل سطر في «بيانات الشكل» = الرقم | وصفه.
+     «⚖️ مقارنة»: عمودان بخط فاصل، السطر الأول = عنوانا العمودين، وكل سطر بعده = نقطة يمنى | نقطة يسرى.
+     المصدر والتاريخ والحساب في أسفل هذين الشكلين لا تحت العنوان.
+   - تنبيه المصدر: إن كانت خانة «المصدر / الائتمان» فارغة يظهر تحذير فوق المعاينة (تحذير فقط، والتنزيل متاح).
 -->
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600;700&family=Cairo:wght@400;600;700;900&family=Tajawal:wght@500;700;800;900&family=Almarai:wght@400;700;800&family=Reem+Kufi:wght@500;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -103,6 +109,8 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
 .tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
 .dim{font-size:12px;color:var(--muted);direction:ltr}
 .warn{font-size:12px;font-weight:700;color:#b42318;background:#fef3f2;border:1px solid #fda29b;border-radius:8px;padding:4px 10px}
+.warn.soft{color:#b54708;background:#fffaeb;border-color:#fedf89}  /* v1.7: تنبيه المصدر — تحذير لا خطأ */
+label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» تظهر مع شكلي الأرقام والمقارنة فقط */
 .hint{font-size:12px;color:var(--muted);line-height:1.6}
 .sizes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .size{font:inherit;font-size:12px;text-align:right;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 8px;cursor:pointer;display:flex;flex-direction:column}
@@ -179,6 +187,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
       <label class="f">الكلمة البارزة (اختياري — مثل: سوريا)<input class="inp" id="kicker" placeholder="سوريا"></label>
       <label class="f">العنوان<textarea class="inp" id="title" placeholder="اكتب عنوان الخبر هنا…"></textarea></label>
       <label class="f" id="subWrap">سطر ثانٍ (اختياري)<input class="inp" id="sub" placeholder="تفصيل قصير أو اسم المتحدث"></label>
+      <label class="f" id="dataWrap" hidden><span id="dataLbl">بيانات الشكل</span><textarea class="inp" id="data" rows="5" style="min-height:110px"></textarea><span class="hint" id="dataHint"></span></label>
       <div class="row2">
         <label class="f">المصدر / الائتمان<input class="inp" id="credit" placeholder="المصدر: وكالات"></label>
         <label class="f">الوسم أو الحساب<input class="inp" id="handle" placeholder="@Syria24News" dir="ltr"></label>
@@ -247,6 +256,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
     <div class="tbar">
       <span class="dim" id="dim"></span>
       <span class="warn" id="cutWarn" hidden>⚠️ النص أطول من المساحة في هذا المقاس — اختصره أو صغّر الخط</span>
+      <span class="warn soft" id="srcWarn" hidden>⚠️ لم يُكتب المصدر — أضفه في «المصدر / الائتمان» إن كان للخبر مصدر</span>
       <button class="btn pri" id="dlPng" type="button">⬇️ تنزيل PNG</button>
       <button class="btn" id="dlJpg" type="button">⬇️ JPG (أخف)</button>
       <button class="btn" id="copyImg" type="button">📋 نسخ الصورة</button>
@@ -260,7 +270,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
 <script>
 (function () {
   'use strict';
-  var VERSION = 'S24News_Social_v1.6.1';
+  var VERSION = 'S24News_Social_v1.7';
 
   /* ═══ المقاسات — نفس مقاسات معالج الصور والاستوديو ═══ */
   var SIZES = [
@@ -292,7 +302,9 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
     { k: 'cinema', n: 'سينمائي',     ic: '🎞️' },
     { k: 'quote',  n: 'اقتباس',      ic: '❝' },
     { k: 'split',  n: 'نصفان',       ic: '◧' },
-    { k: 'text',   n: 'نص على لون',  ic: '🅰️' }   /* v1.4: للاستطلاعات والبيانات — الصورة اختيارية */
+    { k: 'text',   n: 'نص على لون',  ic: '🅰️' },  /* v1.4: للاستطلاعات والبيانات — الصورة اختيارية */
+    { k: 'stats',  n: 'أرقام',       ic: '📊' },  /* v1.7: مربعات أرقام بارزة */
+    { k: 'compare',n: 'مقارنة',      ic: '⚖️' }   /* v1.7: عمودان بخط فاصل */
   ];
 
   var $ = function (id) { return document.getElementById(id); };
@@ -307,7 +319,8 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
     /* v1.6: الاستطلاع، وتنسيق النص، وخلفية «نص على لون» */
     poll: false, pollOpts: ['', '', '', '', '', ''], pollMark: 'num',
     align: 'auto', tw: 800, lh: 145, tcolor: '', hcolor: '',
-    bg: 'grad', bgA: 86
+    bg: 'grad', bgA: 86,
+    data: ''  /* v1.7: «بيانات الشكل» لشكلي الأرقام والمقارنة — سطر لكل عنصر والفاصل | */
   };
   var IMG = null, LOGO = null;
 
@@ -320,6 +333,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
     var c = {}; for (var k in S) c[k] = S[k];
     c.title = ''; c.sub = ''; c.kicker = ''; c.credit = ''; c.panX = 0; c.panY = 0; c.zoom = 100;  /* النصوص لا تُحفظ — كل منشور جديد */
     c.pollOpts = ['', '', '', '', '', ''];  /* وكذلك خيارات الاستطلاع */
+    c.data = '';  /* v1.7: وكذلك بيانات الأرقام والمقارنة */
     try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {}
   }
   function sizeOf(k) { for (var i = 0; i < SIZES.length; i++) if (SIZES[i].k === k) return SIZES[i]; return SIZES[0]; }
@@ -548,7 +562,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
     if (po) { b.parts.push(po); b.h += po.h; if (po.cut) b.cut = true; }
     if (S.sub) add(F(S.sub, 600, 34, 22, first ? 2 : 4, S.font2), o.subColor || 'rgba(255,255,255,.88)', 8 * u);
     var foot = footLine(u);
-    if (foot) add(fit(foot, 600, Math.max(24 * u * r, 16 * u), 16 * u, maxW, first ? 1 : 2, S.font2), o.footColor || 'rgba(255,255,255,.75)', 0, { foot: true });
+    if (foot && o.foot !== false) add(fit(foot, 600, Math.max(24 * u * r, 16 * u), 16 * u, maxW, first ? 1 : 2, S.font2), o.footColor || 'rgba(255,255,255,.75)', 0, { foot: true });
     return b;
   }
   function textBlock(maxW, u, opts) {
@@ -715,6 +729,114 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
   }
   function mix(o, extra) { var r = {}, k; for (k in o) r[k] = o[k]; for (k in extra) r[k] = extra[k]; return r; }
 
+  /* ═══ v1.7: بيانات «أرقام» و«مقارنة» — سطر لكل عنصر، والفاصل | بين الجزأين؛ السطر الفارغ يُتجاهل ═══ */
+  function dataRows() {
+    return String(S.data || '').split('\n').map(function (l) { return l.split('|').map(function (x) { return x.trim(); }); })
+      .filter(function (r) { return r.join(''); });
+  }
+  /* يقيس الشبكة بمقياس يصغر تدريجياً حتى تتسع في الارتفاع المتاح (room)؛ وإن لم تتسع تظهر ⚠️ */
+  function fitGrid(room, layout) {
+    var g, sc = 1;
+    for (var k = 0; k < 14; k++, sc *= 0.92) { g = layout(sc); if (g.h <= room) return g; }
+    CUT = true;
+    return g;
+  }
+  /* «أرقام»: مربعات بالرقم البارز ووصفه تحته — الأول يميناً؛ صف ناقص يتوسّط. كل الأرقام بحجم واحد، وكذلك الأوصاف */
+  function statsGrid(cw, room, u, dk, tc) {
+    var rows = dataRows().slice(0, 6), dim = false;
+    if (!rows.length) {  /* بلا بيانات: نموذج باهت في المعاينة فقط */
+      if (!PREVIEW) return { h: 0, draw: function () {} };
+      rows = [['12.5', 'مليار دولار'], ['8%', 'نسبة النمو'], ['307', 'مليون للمشاريع']]; dim = true;
+    }
+    var n = rows.length, cols = WIDE ? Math.min(n, n === 4 ? 4 : 3) : (n === 3 ? 3 : Math.min(n, 2));
+    var gap = 18 * u, bw = (cw - gap * (cols - 1)) / cols;
+    var g = fitGrid(room, function (sc) {
+      var pad = 22 * u * sc, iw = bw - pad * 2, vpx = 1e9, dpx = 1e9;
+      rows.forEach(function (r) {
+        vpx = Math.min(vpx, fit(r[0] || '—', 900, 92 * u * sc, 34 * u, iw, 1).px);
+        if (r[1]) dpx = Math.min(dpx, fit(r[1], 600, 30 * u * sc, 20 * u, iw, 3, S.font2).px);
+      });
+      var it = rows.map(function (r) {
+        var v = fit(r[0] || '—', 900, vpx, vpx, iw, 1), d = r[1] ? fit(r[1], 600, dpx, dpx, iw, 3, S.font2) : null;
+        if (v.cut || (d && d.cut)) CUT = true;
+        return { v: v, d: d, h: v.px * 1.4 + (d ? 8 * u + d.lines.length * d.lh : 0) };
+      });
+      var rh = [], h = 0;
+      for (var i = 0; i < n; i += cols) {
+        var mh = 0;
+        for (var j = i; j < Math.min(n, i + cols); j++) mh = Math.max(mh, it[j].h);
+        rh.push(mh + pad * 2); h += mh + pad * 2 + gap;
+      }
+      return { it: it, rh: rh, h: h - gap };
+    });
+    g.draw = function (x0, y0) {
+      var y = y0;
+      for (var r = 0; r < g.rh.length; r++) {
+        var inRow = Math.min(cols, n - r * cols), off = (cols - inRow) * (bw + gap) / 2;
+        for (var c = 0; c < inRow; c++) {
+          var e = g.it[r * cols + c], bx = x0 + cw - off - (c + 1) * bw - c * gap, cx = bx + bw / 2;
+          ctx.save();
+          if (dim) ctx.globalAlpha = 0.45;
+          ctx.fillStyle = dk ? 'rgba(17,24,39,.08)' : 'rgba(255,255,255,.14)';
+          rr(bx, y, bw, g.rh[r], 18 * u); ctx.fill();
+          ctx.lineWidth = Math.max(1.5, 2 * u); ctx.strokeStyle = dk ? 'rgba(17,24,39,.25)' : 'rgba(255,255,255,.4)'; ctx.stroke();
+          if (!dk) { ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 6; }
+          var ty = y + (g.rh[r] - e.h) / 2;
+          ctx.font = fontStr(900, e.v.px); drawLines(e.v, cx, ty + e.v.px * 0.15, tc, 'center', S.hcolor || tc);  /* هامش علوي بصري للأرقام */
+          if (e.d) { ctx.font = fontStr(600, e.d.px, S.font2); drawLines(e.d, cx, ty + e.v.px * 1.4 + 8 * u, dk ? 'rgba(17,24,39,.8)' : 'rgba(255,255,255,.9)', 'center'); }
+          ctx.restore();
+        }
+        y += g.rh[r] + gap;
+      }
+    };
+    return g;
+  }
+  /* «مقارنة»: عمودان (الأول يميناً) بعنوانين في شارتين، ونقاط تحت كل عنوان، وخط فاصل بينهما */
+  function compareGrid(cw, room, u, dk, tc) {
+    var rows = dataRows(), dim = false;
+    if (rows.length < 2) {
+      if (!PREVIEW) return { h: 0, draw: function () {} };
+      rows = [['العمود الأيمن', 'العمود الأيسر'], ['نقطة أولى', 'نقطة أولى'], ['نقطة ثانية', 'نقطة ثانية']]; dim = true;
+    }
+    var heads = [rows[0][0] || '', rows[0][1] || ''], cols = [[], []];
+    rows.slice(1, 8).forEach(function (r) { if (r[0]) cols[0].push(r[0]); if (r[1]) cols[1].push(r[1]); });
+    var gap = 56 * u, colW = (cw - gap) / 2;
+    var g = fitGrid(room, function (sc) {
+      var hpad = 18 * u, hpx = 1e9, ind = 30 * u, ipx = 1e9, ig = 14 * u * sc;
+      heads.forEach(function (t) { hpx = Math.min(hpx, fit(t || ' ', 800, 40 * u * sc, 24 * u, colW - hpad * 2, 1).px); });
+      var hf = heads.map(function (t) { return fit(t || ' ', 800, hpx, hpx, colW - hpad * 2, 1); });
+      cols.forEach(function (c) { c.forEach(function (t) { ipx = Math.min(ipx, fit(t, 600, 34 * u * sc, 22 * u, colW - ind, 3, S.font2).px); }); });
+      var items = cols.map(function (c) { return c.map(function (t) { var f = fit(t, 600, ipx, ipx, colW - ind, 3, S.font2); if (f.cut) CUT = true; return f; }); });
+      if (hf[0].cut || hf[1].cut) CUT = true;
+      var hh = hpx * 1.7, ch = items.map(function (c) { return c.reduce(function (s, f) { return s + f.lines.length * f.lh + ig; }, 0) - (c.length ? ig : 0); });
+      return { hf: hf, items: items, hh: hh, hpad: hpad, ind: ind, ig: ig, h: hh + 24 * u + Math.max(ch[0], ch[1]) };
+    });
+    g.draw = function (x0, y0) {
+      ctx.save();
+      if (dim) ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = dk ? 'rgba(17,24,39,.3)' : 'rgba(255,255,255,.45)'; ctx.lineWidth = 3 * u;
+      ctx.beginPath(); ctx.moveTo(x0 + colW + gap / 2, y0); ctx.lineTo(x0 + colW + gap / 2, y0 + g.h); ctx.stroke();
+      for (var k = 0; k < 2; k++) {
+        var right = x0 + cw - k * (colW + gap), hf = g.hf[k];
+        ctx.font = fontStr(800, hf.px); ctx.direction = 'rtl';
+        var pw = mw(hf.lines[0] || '') + g.hpad * 2;
+        ctx.fillStyle = dk ? '#111827' : '#fff'; rr(right - pw, y0, pw, g.hh, 10 * u); ctx.fill();
+        ctx.fillStyle = dk ? '#fff' : '#111827'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(plain(hf.lines[0] || ''), right - pw / 2, y0 + g.hh / 2 + 2 * u);
+        var y = y0 + g.hh + 24 * u;
+        g.items[k].forEach(function (f) {
+          ctx.save();
+          if (!dk) { ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 6; }
+          ctx.fillStyle = tc; ctx.beginPath(); ctx.arc(right - 8 * u, y + f.px * 0.72, Math.max(3, 6 * u), 0, Math.PI * 2); ctx.fill();
+          ctx.font = fontStr(600, f.px, S.font2); y = drawLines(f, right - g.ind, y, tc, 'right', S.hcolor || undefined) + g.ig;
+          ctx.restore();
+        });
+      }
+      ctx.restore();
+    };
+    return g;
+  }
+
   /* ═══ الرسم الرئيسي ═══ */
   function render(target, sz) {
     var c = target || cv, W = sz ? sz.w : sizeOf(S.size).w, H = sz ? sz.h : sizeOf(S.size).h;
@@ -725,6 +847,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
     if (!target) {
       $('dim').textContent = W + '×' + H;
       $('cutWarn').hidden = !CUT;
+      $('srcWarn').hidden = !!String(S.credit || '').trim();  /* v1.7: تنبيه المصدر — تحذير فقط */
     }
     return !CUT;
   }
@@ -773,6 +896,34 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
       label(al6 === 'center' ? W / 2 : al6 === 'left' ? W / 2 - tw / 2 : W / 2 + tw / 2, t6, u, TN,
         dk === tb.dk ? tb.lbg : '#fff', al6, tw, dk === tb.dk ? tb.lfg : '#111827');
       drawBlock(b6, 0, t6 + lh6 + gap6, 'center', W / 2);
+      drawLogo(W, H, u, safeTop); drawSite(W, H, u, safeTop);
+      return;
+    }
+
+    if (S.style === 'stats' || S.style === 'compare') {
+      /* v1.7: «أرقام» و«مقارنة» — على خلفيات «نص على لون» نفسها (والصورة اختيارية تحتها):
+         الشارة والعنوان في الأعلى، ثم الشبكة، والمصدر والتاريخ والحساب في الأسفل بعد خط رفيع */
+      if (IMG) drawPhoto(0, 0, W, H);
+      var tb7 = textBg(W, H, A, u, S.bg || 'grad', IMG ? (S.bgA || 86) / 100 : 1);
+      var dk7 = tb7.dk && !(IMG && S.bgA < 70), tc7 = S.tcolor || (dk7 ? '#111827' : '#fff');
+      var cw7 = W - m * 2, lh7 = 52 * u, gap7 = 22 * u, ft7 = footLine(u), ff7 = null, fh7 = 0;
+      if (ft7) { ff7 = fit(ft7, 600, 24 * u, 16 * u, cw7, 1, S.font2); fh7 = ff7.lh + 24 * u; }
+      var bot7 = H - safeBot - m - fh7;
+      var hb7 = textBlock(cw7, u, mix(dk7 ? INK_DARK : {}, { titlePx: 62, maxLines: 2, hardLines: 4, foot: false, maxH: (bot7 - res) * 0.42 }));
+      var head7 = lh7 + gap7 + hb7.h + 26 * u;
+      var gr7 = (S.style === 'stats' ? statsGrid : compareGrid)(cw7, bot7 - res - head7, u, dk7, tc7);
+      var top7 = res + Math.max(0, (bot7 - res - head7 - gr7.h) / 2);
+      label(W - m, top7, u, TN, dk7 === tb7.dk ? tb7.lbg : '#fff', 'right', cw7, dk7 === tb7.dk ? tb7.lfg : '#111827');
+      drawBlock(hb7, W - m, top7 + lh7 + gap7);
+      gr7.draw(m, top7 + head7);
+      if (ff7) {
+        var fy7 = H - safeBot - m - ff7.lh;
+        ctx.save();
+        ctx.fillStyle = dk7 ? 'rgba(17,24,39,.25)' : 'rgba(255,255,255,.35)'; ctx.fillRect(m, fy7 - 14 * u, cw7, Math.max(1, 2 * u));
+        ctx.font = fontStr(600, ff7.px, S.font2);
+        drawLines(ff7, W - m, fy7, dk7 ? 'rgba(17,24,39,.75)' : 'rgba(255,255,255,.82)', 'right');
+        ctx.restore();
+      }
       drawLogo(W, H, u, safeTop); drawSite(W, H, u, safeTop);
       return;
     }
@@ -865,7 +1016,11 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
     STYLES.forEach(function (s) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'style' + (S.style === s.k ? ' on' : '');
       b.innerHTML = '<span class="ic"></span><span></span>'; b.firstChild.textContent = s.ic; b.lastChild.textContent = s.n;
-      b.onclick = function () { S.style = s.k; buildUI(); render(); save(); };
+      b.onclick = function () {
+        S.style = s.k;
+        if ((s.k === 'stats' || s.k === 'compare') && !S.accent) { S.accent = '#77bd1d'; $('accent').value = S.accent; }  /* v1.7: أخضر الهوية افتراضياً */
+        buildUI(); render(); save();
+      };
       st.appendChild(b);
     });
     var bt = $('batch'); bt.innerHTML = '';
@@ -883,8 +1038,19 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
     $('tcState').textContent = S.tcolor ? '(مخصّص)' : '(تلقائي)';
     $('hcState').textContent = S.hcolor ? '(مخصّص)' : '(تلقائي)';
     $('pollBox').hidden = !S.poll;
-    $('bgSec').hidden = S.style !== 'text';
-    if (S.style === 'text') {
+    var onBg = S.style === 'text' || S.style === 'stats' || S.style === 'compare';  /* v1.7: الشكلان الجديدان على الخلفيات نفسها */
+    $('bgSec').hidden = !onBg;
+    $('dataWrap').hidden = S.style !== 'stats' && S.style !== 'compare';
+    if (S.style === 'stats') {
+      $('dataLbl').textContent = '📊 بيانات الأرقام — سطر لكل مربع: الرقم | وصفه';
+      $('data').placeholder = '12.52 | مليار دينار للاستثمار\n8% | زيادة في النفقات\n307 | مليون للأمن الغذائي';
+      $('dataHint').textContent = 'من 1 إلى 6 مربعات. العنوان فوقها، والمصدر في أسفل التصميم.';
+    } else if (S.style === 'compare') {
+      $('dataLbl').textContent = '⚖️ بيانات المقارنة — السطر الأول: عنوانا العمودين';
+      $('data').placeholder = 'الخسائر | الحسابات\nنقطة يمنى | نقطة يسرى\nنقطة يمنى | نقطة يسرى';
+      $('dataHint').textContent = 'كل سطر بعد الأول: نقطة للعمود الأيمن | نقطة للأيسر (يجوز ترك أحدهما فارغاً). حتى 7 أسطر.';
+    }
+    if (onBg) {
       var bg = $('bgs'); bg.innerHTML = '';
       BGS.forEach(function (x) {
         var b = document.createElement('button'); b.type = 'button'; b.className = 'style' + ((S.bg || 'grad') === x.k ? ' on' : '');
@@ -899,7 +1065,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
   }
 
   function bindInputs() {
-    [['kicker', 'input'], ['title', 'input'], ['sub', 'input'], ['credit', 'input'], ['handle', 'input'], ['site', 'input']].forEach(function (p) {
+    [['kicker', 'input'], ['title', 'input'], ['sub', 'input'], ['credit', 'input'], ['handle', 'input'], ['site', 'input'], ['data', 'input']].forEach(function (p) {
       var el = $(p[0]); el.value = S[p[0]] || '';
       el.addEventListener(p[1], function () { S[p[0]] = el.value; render(); save(); });
     });
@@ -1107,7 +1273,7 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
 
   /* ═══ أخرى ═══ */
   $('resetBtn').onclick = function () {
-    ['kicker', 'title', 'sub', 'credit'].forEach(function (k) { S[k] = ''; $(k).value = ''; });
+    ['kicker', 'title', 'sub', 'credit', 'data'].forEach(function (k) { S[k] = ''; $(k).value = ''; });
     S.pollOpts = ['', '', '', '', '', '']; Array.prototype.forEach.call(document.querySelectorAll('#pollBox .po'), function (el) { el.value = ''; });
     IMG = null; S.panX = 0; S.panY = 0; S.zoom = 100; $('zoom').value = 100; $('zoomV').textContent = '100%';
     render(); toast('منشور جديد');
