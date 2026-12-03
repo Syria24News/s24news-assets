@@ -58,8 +58,18 @@ window.addEventListener('error', function (e) {
      «⚖️ مقارنة»: عمودان بخط فاصل، السطر الأول = عنوانا العمودين، وكل سطر بعده = نقطة يمنى | نقطة يسرى.
      المصدر والتاريخ والحساب في أسفل هذين الشكلين لا تحت العنوان.
    - تنبيه المصدر: إن كانت خانة «المصدر / الائتمان» فارغة يظهر تحذير فوق المعاينة (تحذير فقط، والتنزيل متاح).
+  v2.0 (3 ديسمبر 2026):
+   - «نوع الخبر»: خانة نص حرة واحدة بدل الأنواع الثمانية؛ الفارغة = بلا شارة.
+   - «اللون والخلفية» لكل الأشكال: ألوان جاهزة، رمز اللون، ألوان محفوظة (حتى 10)، لون ثانٍ للتدرّج، ألوان من الصورة.
+     بلا صورة: اللون هو الخلفية. مع الصورة: اللون غطاء شفاف فوقها بقوة يختارها المستخدم (0–100%).
+   - شكل «نص على لون» صار «وسط» (التوسيط نفسه)، وأربعة أشكال جديدة: سطور مظللة، علوي، مجلة، مائل.
+   - الشعار ورابط الموقع: تسعة مواضع، بُعد أفقي ورأسي عن الحواف، حجم، شفافية، وسحبهما بالفأرة داخل المعاينة.
+   - لكل سطر (الشارة، الكلمة البارزة، العنوان، السطر الثاني، الخيارات، البيانات، التذييل) خطه ووزنه وحجمه ولونه؛
+     وهامش النص عن الحواف، وتأثير النص (ظل خفيف/قوي، حدّ، بلا).
+   - الاستطلاع: شكل البطاقة، تعبئتها، الأعمدة، المسافة، ونسب النتائج (الخيار | 45).
+   - زر «جديد» يطلب تأكيداً قبل المسح.
 -->
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600;700&family=Cairo:wght@400;600;700;900&family=Tajawal:wght@500;700;800;900&family=Almarai:wght@400;700;800&family=Reem+Kufi:wght@500;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600;700&family=Cairo:wght@400;600;700;900&family=Tajawal:wght@500;700;800;900&family=Almarai:wght@400;700;800&family=Reem+Kufi:wght@500;700&family=Amiri:wght@400;700&family=Noto+Kufi+Arabic:wght@400;600;800;900&family=Noto+Naskh+Arabic:wght@400;600;700&family=El+Messiri:wght@400;600;700&family=Changa:wght@400;600;800&family=Lalezar&family=Aref+Ruqaa:wght@400;700&family=Markazi+Text:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0f1220;--surf:#171b2e;--surf2:#1f2440;--line:#2c3358;--ink:#e6e9f5;--muted:#8c93b8;--acc:#77bd1d;--acc2:#9ad14f;--ok:#10b981;--r:10px}
 body.light{--bg:#eef0f6;--surf:#ffffff;--surf2:#f5f6fa;--line:#d8dbe6;--ink:#1d2433;--muted:#667085}
@@ -111,6 +121,16 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}  /* v1.3: الم
 .warn{font-size:12px;font-weight:700;color:#b42318;background:#fef3f2;border:1px solid #fda29b;border-radius:8px;padding:4px 10px}
 .warn.soft{color:#b54708;background:#fffaeb;border-color:#fedf89}  /* v1.7: تنبيه المصدر — تحذير لا خطأ */
 label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» تظهر مع شكلي الأرقام والمقارنة فقط */
+/* v2.0: ألوان جاهزة ومحفوظة، وشبكة المواضع التسعة */
+.sw{display:flex;flex-wrap:wrap;gap:6px}
+.sw button{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--acc)}
+.pos9{display:grid;grid-template-columns:repeat(3,34px);gap:4px;direction:ltr;justify-content:end}
+.pos9 button{height:24px;border-radius:5px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.pos9 button.on{background:var(--acc);border-color:var(--acc)}
+.range>span:last-child{min-width:38px;text-align:left;direction:ltr}
+.body[hidden],.range[hidden]{display:none}
+.sub-h{font-size:12px;font-weight:700;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
 .hint{font-size:12px;color:var(--muted);line-height:1.6}
 .sizes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .size{font:inherit;font-size:12px;text-align:right;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 8px;cursor:pointer;display:flex;flex-direction:column}
@@ -168,19 +188,24 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     </div></div>
 
     <div class="sec"><h3>🏷️ نوع الخبر</h3><div class="body">
-      <div class="chips" id="types"></div>
-      <label class="f">✏️ نوع من عندك (اختياري — يحلّ محلّ النوع المختار)<input class="inp" id="typeLabel" maxlength="40" placeholder="مثل: استطلاع رأي، محلي، بيان"></label>
-      <label class="f">لون مخصّص (اختياري)<input type="color" id="accent" class="inp" style="padding:2px;height:34px"></label>
+      <label class="f">نوع الخبر (اكتب ما تريد — واتركه فارغاً لإخفاء الشارة)<input class="inp" id="typeLabel" maxlength="40" placeholder="مثل: استطلاع رأي"></label>
     </div></div>
 
-    <div class="sec"><h3>🎨 الشكل</h3><div class="body">
-      <div class="styles" id="styles"></div>
-    </div></div>
-
-    <div class="sec" id="bgSec"><h3>🖼️ خلفية «نص على لون»</h3><div class="body">
+    <div class="sec"><h3>🎨 اللون والخلفية</h3><div class="body">
+      <div class="sw" id="swatches"></div>
+      <div class="crow"><input type="color" id="accent" class="inp" title="اللون الأساسي"><input class="inp" id="hex" dir="ltr" maxlength="7" placeholder="#77bd1d" aria-label="رمز اللون"></div>
+      <div class="crow"><button class="btn sm" type="button" id="colSave">☆ احفظ اللون</button><button class="btn sm" type="button" id="colPick" title="التقط لوناً من أي مكان على الشاشة">💧 قطّارة</button></div>
+      <div class="hint">انقر لوناً لاختياره. اللون المحفوظ يُحذف بالنقر عليه نقرتين.</div>
+      <label class="f" id="imgColWrap" hidden>ألوان من الصورة<div class="sw" id="imgCols"></div></label>
+      <label class="f">لون ثانٍ للتدرّج <span class="cstate" id="a2State"></span><span class="crow"><input type="color" id="accent2" class="inp"><button class="btn sm" type="button" id="a2Auto">تلقائي</button></span></label>
+      <div class="sub-h">زخرفة الخلفية</div>
       <div class="bgs" id="bgs"></div>
-      <div class="range">قوة اللون فوق الصورة<input type="range" id="bgA" min="20" max="100" value="86"><span id="bgAV">86%</span></div>
-      <div class="hint">الخلفيات من لون النوع (أو اللون المخصّص). أضف صورة واخفض قوة اللون ليصير «نصاً على صورة»؛ تحت 70% يصير النص أبيض بظل.</div>
+      <div class="range" id="tintRow">قوة اللون فوق الصورة<input type="range" id="tint" min="0" max="100" value="30"><span id="tintV">30%</span></div>
+      <div class="hint">بلا صورة: اللون هو الخلفية. مع صورة: اللون يغطيها بالشفافية التي تختارها (0 = الصورة كما هي).</div>
+    </div></div>
+
+    <div class="sec"><h3>🧩 الشكل</h3><div class="body">
+      <div class="styles" id="styles"></div>
     </div></div>
 
     <div class="sec"><h3>✍️ النصوص</h3><div class="body">
@@ -202,46 +227,67 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
         <input class="inp po" placeholder="الخيار 3"><input class="inp po" placeholder="الخيار 4">
         <input class="inp po" placeholder="الخيار 5"><input class="inp po" placeholder="الخيار 6">
       </div>
-      <label class="f">علامة الخيار<select class="inp" id="pollMark">
-        <option value="num">أرقام 1 2 3</option><option value="abc">حروف أ ب ج</option>
-        <option value="box">مربع فارغ ☐</option><option value="none">بلا علامة</option></select></label>
+      <div class="row2">
+        <label class="f">علامة الخيار<select class="inp" id="pollMark">
+          <option value="num">أرقام 1 2 3</option><option value="abc">حروف أ ب ج</option>
+          <option value="box">مربع فارغ ☐</option><option value="none">بلا علامة</option></select></label>
+        <label class="f">شكل البطاقة<select class="inp" id="pollShape"><option value="round">مدوّرة</option><option value="pill">كبسولة</option><option value="square">حادّة</option><option value="line">خط سفلي</option></select></label>
+      </div>
+      <div class="row2">
+        <label class="f">تعبئة البطاقة<select class="inp" id="pollFill"><option value="glass">شفافة</option><option value="solid">صلبة</option><option value="outline">إطار فقط</option></select></label>
+        <label class="f">الأعمدة<select class="inp" id="pollCols"><option value="auto">تلقائي</option><option value="1">عمود</option><option value="2">عمودان</option></select></label>
+      </div>
+      <div class="range">المسافة بين الخيارات<input type="range" id="pollGap" min="4" max="48" value="12"><span id="pollGapV">12</span></div>
+      <div class="hint">لعرض النتائج اكتب النسبة بعد الخيار هكذا: نعم | 62</div>
       <button class="btn sm" id="pollQuick" type="button" title="يختار شكل «نص على لون» ونوع «استطلاع رأي» بنقرة واحدة">⚡ تجهيز سريع للاستطلاع</button>
       <div class="hint">من خيارين إلى ستة — الخانة الفارغة لا تظهر. ضع دعوة التصويت في «السطر الثاني» (مثل: صوّت في التعليقات 👇). يعمل الاستطلاع في كل الأشكال.</div>
     </div></div>
 
     <div class="sec"><h3>🔤 تنسيق النص</h3><div class="body">
+      <label class="f">السطر الذي تنسّقه<div class="chips" id="lines"></div></label>
+      <div class="row2">
+        <label class="f">الخط<select class="inp" id="lnF"></select></label>
+        <label class="f">الوزن<select class="inp" id="lnW"><option value="400">عادي</option><option value="600">متوسط</option><option value="800">عريض</option><option value="900">أعرض</option></select></label>
+      </div>
+      <div class="range">الحجم<input type="range" id="lnS" min="50" max="200" value="100"><span id="lnSV">100%</span></div>
+      <label class="f">اللون <span class="cstate" id="lnCState"></span><span class="crow"><input type="color" id="lnC" class="inp"><button class="btn sm" type="button" id="lnCAuto">تلقائي</button></span></label>
+      <button class="btn sm" type="button" id="lnReset">↺ إعادة هذا السطر للأصل</button>
+      <div class="sub-h">لكل النصوص</div>
       <label class="f">المحاذاة<div class="chips" id="aligns">
         <button type="button" class="chip" data-v="auto">تلقائي</button><button type="button" class="chip" data-v="right">يمين</button>
         <button type="button" class="chip" data-v="center">وسط</button><button type="button" class="chip" data-v="left">يسار</button></div></label>
-      <div class="row2">
-        <label class="f">خط العنوان<select class="inp" id="font" title="العنوان والكلمة البارزة وشارة النوع">
-          <option value="IBM Plex Sans Arabic">IBM Plex Arabic</option><option value="Readex Pro">Readex Pro</option>
-          <option value="Cairo">Cairo</option><option value="Tajawal">Tajawal</option><option value="Almarai">Almarai</option>
-          <option value="Reem Kufi">Reem Kufi</option><option value="Amiri">Amiri</option></select></label>
-        <label class="f">خط النص<select class="inp" id="font2" title="السطر الثاني والتذييل (المصدر والتاريخ والحساب)"></select></label>
-      </div>
-      <div class="row2">
-        <label class="f">وزن العنوان<select class="inp" id="tw"><option value="400">عادي</option><option value="600">متوسط</option><option value="800">عريض</option><option value="900">أعرض</option></select></label>
-        <label class="f">حجم الخط<div class="range" style="margin:0"><input type="range" id="fscale" min="70" max="140" value="100"><span id="fscaleV">100%</span></div></label>
-      </div>
+      <div class="range">حجم الكل<input type="range" id="fscale" min="70" max="140" value="100"><span id="fscaleV">100%</span></div>
       <div class="range">تباعد الأسطر<input type="range" id="lh" min="115" max="200" value="145"><span id="lhV">145%</span></div>
+      <div class="range">بُعد النص عن الحواف<input type="range" id="margin" min="16" max="160" value="48"><span id="marginV">48</span></div>
       <div class="row2">
-        <label class="f">لون النص <span class="cstate" id="tcState"></span><span class="crow"><input type="color" id="tcolor" class="inp"><button class="btn sm" type="button" id="tcAuto">تلقائي</button></span></label>
+        <label class="f">تأثير النص<select class="inp" id="fx"><option value="soft">ظل خفيف</option><option value="strong">ظل قوي</option><option value="outline">حدّ حول الحروف</option><option value="none">بلا</option></select></label>
         <label class="f">لون التمييز <span class="cstate" id="hcState"></span><span class="crow"><input type="color" id="hcolor" class="inp"><button class="btn sm" type="button" id="hcAuto">تلقائي</button></span></label>
       </div>
-      <div class="hint">✨ ضع الكلمة بين نجمتين *هكذا* لتلوينها بلون التمييز — في العنوان والسطر الثاني والخيارات. «تلقائي» يختار لوناً مقروءاً على الخلفية.</div>
+      <div class="hint">✨ ضع الكلمة بين نجمتين *هكذا* لتلوينها بلون التمييز.</div>
     </div></div>
 
-    <div class="sec"><h3>🔰 الهوية</h3><div class="body">
+    <div class="sec"><h3>🔰 الشعار</h3><div class="body">
       <div class="lib-src"><span id="libSrc">☁️ جارٍ تحميل المكتبة…</span><button class="btn sm" id="libReload" type="button" title="إعادة تحميل المكتبة من Drive">🔄</button></div>
       <div class="lib" id="lib"></div>
       <input type="file" id="logoFile" accept="image/png,image/svg+xml,image/webp,image/jpeg" hidden>
       <div class="hint">مكتبة الشعارات في Drive مشتركة مع معالج الصور. «+ شعار جديد» يحفظه فيها لكل الأجهزة، والشعار النصي «Syria24.News» متاح دائماً.</div>
-      <div class="row2">
-        <label class="f">موضع الشعار<select class="inp" id="logoPos"><option value="tl">أعلى يسار</option><option value="tr">أعلى يمين</option><option value="off">بدون</option></select></label>
-        <label class="f">رابط الموقع<input class="inp" id="site" value="syria24.news" dir="ltr"></label>
-      </div>
+      <label class="check"><input type="checkbox" id="lgOn" checked> إظهار الشعار</label>
+      <div class="crow"><span class="hint" style="flex:1">الموضع (أو اسحبه في المعاينة)</span><div class="pos9" id="lgPos"></div></div>
+      <div class="range">البُعد الأفقي<input type="range" id="lgX" min="0" max="500" value="34"><span id="lgXV">34</span></div>
+      <div class="range">البُعد الرأسي<input type="range" id="lgY" min="0" max="500" value="34"><span id="lgYV">34</span></div>
+      <div class="range">الحجم<input type="range" id="lgS" min="40" max="300" value="100"><span id="lgSV">100%</span></div>
+      <div class="range">الشفافية<input type="range" id="lgO" min="15" max="100" value="100"><span id="lgOV">100%</span></div>
+    </div></div>
+
+    <div class="sec"><h3>🌐 رابط الموقع</h3><div class="body">
       <label class="check"><input type="checkbox" id="showSite" checked> إظهار رابط الموقع</label>
+      <input class="inp" id="site" value="syria24.news" dir="ltr" aria-label="رابط الموقع">
+      <div class="crow"><span class="hint" style="flex:1">الموضع (أو اسحبه في المعاينة)</span><div class="pos9" id="stPos"></div></div>
+      <div class="range">البُعد الأفقي<input type="range" id="stX" min="0" max="500" value="34"><span id="stXV">34</span></div>
+      <div class="range">البُعد الرأسي<input type="range" id="stY" min="0" max="500" value="42"><span id="stYV">42</span></div>
+      <div class="range">الحجم<input type="range" id="stS" min="60" max="220" value="100"><span id="stSV">100%</span></div>
+      <label class="f">الخط<select class="inp" id="stF"></select></label>
+      <label class="check"><input type="checkbox" id="stBg" checked> خلفية داكنة خلف الرابط</label>
     </div></div>
 
     <div class="sec"><h3>📦 تصدير دفعة واحدة</h3><div class="body">
@@ -262,7 +308,7 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
       <button class="btn" id="copyImg" type="button">📋 نسخ الصورة</button>
     </div>
     <div class="canvas-box"><canvas id="cv" width="1200" height="675"></canvas></div>
-    <div class="hint">💡 النص يلتفّ ويصغر تلقائياً حتى يتسع كاملاً داخل التصميم ولا يقترب من الشعار أو الحواف؛ وإن طال جداً تظهر ⚠️ فوق المعاينة. في مقاس الستوري تُترك هوامش آمنة أعلى وأسفل لأزرار التطبيقات. شكل «نص على لون» للاستطلاعات والبيانات: الصورة فيه اختيارية، وزر Enter في العنوان يبدأ سطراً جديداً.</div>
+    <div class="hint">💡 النص يلتفّ ويصغر تلقائياً حتى يتسع؛ وإن طال جداً تظهر ⚠️. اسحب الشعار أو رابط الموقع لوضعهما حيث تريد، واسحب الصورة لتحريكها. زر Enter في العنوان يبدأ سطراً جديداً.</div>
   </main>
 </div>
 <div class="toast" id="toast"></div>
@@ -270,7 +316,7 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
 <script>
 (function () {
   'use strict';
-  var VERSION = 'S24News_Social_v1.7';
+  var VERSION = 'S24News_Social_v2.0';
 
   /* ═══ المقاسات — نفس مقاسات معالج الصور والاستوديو ═══ */
   var SIZES = [
@@ -283,17 +329,25 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     { k: 'site',     n: 'صورة المقال',          w: 1200, h: 675 },
     { k: 'tg',       n: 'تيليغرام / واتساب',     w: 1280, h: 1280 }
   ];
-  /* ═══ أنواع الأخبار وألوانها ═══ */
-  var TYPES = [
-    { k: 'breaking', n: 'عاجل',   c: '#d71920' },
-    { k: 'official', n: 'رسمي',   c: '#1e40af' },
-    { k: 'statement',n: 'تصريح',  c: '#047857' },
-    { k: 'quote',    n: 'اقتباس', c: '#6d28d9' },
-    { k: 'exclusive',n: 'خاص',    c: '#b45309' },
-    { k: 'report',   n: 'تقرير',  c: '#0f172a' },
-    { k: 'sport',    n: 'رياضة',  c: '#0e7490' },
-    { k: 'economy',  n: 'اقتصاد', c: '#15803d' }
+  /* ═══ v2.0: ألوان جاهزة (الأول أخضر الهوية) ═══ */
+  var BRAND = '#77bd1d';
+  var SWATCHES = [BRAND, '#d71920', '#1e40af', '#047857', '#6d28d9', '#b45309', '#0e7490', '#0f172a', '#f8fafc'];
+  /* ═══ v2.0: الخطوط، وأسطر التصميم التي تُنسَّق كلٌّ على حدة ═══ */
+  var FONTS = ['IBM Plex Sans Arabic', 'Readex Pro', 'Cairo', 'Tajawal', 'Almarai', 'Noto Kufi Arabic', 'Noto Naskh Arabic', 'El Messiri', 'Changa', 'Markazi Text', 'Reem Kufi', 'Lalezar', 'Aref Ruqaa', 'Amiri'];
+  var TITLE_FONT = 'IBM Plex Sans Arabic', BODY_FONT = 'Readex Pro';  /* كما في القالب: --font-title و--font-main */
+  var LINES = [
+    { k: 'badge',  n: 'الشارة',        f: TITLE_FONT, w: 900 },
+    { k: 'kicker', n: 'الكلمة البارزة', f: TITLE_FONT, w: 900 },
+    { k: 'title',  n: 'العنوان',       f: TITLE_FONT, w: 800 },
+    { k: 'sub',    n: 'السطر الثاني',   f: BODY_FONT,  w: 600 },
+    { k: 'poll',   n: 'خيارات الاستطلاع', f: BODY_FONT, w: 600 },
+    { k: 'data',   n: 'الأرقام والمقارنة', f: BODY_FONT, w: 600 },
+    { k: 'foot',   n: 'المصدر والتاريخ', f: BODY_FONT,  w: 600 }
   ];
+  function lineDefaults() { var o = {}; LINES.forEach(function (l) { o[l.k] = { f: l.f, w: l.w, s: 100, c: '' }; }); return o; }
+  var LG_DEF = { on: true, pos: 'tl', x: 34, y: 34, s: 100, o: 100 };
+  var ST_DEF = { pos: 'tr', x: 34, y: 42, s: 100, f: TITLE_FONT, bg: true };
+  function copy(o) { var r = {}, k; for (k in o) r[k] = o[k]; return r; }
   /* ═══ الأشكال ═══ */
   var STYLES = [
     { k: 'bar',    n: 'شريط',        ic: '▬' },
@@ -302,7 +356,11 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     { k: 'cinema', n: 'سينمائي',     ic: '🎞️' },
     { k: 'quote',  n: 'اقتباس',      ic: '❝' },
     { k: 'split',  n: 'نصفان',       ic: '◧' },
-    { k: 'text',   n: 'نص على لون',  ic: '🅰️' },  /* v1.4: للاستطلاعات والبيانات — الصورة اختيارية */
+    { k: 'text',   n: 'وسط',         ic: '🅰️' },  /* النص في المنتصف: للاستطلاعات والبيانات والتصريحات */
+    { k: 'mark',   n: 'سطور مظللة',  ic: '🖍️' },  /* v2.0 */
+    { k: 'top',    n: 'علوي',        ic: '▔' },   /* v2.0 */
+    { k: 'mag',    n: 'مجلة',        ic: '🖼️' },  /* v2.0 */
+    { k: 'diag',   n: 'مائل',        ic: '◣' },   /* v2.0 */
     { k: 'stats',  n: 'أرقام',       ic: '📊' },  /* v1.7: مربعات أرقام بارزة */
     { k: 'compare',n: 'مقارنة',      ic: '⚖️' }   /* v1.7: عمودان بخط فاصل */
   ];
@@ -311,22 +369,39 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
   var cv = $('cv'), ctx = cv.getContext('2d');
   var KEY = 's24_social_v1';
   var S = {
-    size: 'x', type: 'breaking', typeLabel: '', style: 'curve', accent: '',  /* typeLabel: نوع يكتبه المستخدم بنفسه */
-    kicker: '', title: '', sub: '', credit: '', handle: '@Syria24News',
-    font: 'IBM Plex Sans Arabic', font2: 'Readex Pro', fscale: 100,  /* v1.5: font للعنوان، font2 للنص (كما في القالب: --font-title و--font-main) */ showDate: false,
-    logoPos: 'tl', logoId: '', site: 'syria24.news', showSite: true,  /* logoId: الشعار المختار من مكتبة Drive ('' = الشعار النصي) */
-    zoom: 100, shade: 25, panX: 0, panY: 0, batch: ['x', 'fb', 'ig', 'story'],
-    /* v1.6: الاستطلاع، وتنسيق النص، وخلفية «نص على لون» */
-    poll: false, pollOpts: ['', '', '', '', '', ''], pollMark: 'num',
-    align: 'auto', tw: 800, lh: 145, tcolor: '', hcolor: '',
-    bg: 'grad', bgA: 86,
-    data: ''  /* v1.7: «بيانات الشكل» لشكلي الأرقام والمقارنة — سطر لكل عنصر والفاصل | */
+    size: 'x', typeLabel: '', style: 'curve', accent: BRAND, accent2: '', myColors: [],  /* typeLabel: نوع الخبر المكتوب */
+    kicker: '', title: '', sub: '', credit: '', handle: '@Syria24News', showDate: false,
+    logoId: '', site: 'syria24.news', showSite: true,  /* logoId: الشعار المختار من مكتبة Drive ('' = الشعار النصي) */
+    lg: copy(LG_DEF), st: copy(ST_DEF),               /* v2.0: موضع الشعار ورابط الموقع */
+    ln: lineDefaults(), fscale: 100, lh: 145, align: 'auto', margin: 48, fx: 'soft', hcolor: '',
+    zoom: 100, shade: 25, tint: 30, panX: 0, panY: 0, bg: 'grad', batch: ['x', 'fb', 'ig', 'story'],
+    poll: false, pollOpts: ['', '', '', '', '', ''], pollMark: 'num', pollShape: 'round', pollFill: 'glass', pollCols: 'auto', pollGap: 12,
+    data: ''  /* «بيانات الشكل» لشكلي الأرقام والمقارنة — سطر لكل عنصر والفاصل | */
   };
   var IMG = null, LOGO = null;
 
   function toast(m) { var t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('show'); }, 2600); }
+  /* v2.0: يقرأ المحفوظ ويدمج الكائنات المتداخلة مع الافتراضي؛ وينقل إعدادات 1.x (موضع الشعار والخطوط) */
   function load() {
-    try { var v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v) for (var k in v) if (k in S) S[k] = v[k]; } catch (e) {}
+    try {
+      var v = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (v) {
+        for (var k in v) if (k in S && k !== 'lg' && k !== 'st' && k !== 'ln') S[k] = v[k];
+        var k2;
+        for (k2 in v.lg || {}) S.lg[k2] = v.lg[k2];
+        for (k2 in v.st || {}) S.st[k2] = v.st[k2];
+        for (k2 in v.ln || {}) if (S.ln[k2]) for (var p in v.ln[k2]) S.ln[k2][p] = v.ln[k2][p];
+        if (!v.lg && v.logoPos) {  /* من 1.x */
+          S.lg.on = v.logoPos !== 'off'; if (v.logoPos === 'tr') { S.lg.pos = 'tr'; S.st.pos = 'tl'; }
+        }
+        if (!v.ln) {
+          if (v.font) ['badge', 'kicker', 'title'].forEach(function (x) { S.ln[x].f = v.font; });
+          if (v.font2) ['sub', 'poll', 'foot', 'data'].forEach(function (x) { S.ln[x].f = v.font2; });
+        }
+      }
+    } catch (e) {}
+    if (!/^#[0-9a-f]{6}$/i.test(S.accent || '')) S.accent = BRAND;
+    if (!Array.isArray(S.myColors)) S.myColors = [];
     if (!Array.isArray(S.pollOpts)) S.pollOpts = ['', '', '', '', '', ''];
   }
   function save() {
@@ -337,8 +412,8 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {}
   }
   function sizeOf(k) { for (var i = 0; i < SIZES.length; i++) if (SIZES[i].k === k) return SIZES[i]; return SIZES[0]; }
-  function typeOf(k) { for (var i = 0; i < TYPES.length; i++) if (TYPES[i].k === k) return TYPES[i]; return TYPES[0]; }
-  function accent() { return S.accent || typeOf(S.type).c; }
+  function accent() { return S.accent || BRAND; }
+  function end2(A, f) { return S.accent2 || shadeHex(A, f); }  /* نهاية التدرّج: اللون الثاني إن اختير، وإلا ظل من الأساسي */
 
   /* ═══ أدوات الألوان ═══ */
   function hexRgb(h) { h = String(h || '#000').replace('#', ''); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; var n = parseInt(h, 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
@@ -356,8 +431,8 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
   /* ═══ النص العربي: التفاف وملاءمة تلقائية ═══ */
   var CUT = false;      /* v1.4: يُرفع إن اضطر الرسم إلى قطع نص أو لم يتسع في مساحته — فتظهر ⚠️ فوق المعاينة */
   var PREVIEW = false;  /* الرسم على المعاينة (لا التصدير): عبارة «أضف صورة» تظهر هنا فقط */
-  /* fam: اسم الخط — الافتراضي خط العنوان (S.font)؛ السطر الثاني والتذييل يمرّران خط النص (S.font2) */
-  function fontStr(w, px, fam) { return w + ' ' + Math.round(px) + 'px "' + (fam || S.font) + '", "IBM Plex Sans Arabic", Tahoma, sans-serif'; }
+  /* fam: اسم الخط — الافتراضي خط العنوان؛ وكل سطر يمرّر خطه من «تنسيق النص» (S.ln) */
+  function fontStr(w, px, fam) { return w + ' ' + Math.round(px) + 'px "' + (fam || S.ln.title.f) + '", "IBM Plex Sans Arabic", Tahoma, sans-serif'; }
   /* v1.6: التمييز — الكلمة بين نجمتين *هكذا* تُلوَّن بلون التمييز؛ النجوم لا تُرسم ولا تدخل في القياس */
   function plain(t) { return String(t || '').replace(/\*/g, ''); }
   function mw(t) { return ctx.measureText(plain(t)).width; }
@@ -413,6 +488,11 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     f.lines.forEach(function (l, i) {
       var y = yTop + i * f.lh, w = mw(l);
       var right = align === 'center' ? x + w / 2 : align === 'left' ? x + w : x;
+      if (S.fx === 'outline') {  /* v2.0: حدّ حول الحروف بعكس لون النص */
+        ctx.save(); ctx.shadowColor = 'transparent'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, f.px * 0.12);
+        ctx.strokeStyle = /^#/.test(color) && darkOn(color) ? 'rgba(0,0,0,.75)' : /^rgba\(17/.test(color) || color === '#111827' ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.75)';
+        ctx.strokeText(plain(l), right, y); ctx.restore();
+      }
       if (l.indexOf('*') < 0) { ctx.fillStyle = on ? (hl || color) : color; ctx.fillText(l, right, y); return; }
       var used = 0;
       l.split('*').forEach(function (seg, k) {
@@ -432,28 +512,28 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
-  /* ═══ الصورة: ملء المساحة + تكبير + تحريك ═══ */
-  function drawPhoto(x, y, w, h) {
+  /* ═══ الخلفية: بلا صورة = اللون وزخرفته؛ مع صورة = الصورة (تكبير وتحريك) ثم غطاء اللون الشفاف والتعتيم ═══ */
+  function colorLayer(x, y, w, h, alpha) {
     ctx.save();
-    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
-    if (!IMG) {
-      var g = ctx.createLinearGradient(x, y, x + w, y + h);
-      g.addColorStop(0, '#1f2937'); g.addColorStop(1, '#111827');
-      ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-      if (PREVIEW) {  /* v1.4: التنبيه في المعاينة فقط — كان يُطبع داخل الصورة المنزَّلة */
-        ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = fontStr(700, Math.min(w, h) * 0.06); ctx.fillText('📸 أضف صورة', x + w / 2, y + h / 2);
-      }
-    } else {
-      var ir = IMG.width / IMG.height, rr2 = w / h, z = S.zoom / 100, dw, dh;
-      if (ir > rr2) { dh = h * z; dw = dh * ir; } else { dw = w * z; dh = dw / ir; }
-      var ox = (dw - w) / 2, oy = (dh - h) / 2;
-      var dx = x - ox + S.panX * ox, dy = y - oy + S.panY * oy;
-      ctx.drawImage(IMG, dx, dy, dw, dh);
-    }
-    if (S.shade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + (S.shade / 100) + ')'; ctx.fillRect(x, y, w, h); }
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.translate(x, y);
+    textBg(w, h, accent(), Math.min(w, h) / 1080, S.bg || 'grad', alpha);
     ctx.restore();
   }
+  function drawPhoto(x, y, w, h) {
+    if (w <= 0 || h <= 0) return;
+    if (!IMG) { colorLayer(x, y, w, h, 1); return; }
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    var ir = IMG.width / IMG.height, rr2 = w / h, z = S.zoom / 100, dw, dh;
+    if (ir > rr2) { dh = h * z; dw = dh * ir; } else { dw = w * z; dh = dw / ir; }
+    var ox = (dw - w) / 2, oy = (dh - h) / 2;
+    ctx.drawImage(IMG, x - ox + S.panX * ox, y - oy + S.panY * oy, dw, dh);
+    ctx.restore();
+    if (S.tint > 0) colorLayer(x, y, w, h, S.tint / 100);
+    if (S.shade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + (S.shade / 100) + ')'; ctx.fillRect(x, y, w, h); }
+  }
+  /* هل يُكتب النص مباشرة على الخلفية بالداكن؟ (لون فاتح، وبلا صورة أو بغطاء كثيف) */
+  function darkBg() { return S.bg !== 'frame' && darkOn(accent()) && (!IMG || S.tint >= 70); }
 
   /* ═══ عناصر مشتركة ═══ */
   function U(W, H) { var u = Math.min(W, H) / 1080; return H / W > 1.5 ? u * 1.15 : u; }  /* الستوري: خط أكبر قليلاً */
@@ -461,80 +541,109 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
-  /* مكان الشعار وحجمه (يستعمله الرسم وحساب المساحة المحجوزة أعلى التصميم معاً) */
-  function logoBox(W, H, u, safeTop) {
-    if (S.logoPos === 'off') return null;
-    var m = 34 * u, y = m + safeTop, size = 120 * u, left = S.logoPos === 'tl', lw, lh;
+  /* v2.0: موضع عنصر (شعار/رابط) من نقطة ارتكاز من تسع وبُعدين عن الحواف — بوحدات التصميم فيتناسب مع كل المقاسات */
+  var SAFE = { t: 0, b: 0 }, HIT = {};
+  function place(c, w, h, W, H, u) {
+    var v = c.pos.charAt(0), hz = c.pos.charAt(1), dx = c.x * u, dy = c.y * u;
+    var x = hz === 'l' ? dx : hz === 'r' ? W - w - dx : (W - w) / 2 + dx;
+    var y = v === 't' ? SAFE.t + dy : v === 'b' ? H - SAFE.b - h - dy : (H - h) / 2 + dy;
+    return { x: Math.max(0, Math.min(W - w, x)), y: Math.max(0, Math.min(H - h, y)), w: w, h: h };
+  }
+  function logoBox(W, H, u) {
+    if (!S.lg.on) return null;
+    var k = S.lg.s / 100, size = 120 * u * k, lw, lh;
     if (LOGO) {
       lw = LOGO.width / LOGO.height >= 1.6 ? size * 2.4 : size;
       lh = lw * LOGO.height / LOGO.width;
       if (lh > size * 1.1) { lh = size * 1.1; lw = lh * LOGO.width / LOGO.height; }
     } else {
-      ctx.save(); ctx.font = fontStr(900, 40 * u);
-      lw = ctx.measureText('Syria').width + ctx.measureText('24').width + ctx.measureText('News').width + 17 * u + 32 * u;
-      ctx.restore(); lh = 64 * u;
+      ctx.save(); ctx.font = fontStr(900, 40 * u * k, TITLE_FONT);
+      lw = ctx.measureText('Syria').width + ctx.measureText('24').width + ctx.measureText('News').width + (17 + 32) * u * k;
+      ctx.restore(); lh = 64 * u * k;
     }
-    return { x: left ? m : W - m - lw, y: y, w: lw, h: lh };
+    return place(S.lg, lw, lh, W, H, u);
   }
-  function drawLogo(W, H, u, safeTop) {
-    var b = logoBox(W, H, u, safeTop);
+  function drawLogo(W, H, u) {
+    var b = logoBox(W, H, u);
+    HIT.logo = b;
     if (!b) return;
+    ctx.save(); ctx.globalAlpha = S.lg.o / 100;
     if (LOGO) {
-      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 12 * u;
+      ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 12 * u;
       ctx.drawImage(LOGO, b.x, b.y, b.w, b.h); ctx.restore();
       return;
     }
     /* شعار نصي احتياطي */
-    ctx.save();
-    ctx.font = fontStr(900, 40 * u);
+    var k = S.lg.s / 100, v = u * k;
+    ctx.font = fontStr(900, 40 * v, TITLE_FONT);
     ctx.direction = 'ltr';
     var t1 = 'Syria', t2 = '24', t3 = 'News';
     var w1 = ctx.measureText(t1).width, w2 = ctx.measureText(t2).width;
-    var dotR = 4.5 * u, dotW = dotR * 2 + 8 * u;  /* النقطة الصغيرة بين 24 و News */
-    var pad = 16 * u, y = b.y, bh = b.h;
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; rr(b.x, y, b.w, bh, 12 * u); ctx.fill();
+    var dotR = 4.5 * v, dotW = dotR * 2 + 8 * v;  /* النقطة الصغيرة بين 24 و News */
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; rr(b.x, b.y, b.w, b.h, 12 * v); ctx.fill();
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    var cx = b.x + pad, cy = y + bh / 2 + 2 * u;
+    var cx = b.x + 16 * v, cy = b.y + b.h / 2 + 2 * v;
     ctx.fillStyle = '#fff'; ctx.fillText(t1, cx, cy); cx += w1;
-    ctx.fillStyle = '#77bd1d'; ctx.fillText(t2, cx, cy);  /* أخضر الهوية */ cx += w2;
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + dotW / 2, y + bh * 0.66, dotR, 0, Math.PI * 2); ctx.fill(); cx += dotW;
-    ctx.fillStyle = '#fff'; ctx.fillText(t3, cx, cy);
+    ctx.fillStyle = BRAND; ctx.fillText(t2, cx, cy); cx += w2;  /* أخضر الهوية */
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + dotW / 2, b.y + b.h * 0.66, dotR, 0, Math.PI * 2); ctx.fill(); cx += dotW;
+    ctx.fillText(t3, cx, cy);
     ctx.restore();
   }
-  function drawSite(W, H, u, safeTop, color) {
-    if (!S.showSite || !S.site) return;
-    var m = 34 * u, y = m + safeTop + 14 * u;
+  function siteBox(W, H, u) {
+    if (!S.showSite || !S.site) return null;
+    var k = S.st.s / 100, px = 26 * u * k;
+    ctx.save(); ctx.font = fontStr(700, px, S.st.f); ctx.direction = 'ltr';
+    var w = ctx.measureText('🌐 ' + S.site).width + 26 * u * k;
+    ctx.restore();
+    var b = place(S.st, w, 44 * u * k, W, H, u);
+    b.px = px; b.k = k;
+    return b;
+  }
+  function drawSite(W, H, u) {
+    var b = siteBox(W, H, u);
+    HIT.site = b;
+    if (!b) return;
     ctx.save();
-    ctx.font = fontStr(700, 26 * u); ctx.direction = 'ltr'; ctx.textBaseline = 'top';
-    var txt = '🌐 ' + S.site, w = ctx.measureText(txt).width + 26 * u, h = 44 * u;
-    var x = S.logoPos === 'tl' ? W - m - w : m;
-    ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(x, y - 6 * u, w, h, h / 2); ctx.fill();
-    ctx.fillStyle = color || '#fff'; ctx.textAlign = 'left'; ctx.fillText(txt, x + 13 * u, y + 2 * u);
+    ctx.font = fontStr(700, b.px, S.st.f); ctx.direction = 'ltr'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    var color = '#fff';
+    if (S.st.bg) { ctx.fillStyle = 'rgba(0,0,0,.45)'; rr(b.x, b.y, b.w, b.h, b.h / 2); ctx.fill(); }
+    else if (darkBg()) color = '#111827';
+    else { ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 8; }
+    ctx.fillStyle = color; ctx.fillText('🌐 ' + S.site, b.x + 13 * u * b.k, b.y + b.h / 2 + 1 * u);
     ctx.restore();
   }
-  /* v1.4: أعلى نقطة يُسمح للنص بالوصول إليها — أسفل الشعار ورابط الموقع بهامش — كي لا يتداخل معهما مهما طال */
-  function topReserve(W, H, u, safeTop) {
-    var bottom = safeTop + 34 * u, lb = logoBox(W, H, u, safeTop);
-    if (lb) bottom = Math.max(bottom, lb.y + lb.h);
-    if (S.showSite && S.site) bottom = Math.max(bottom, safeTop + 34 * u + 52 * u);
-    return bottom + 22 * u;
+  /* المساحة المحجوزة أعلى التصميم وأسفله للشعار والرابط — كي لا يعلوهما النص أينما وُضعا قرب الحافتين.
+     (العنصر الموضوع في وسط الارتفاع اختيار صريح فلا تُحجز له مساحة.) */
+  function reserves(W, H, u) {
+    var top = SAFE.t + 34 * u, bottom = 0;
+    [logoBox(W, H, u), siteBox(W, H, u)].forEach(function (b) {
+      if (!b) return;
+      var c = (b.y + b.h / 2) / H;
+      if (c < 0.36) top = Math.max(top, b.y + b.h); else if (c > 0.64) bottom = Math.max(bottom, H - b.y);
+    });
+    return { top: top + 22 * u, bottom: bottom ? bottom + 22 * u : 0 };
   }
-  /* شارة نوع الخبر — align: right (x حافتها اليمنى) أو center (x منتصفها)؛ لا تتجاوز maxW (تصغر ثم «…») */
+  /* شارة نوع الخبر — ارتفاعها صفر إن تُركت الخانة فارغة */
+  function badgeH(u, text) { return plain(text === undefined ? typeName() : text).trim() ? 52 * u * S.ln.badge.s / 100 : 0; }
+  /* align: right (x حافتها اليمنى) أو center (x منتصفها)؛ لا تتجاوز maxW (تصغر ثم «…») */
   function label(x, y, u, text, bg, align, maxW, fg) {
     text = plain(text);
+    var h = badgeH(u, text);
+    if (!h) return 0;
+    var L = S.ln.badge, k = L.s / 100;
     ctx.save();
-    var h = 52 * u, padX = 18 * u, f = fit(text, 900, 30 * u, 20 * u, Math.max(40 * u, (maxW || 1e9) - padX * 2), 1);
+    var padX = 18 * u * k, f = fit(text, L.w, 30 * u * k, 20 * u, Math.max(40 * u, (maxW || 1e9) - padX * 2), 1, L.f);
     if (f.cut) CUT = true;
-    ctx.font = fontStr(900, f.px); ctx.direction = 'rtl';
+    ctx.font = fontStr(L.w, f.px, L.f); ctx.direction = 'rtl';
     var w = ctx.measureText(f.lines[0] || '').width + padX * 2;
     var lx = align === 'center' ? x - w / 2 : align === 'left' ? x : x - w;
     ctx.fillStyle = bg; rr(lx, y, w, h, 8 * u); ctx.fill();
-    ctx.fillStyle = fg || '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = L.c || fg || '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(f.lines[0] || '', lx + w / 2, y + h / 2 + 2 * u);
     ctx.restore();
     return h;
   }
-  function typeName() { return String(S.typeLabel || '').trim() || typeOf(S.type).n; }
+  function typeName() { return String(S.typeLabel || '').trim(); }
   function footLine(u) {
     var parts = [];
     if (S.credit) parts.push(S.credit);
@@ -552,17 +661,19 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     /* حدّ القراءة: لا يصغر أي نص تحت هذه الأحجام (نسبةً إلى عرض 1080) مهما طال — يُسمح بأسطر أكثر بدلاً من ذلك،
        وإن لم يتسع بعدها يُقطع وتظهر ⚠️، فلا يخرج تصميم بخط لا يُقرأ */
     function F(text, w, start, floor, lines, fam) { floor *= u; return fit(text, w, Math.max(start * u * sc, floor), floor, maxW, lines, fam); }
-    var tc = S.tcolor || o.titleColor || '#fff';   /* لون النص: اختيار المستخدم، وإلا التلقائي حسب الخلفية */
+    var tc = S.ln.title.c || o.titleColor || '#fff';   /* لون العنوان: اختيار المستخدم، وإلا التلقائي حسب الخلفية */
     var b = { parts: [], h: 0, cut: false, dark: !!o.dark, maxW: maxW, hl: S.hcolor || o.hl || (o.dark ? '#7f1d1d' : '#fde047') };  /* التمييز التلقائي: أحمر داكن على الفاتح، أصفر على الداكن */
-    function add(f, color, gap, extra) { var p = { f: f, color: color, gap: gap }; for (var k in extra) p[k] = extra[k]; b.parts.push(p); b.h += f.lines.length * f.lh + gap; if (f.cut) b.cut = true; }
-    if (S.kicker && o.kicker !== false) add(F(S.kicker, 900, 110, 50, 1), S.tcolor || o.kickerColor || '#fff', 4 * u);
+    function add(key, f, color, gap, extra) { var p = { key: key, f: f, color: color, gap: gap }; for (var k in extra) p[k] = extra[k]; b.parts.push(p); b.h += f.lines.length * f.lh + gap; if (f.cut) b.cut = true; }
+    /* v2.0: كل سطر بخطه ووزنه وحجمه ولونه */
+    function line(key, text, start, floor, lines) { var L = S.ln[key]; return F(text, L.w, start * L.s / 100, Math.min(floor, start * L.s / 100), lines, L.f); }
+    if (S.kicker && o.kicker !== false) add('kicker', line('kicker', S.kicker, 110, 50, 1), S.ln.kicker.c || o.kickerColor || '#fff', 4 * u);
     var title = S.title || (S.poll ? 'اكتب السؤال هنا' : S.style === 'text' ? 'اكتب النص هنا' : 'اكتب عنوان الخبر هنا');
-    add(F(title, +S.tw || 800, o.titlePx || 64, 30, first ? (o.maxLines || 3) : (o.hardLines || 7)), tc, 10 * u, { dim: !S.title });
-    var po = pollPart(maxW, u, sc, first, tc);   /* خيارات الاستطلاع بين السؤال والسطر الثاني (دعوة التصويت) */
+    add('title', line('title', title, o.titlePx || 64, 30, first ? (o.maxLines || 3) : (o.hardLines || 7)), tc, 10 * u, { dim: !S.title });
+    var po = pollPart(maxW, u, sc, first, o.titleColor || '#fff');   /* خيارات الاستطلاع بين السؤال والسطر الثاني */
     if (po) { b.parts.push(po); b.h += po.h; if (po.cut) b.cut = true; }
-    if (S.sub) add(F(S.sub, 600, 34, 22, first ? 2 : 4, S.font2), o.subColor || 'rgba(255,255,255,.88)', 8 * u);
-    var foot = footLine(u);
-    if (foot && o.foot !== false) add(fit(foot, 600, Math.max(24 * u * r, 16 * u), 16 * u, maxW, first ? 1 : 2, S.font2), o.footColor || 'rgba(255,255,255,.75)', 0, { foot: true });
+    if (S.sub) add('sub', line('sub', S.sub, 34, 22, first ? 2 : 4), S.ln.sub.c || o.subColor || 'rgba(255,255,255,.88)', 8 * u);
+    var foot = footLine(u), Lf = S.ln.foot;
+    if (foot && o.foot !== false) add('foot', fit(foot, Lf.w, Math.max(24 * u * r * Lf.s / 100, 16 * u * Math.min(1, Lf.s / 100)), 16 * u * Math.min(1, Lf.s / 100), maxW, first ? 1 : 2, Lf.f), Lf.c || o.footColor || 'rgba(255,255,255,.75)', 0, { foot: true });
     return b;
   }
   function textBlock(maxW, u, opts) {
@@ -577,17 +688,31 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
   }
   /* styleAlign: محاذاة الشكل الافتراضية ('center' مع xCenter، وإلا يمين عند xRight)؛ «تنسيق النص ← المحاذاة» يتقدّم عليها */
   function textAlignOf(styleAlign) { return S.align && S.align !== 'auto' ? S.align : (styleAlign || 'right'); }
-  function drawBlock(b, xRight, yTop, styleAlign, xCenter) {
+  /* v2.0: تأثير النص — الظل الخفيف لا يوضع للنص الداكن على خلفية فاتحة */
+  function setFx(dark, u) {
+    if (S.fx === 'strong') { ctx.shadowColor = dark ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.7)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = dark ? 0 : 3; }
+    else if (S.fx === 'soft' && !dark) { ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 6; }
+  }
+  /* boxed: لون صندوق خلف كل سطر من العنوان (شكل «سطور مظللة») */
+  function drawBlock(b, xRight, yTop, styleAlign, xCenter, boxed) {
     var right = styleAlign === 'center' ? xCenter + b.maxW / 2 : xRight;
     var al = textAlignOf(styleAlign);
     var x = al === 'center' ? right - b.maxW / 2 : al === 'left' ? right - b.maxW : right;
     var y = yTop;
     b.parts.forEach(function (p) {
       ctx.save();
-      if (!b.dark) { ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 6; }  /* لا ظل للنص الداكن على خلفية فاتحة */
+      setFx(b.dark);
       if (p.opts) { y = drawPoll(p, b, right, y) + p.gap; ctx.restore(); return; }
       ctx.font = fontStr(p.f.w, p.f.px, p.f.fam);  /* بالوزن والخط نفسيهما اللذين قيس بهما — وإلا قد يُرسم أعرض مما قيس */
       if (p.dim) ctx.globalAlpha = 0.45;
+      if (boxed && p.key === 'title') {
+        ctx.save(); ctx.shadowColor = 'transparent'; ctx.direction = 'rtl'; ctx.fillStyle = boxed;
+        p.f.lines.forEach(function (l, i) {
+          var w = mw(l), pad = p.f.px * 0.28, r = al === 'center' ? x + w / 2 : al === 'left' ? x + w : x;
+          ctx.fillRect(r - w - pad, y + i * p.f.lh - p.f.px * 0.1, w + pad * 2, Math.min(p.f.lh * 0.94, p.f.px * 1.55));
+        });
+        ctx.restore();
+      }
       y = drawLines(p.f, x, y, p.color, al, b.hl) + p.gap;
       ctx.restore();
     });
@@ -599,26 +724,35 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
      في المقاسات العريضة مع 4 خيارات فأكثر: عمودان (الأول يميناً). */
   var POLL_MARKS = { num: ['1', '2', '3', '4', '5', '6'], abc: ['أ', 'ب', 'ج', 'د', 'هـ', 'و'] };
   var WIDE = false;
-  function pollItems() { return (S.pollOpts || []).map(function (x) { return String(x || '').trim(); }).filter(Boolean).slice(0, 6); }
-  function pollPart(maxW, u, sc, first, tc) {
+  /* «الخيار | 45» = خيار بنسبة نتيجة */
+  function pollItems() {
+    return (S.pollOpts || []).map(function (x) {
+      var m = String(x || '').match(/^([^|]*?)\s*(?:\|\s*([0-9٠-٩]+(?:[.,٫][0-9٠-٩]+)?)\s*[%٪]?\s*)?$/);
+      var t = (m ? m[1] : String(x || '')).trim(), p = null;
+      if (m && m[2]) p = Math.max(0, Math.min(100, parseFloat(m[2].replace(/[٠-٩]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/[,٫]/, '.'))));
+      return { t: t, p: p };
+    }).filter(function (o) { return o.t; }).slice(0, 6);
+  }
+  function pollPart(maxW, u, sc, first, autoColor) {
     if (!S.poll) return null;
-    var items = pollItems(), dim = false;
+    var items = pollItems(), dim = false, L = S.ln.poll;
     if (items.length < 2) {  /* أقل من خيارين: نموذج باهت في المعاينة فقط، ولا شيء في الصورة المنزَّلة */
       if (!PREVIEW) return null;
-      items = ['الخيار الأول', 'الخيار الثاني']; dim = true;
+      items = [{ t: 'الخيار الأول', p: null }, { t: 'الخيار الثاني', p: null }]; dim = true;
     }
-    var n = items.length, cols = WIDE && n >= 4 ? 2 : 1, gapC = 18 * u, rowGap = 12 * u;
+    var n = items.length, cols = S.pollCols === 'auto' ? (WIDE && n >= 4 ? 2 : 1) : +S.pollCols, gapC = 18 * u, rowGap = S.pollGap * u;
     var colW = (maxW - gapC * (cols - 1)) / cols, mark = S.pollMark !== 'none', lines = first ? 1 : 2;
-    var floor = 22 * u, px = Math.max(36 * u * sc, floor);
-    function geo(px) { var padX = px * 0.7, bw = mark ? px * 1.6 : 0; return { padX: padX, bw: bw, tw: colW - padX * 2 - (mark ? bw + px * 0.55 : 0) }; }
+    var floor = 22 * u * Math.min(1, L.s / 100), px = Math.max(36 * u * sc * L.s / 100, floor);
+    var hasPct = items.some(function (o) { return o.p !== null; });
+    function geo(px) { var padX = px * 0.7, bw = mark ? px * 1.6 : 0, pw = hasPct ? px * 2.9 : 0; return { padX: padX, bw: bw, pw: pw, tw: colW - padX * 2 - (mark ? bw + px * 0.55 : 0) - pw }; }
     for (;;) {  /* أصغر حجم يتسع فيه كل خيار في أسطره، لا تحت حدّ القراءة */
       var g0 = geo(px);
-      ctx.font = fontStr(600, px, S.font2);
-      if (items.every(function (t) { return wrap(t, g0.tw).length <= lines; }) || px <= floor) break;
+      ctx.font = fontStr(L.w, px, L.f);
+      if (items.every(function (o) { return wrap(o.t, g0.tw).length <= lines; }) || px <= floor) break;
       px = Math.max(floor, px - Math.max(1, px * 0.05));
     }
     var g = geo(px), padY = px * 0.45;
-    var fs = items.map(function (t) { return fit(t, 600, px, px, g.tw, lines, S.font2); });
+    var fs = items.map(function (o) { var f = fit(o.t, L.w, px, px, g.tw, lines, L.f); f.pct = o.p; return f; });
     var rows = [], h = 0;
     for (var i = 0; i < n; i += cols) {
       var rh = 0;
@@ -626,40 +760,59 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
       rows.push(rh); h += rh + rowGap;
     }
     return { opts: true, items: fs, cols: cols, colW: colW, gapC: gapC, rowGap: rowGap, rows: rows, padX: g.padX, bw: g.bw, px: px,
-      color: tc, dim: dim, gap: 16 * u, h: h - rowGap + 16 * u, cut: fs.some(function (f) { return f.cut; }) };
+      color: L.c || autoColor, custom: L.c, dim: dim, gap: 16 * u, h: h - rowGap + 16 * u, cut: fs.some(function (f) { return f.cut; }) };
   }
   function inkFor(css) { return /^#/.test(css) ? ink(css) : '#111827'; }
   function drawPoll(p, b, right, y) {
-    var top = y, dark = b.dark, mark = S.pollMark !== 'none';
+    var top = y, dark = b.dark, mark = S.pollMark !== 'none', solid = S.pollFill === 'solid', line = S.pollShape === 'line';
+    /* البطاقة الصلبة: عكس الخلفية (بيضاء على الداكن، داكنة على الفاتح) ونصها بعكسها */
+    var color = solid && !p.custom ? (dark ? '#ffffff' : '#111827') : p.color;
     for (var r = 0; r < p.rows.length; r++) {
       for (var c = 0; c < p.cols; c++) {
         var i = r * p.cols + c, f = p.items[i];
         if (!f) continue;
         var rh = p.rows[r], x1 = right - c * (p.colW + p.gapC), x0 = x1 - p.colW;
+        var rad = S.pollShape === 'pill' ? rh / 2 : S.pollShape === 'square' ? 0 : Math.min(rh / 2, p.px * 0.5);
         ctx.save();
         if (p.dim) ctx.globalAlpha = 0.45;
         ctx.shadowColor = 'transparent';
-        ctx.fillStyle = dark ? 'rgba(17,24,39,.07)' : 'rgba(255,255,255,.13)';
-        rr(x0, top, p.colW, rh, Math.min(rh / 2, p.px * 0.9)); ctx.fill();
-        ctx.lineWidth = Math.max(1.5, p.px * 0.07); ctx.strokeStyle = dark ? 'rgba(17,24,39,.3)' : 'rgba(255,255,255,.4)'; ctx.stroke();
+        var edge = dark ? 'rgba(17,24,39,.3)' : 'rgba(255,255,255,.45)';
+        if (line) { ctx.fillStyle = edge; ctx.fillRect(x0, top + rh - Math.max(2, p.px * 0.08), p.colW, Math.max(2, p.px * 0.08)); }
+        else {
+          rr(x0, top, p.colW, rh, rad);
+          if (S.pollFill !== 'outline') { ctx.fillStyle = solid ? (dark ? '#111827' : '#ffffff') : dark ? 'rgba(17,24,39,.07)' : 'rgba(255,255,255,.13)'; ctx.fill(); }
+          if (!solid) { ctx.lineWidth = Math.max(1.5, p.px * 0.07); ctx.strokeStyle = edge; ctx.stroke(); }
+        }
+        if (f.pct !== null && f.pct !== undefined) {  /* شريط النسبة يمتد من اليمين */
+          ctx.save();
+          if (line) { ctx.fillStyle = color; ctx.fillRect(x1 - p.colW * f.pct / 100, top + rh - Math.max(3, p.px * 0.18), p.colW * f.pct / 100, Math.max(3, p.px * 0.18)); }
+          else {
+            rr(x0, top, p.colW, rh, rad); ctx.clip();
+            var own = solid ? (dark ? '255,255,255' : '17,24,39') : dark ? '17,24,39' : '255,255,255';
+            ctx.fillStyle = 'rgba(' + own + ',.18)'; ctx.fillRect(x1 - p.colW * f.pct / 100, top, p.colW * f.pct / 100, rh);
+          }
+          ctx.restore();
+          ctx.fillStyle = color; ctx.font = fontStr(800, p.px, f.fam); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
+          ctx.fillText(f.pct + '%', x0 + p.padX * 0.8, top + rh / 2);
+        }
         var tx = x1 - p.padX, cy = top + rh / 2;
         if (mark) {
           var bx = x1 - p.padX - p.bw / 2, br = p.bw / 2;
           if (S.pollMark === 'box') {  /* مربع فارغ للاختيار */
-            ctx.strokeStyle = p.color; ctx.lineWidth = Math.max(2, p.px * 0.1);
+            ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, p.px * 0.1);
             rr(bx - br * 0.75, cy - br * 0.75, br * 1.5, br * 1.5, br * 0.3); ctx.stroke();
           } else {
-            ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(bx, cy, br, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = inkFor(p.color); ctx.font = fontStr(800, p.px * 0.95, S.font2);
+            ctx.fillStyle = color; ctx.beginPath(); ctx.arc(bx, cy, br, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = inkFor(color); ctx.font = fontStr(800, p.px * 0.95, f.fam);
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
             ctx.fillText((POLL_MARKS[S.pollMark] || POLL_MARKS.num)[i], bx, cy + p.px * 0.04);
           }
           tx = x1 - p.padX - p.bw - p.px * 0.55;
         }
-        if (!dark) { ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 6; }
+        if (!solid) setFx(dark);
         ctx.font = fontStr(f.w, f.px, f.fam);
         var th = f.lines.length * f.lh;
-        drawLines(f, tx, cy - th / 2 + (f.lh - f.px * 1.2) / 2, p.color, 'right', b.hl);
+        drawLines(f, tx, cy - th / 2 + (f.lh - f.px * 1.2) / 2, color, 'right', solid ? color : b.hl);
         ctx.restore();
       }
       top += p.rows[r] + p.rowGap;
@@ -689,15 +842,15 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     if (key === 'flat') { ctx.fillStyle = A; ctx.fillRect(0, 0, W, H); }
     else if (key === 'glow') {  /* توهّج في الوسط حيث النص، وأطراف أغمق */
       var gg = ctx.createRadialGradient(W / 2, H * 0.48, 0, W / 2, H * 0.48, Math.hypot(W, H) * 0.6);
-      gg.addColorStop(0, shadeHex(A, dk ? 0.22 : 0.12)); gg.addColorStop(1, shadeHex(A, dk ? -0.15 : -0.42));
+      gg.addColorStop(0, shadeHex(A, dk ? 0.22 : 0.12)); gg.addColorStop(1, end2(A, dk ? -0.15 : -0.42));
       ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H);
     } else if (key === 'duo') {  /* لونان بقطر مائل */
       ctx.fillStyle = A; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = shadeHex(A, dk ? -0.12 : -0.3);
+      ctx.fillStyle = end2(A, dk ? -0.12 : -0.3);
       ctx.beginPath(); ctx.moveTo(0, H * 0.3); ctx.lineTo(W * 0.78, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
     } else {  /* تدرّج قطري، وفوقه زخرفة خافتة */
       var gt = ctx.createLinearGradient(0, 0, W, H);
-      gt.addColorStop(0, A); gt.addColorStop(1, shadeHex(A, dk ? -0.12 : -0.32));
+      gt.addColorStop(0, A); gt.addColorStop(1, end2(A, dk ? -0.12 : -0.32));
       ctx.fillStyle = gt; ctx.fillRect(0, 0, W, H);
       var d, q;
       if (key === 'grad') {
@@ -751,13 +904,13 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     var n = rows.length, cols = WIDE ? Math.min(n, n === 4 ? 4 : 3) : (n === 3 ? 3 : Math.min(n, 2));
     var gap = 18 * u, bw = (cw - gap * (cols - 1)) / cols;
     var g = fitGrid(room, function (sc) {
-      var pad = 22 * u * sc, iw = bw - pad * 2, vpx = 1e9, dpx = 1e9;
+      var pad = 22 * u * sc, iw = bw - pad * 2, vpx = 1e9, dpx = 1e9, L = S.ln.data, k = L.s / 100;
       rows.forEach(function (r) {
-        vpx = Math.min(vpx, fit(r[0] || '—', 900, 92 * u * sc, 34 * u, iw, 1).px);
-        if (r[1]) dpx = Math.min(dpx, fit(r[1], 600, 30 * u * sc, 20 * u, iw, 3, S.font2).px);
+        vpx = Math.min(vpx, fit(r[0] || '—', 900, 92 * u * sc * k, 34 * u * Math.min(1, k), iw, 1, L.f).px);
+        if (r[1]) dpx = Math.min(dpx, fit(r[1], L.w, 30 * u * sc * k, 20 * u * Math.min(1, k), iw, 3, L.f).px);
       });
       var it = rows.map(function (r) {
-        var v = fit(r[0] || '—', 900, vpx, vpx, iw, 1), d = r[1] ? fit(r[1], 600, dpx, dpx, iw, 3, S.font2) : null;
+        var v = fit(r[0] || '—', 900, vpx, vpx, iw, 1, L.f), d = r[1] ? fit(r[1], L.w, dpx, dpx, iw, 3, L.f) : null;
         if (v.cut || (d && d.cut)) CUT = true;
         return { v: v, d: d, h: v.px * 1.4 + (d ? 8 * u + d.lines.length * d.lh : 0) };
       });
@@ -782,8 +935,8 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
           ctx.lineWidth = Math.max(1.5, 2 * u); ctx.strokeStyle = dk ? 'rgba(17,24,39,.25)' : 'rgba(255,255,255,.4)'; ctx.stroke();
           if (!dk) { ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 6; }
           var ty = y + (g.rh[r] - e.h) / 2;
-          ctx.font = fontStr(900, e.v.px); drawLines(e.v, cx, ty + e.v.px * 0.15, tc, 'center', S.hcolor || tc);  /* هامش علوي بصري للأرقام */
-          if (e.d) { ctx.font = fontStr(600, e.d.px, S.font2); drawLines(e.d, cx, ty + e.v.px * 1.4 + 8 * u, dk ? 'rgba(17,24,39,.8)' : 'rgba(255,255,255,.9)', 'center'); }
+          ctx.font = fontStr(900, e.v.px, e.v.fam); drawLines(e.v, cx, ty + e.v.px * 0.15, tc, 'center', S.hcolor || tc);  /* هامش علوي بصري للأرقام */
+          if (e.d) { ctx.font = fontStr(e.d.w, e.d.px, e.d.fam); drawLines(e.d, cx, ty + e.v.px * 1.4 + 8 * u, dk ? 'rgba(17,24,39,.8)' : 'rgba(255,255,255,.9)', 'center'); }
           ctx.restore();
         }
         y += g.rh[r] + gap;
@@ -802,11 +955,11 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     rows.slice(1, 8).forEach(function (r) { if (r[0]) cols[0].push(r[0]); if (r[1]) cols[1].push(r[1]); });
     var gap = 56 * u, colW = (cw - gap) / 2;
     var g = fitGrid(room, function (sc) {
-      var hpad = 18 * u, hpx = 1e9, ind = 30 * u, ipx = 1e9, ig = 14 * u * sc;
-      heads.forEach(function (t) { hpx = Math.min(hpx, fit(t || ' ', 800, 40 * u * sc, 24 * u, colW - hpad * 2, 1).px); });
-      var hf = heads.map(function (t) { return fit(t || ' ', 800, hpx, hpx, colW - hpad * 2, 1); });
-      cols.forEach(function (c) { c.forEach(function (t) { ipx = Math.min(ipx, fit(t, 600, 34 * u * sc, 22 * u, colW - ind, 3, S.font2).px); }); });
-      var items = cols.map(function (c) { return c.map(function (t) { var f = fit(t, 600, ipx, ipx, colW - ind, 3, S.font2); if (f.cut) CUT = true; return f; }); });
+      var hpad = 18 * u, hpx = 1e9, ind = 30 * u, ipx = 1e9, ig = 14 * u * sc, L = S.ln.data, k = L.s / 100;
+      heads.forEach(function (t) { hpx = Math.min(hpx, fit(t || ' ', 800, 40 * u * sc * k, 24 * u * Math.min(1, k), colW - hpad * 2, 1, L.f).px); });
+      var hf = heads.map(function (t) { return fit(t || ' ', 800, hpx, hpx, colW - hpad * 2, 1, L.f); });
+      cols.forEach(function (c) { c.forEach(function (t) { ipx = Math.min(ipx, fit(t, L.w, 34 * u * sc * k, 22 * u * Math.min(1, k), colW - ind, 3, L.f).px); }); });
+      var items = cols.map(function (c) { return c.map(function (t) { var f = fit(t, L.w, ipx, ipx, colW - ind, 3, L.f); if (f.cut) CUT = true; return f; }); });
       if (hf[0].cut || hf[1].cut) CUT = true;
       var hh = hpx * 1.7, ch = items.map(function (c) { return c.reduce(function (s, f) { return s + f.lines.length * f.lh + ig; }, 0) - (c.length ? ig : 0); });
       return { hf: hf, items: items, hh: hh, hpad: hpad, ind: ind, ig: ig, h: hh + 24 * u + Math.max(ch[0], ch[1]) };
@@ -818,7 +971,7 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
       ctx.beginPath(); ctx.moveTo(x0 + colW + gap / 2, y0); ctx.lineTo(x0 + colW + gap / 2, y0 + g.h); ctx.stroke();
       for (var k = 0; k < 2; k++) {
         var right = x0 + cw - k * (colW + gap), hf = g.hf[k];
-        ctx.font = fontStr(800, hf.px); ctx.direction = 'rtl';
+        ctx.font = fontStr(800, hf.px, hf.fam); ctx.direction = 'rtl';
         var pw = mw(hf.lines[0] || '') + g.hpad * 2;
         ctx.fillStyle = dk ? '#111827' : '#fff'; rr(right - pw, y0, pw, g.hh, 10 * u); ctx.fill();
         ctx.fillStyle = dk ? '#fff' : '#111827'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -828,7 +981,7 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
           ctx.save();
           if (!dk) { ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 6; }
           ctx.fillStyle = tc; ctx.beginPath(); ctx.arc(right - 8 * u, y + f.px * 0.72, Math.max(3, 6 * u), 0, Math.PI * 2); ctx.fill();
-          ctx.font = fontStr(600, f.px, S.font2); y = drawLines(f, right - g.ind, y, tc, 'right', S.hcolor || undefined) + g.ig;
+          ctx.font = fontStr(f.w, f.px, f.fam); y = drawLines(f, right - g.ind, y, tc, 'right', S.hcolor || undefined) + g.ig;
           ctx.restore();
         });
       }
@@ -855,76 +1008,99 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
   function draw(W, H) {
     var u = U(W, H), tall = H / W > 1.5, A = accent(), TN = typeName();
     var safeTop = tall ? H * 0.08 : 0, safeBot = tall ? H * 0.14 : 0;
-    var m = 48 * u, res = topReserve(W, H, u, safeTop), avail = H - safeBot - res;
+    SAFE = { t: safeTop, b: safeBot };
+    var m = S.margin * u, rv = reserves(W, H, u), res = rv.top;
+    safeBot = Math.max(safeBot, rv.bottom - m);   /* شعار أو رابط قرب الأسفل: يرتفع النص فوقهما */
+    var avail = H - safeBot - res;
+    var bh = badgeH(u);
     WIDE = W / H > 1.25;   /* عمودان لخيارات الاستطلاع في المقاسات العريضة */
     ctx.clearRect(0, 0, W, H);
+    function brand() { drawLogo(W, H, u); drawSite(W, H, u); }
 
     if (S.style === 'split') {
       var landscape = W / H > 1.2;
       var panelW = landscape ? W * 0.46 : W, panelH = H;
-      var dkS = darkOn(A), lh = 52 * u;  /* لون فاتح ← نص داكن وتدرّج أخف كي يبقى التباين في كل اللوحة */
-      var chrome = lh + 20 * u + m * 2 + safeBot, so = mix(dkS ? INK_DARK : {}, { titlePx: landscape ? 60 : 66, maxLines: landscape ? 5 : 4, hardLines: 9 });
-      var bl = textBlock(panelW - m * 2, u, mix(so, { maxH: landscape ? H - res - m - lh - 20 * u : H * 0.7 - chrome, soft: !landscape }));
-      /* v1.6: العمودي — اللوحة حتى 70% من الارتفاع كالمعتاد؛ وإن لم يتسع النص فيها تمتد لأعلى حتى ما تحت الشعار، بدل أن يخرج النص من أسفل */
+      var dkS = darkOn(A), lh = bh ? bh + 20 * u : 0;  /* لون فاتح ← نص داكن وتدرّج أخف كي يبقى التباين في كل اللوحة */
+      var chrome = lh + m * 2 + safeBot, so = mix(dkS ? INK_DARK : {}, { titlePx: landscape ? 60 : 66, maxLines: landscape ? 5 : 4, hardLines: 9 });
+      var bl = textBlock(panelW - m * 2, u, mix(so, { maxH: landscape ? H - res - safeBot - m - lh : H * 0.7 - chrome, soft: !landscape }));
+      /* العمودي — اللوحة حتى 70% من الارتفاع كالمعتاد؛ وإن لم يتسع النص فيها تمتد لأعلى حتى ما تحت الشعار */
       if (!landscape && bl.fail) bl = textBlock(panelW - m * 2, u, mix(so, { maxH: H - res - chrome }));
       if (!landscape) panelH = Math.min(H - res, Math.max(H * 0.42, bl.h + chrome));
       if (landscape) drawPhoto(0, 0, W - panelW, H); else drawPhoto(0, 0, W, H - panelH);
       var px = landscape ? W - panelW : 0, py = landscape ? 0 : H - panelH;
       var g = ctx.createLinearGradient(px, py, px + panelW, py + panelH);
-      g.addColorStop(0, A); g.addColorStop(1, shadeHex(A, dkS ? -0.12 : -0.45));
+      g.addColorStop(0, A); g.addColorStop(1, end2(A, dkS ? -0.12 : -0.45));
       ctx.fillStyle = g; ctx.fillRect(px, py, panelW, panelH);
       ctx.fillStyle = 'rgba(255,255,255,.9)';
       if (landscape) ctx.fillRect(px, 0, 8 * u, H); else ctx.fillRect(0, py, W, 8 * u);
-      var top = py + Math.max(m, (panelH - safeBot - bl.h - lh - 20 * u) / 2);
+      var top = py + Math.max(m, (panelH - safeBot - bl.h - lh) / 2);
       if (landscape) top = Math.max(top, res);
       label(px + panelW - m, top, u, TN, dkS ? 'rgba(17,24,39,.82)' : 'rgba(0,0,0,.35)', 'right', panelW - m * 2);
-      drawBlock(bl, px + panelW - m, top + lh + 20 * u);
-      drawLogo(W, H, u, safeTop); drawSite(W, H, u, safeTop);
+      drawBlock(bl, px + panelW - m, top + lh);
+      brand();
       return;
     }
 
     if (S.style === 'text') {
-      /* «نص على لون» — للاستطلاعات والبيانات والمنشورات النصية. v1.6: تسع خلفيات، والصورة اختيارية تحت اللون
-         بقوة يختارها المستخدم؛ تحت 70% يُعامل كنص على صورة (أبيض بظل). */
-      if (IMG) drawPhoto(0, 0, W, H);
-      var tb = textBg(W, H, A, u, S.bg || 'grad', IMG ? (S.bgA || 86) / 100 : 1);
-      var dk = tb.dk && !(IMG && S.bgA < 70);
-      var lh6 = 52 * u, gap6 = 26 * u, tw = W - m * 2 - (S.bg === 'frame' ? 64 : 40) * u;
-      var b6 = textBlock(tw, u, mix(dk ? INK_DARK : {}, { titlePx: 76, maxLines: 5, hardLines: 10, maxH: avail - m - lh6 - gap6 }));
-      var tot = lh6 + gap6 + b6.h, t6 = res + Math.max(0, (H - safeBot - m - res - tot) / 2);
+      /* «وسط» — النص في منتصف الخلفية: للاستطلاعات والبيانات والتصريحات */
+      drawPhoto(0, 0, W, H);
+      var dk = darkBg();
+      var lh6 = bh ? bh + 26 * u : 0, tw = W - m * 2 - (S.bg === 'frame' ? 64 : 40) * u;
+      var b6 = textBlock(tw, u, mix(dk ? INK_DARK : {}, { titlePx: 76, maxLines: 5, hardLines: 10, maxH: avail - m - lh6 }));
+      var tot = lh6 + b6.h, t6 = res + Math.max(0, (H - safeBot - m - res - tot) / 2);
       var al6 = textAlignOf('center');  /* الشارة تتبع محاذاة النص */
       label(al6 === 'center' ? W / 2 : al6 === 'left' ? W / 2 - tw / 2 : W / 2 + tw / 2, t6, u, TN,
-        dk === tb.dk ? tb.lbg : '#fff', al6, tw, dk === tb.dk ? tb.lfg : '#111827');
-      drawBlock(b6, 0, t6 + lh6 + gap6, 'center', W / 2);
-      drawLogo(W, H, u, safeTop); drawSite(W, H, u, safeTop);
+        dk ? '#111827' : '#fff', al6, tw, dk ? '#fff' : '#111827');
+      drawBlock(b6, 0, t6 + lh6, 'center', W / 2);
+      brand();
       return;
     }
 
     if (S.style === 'stats' || S.style === 'compare') {
-      /* v1.7: «أرقام» و«مقارنة» — على خلفيات «نص على لون» نفسها (والصورة اختيارية تحتها):
-         الشارة والعنوان في الأعلى، ثم الشبكة، والمصدر والتاريخ والحساب في الأسفل بعد خط رفيع */
-      if (IMG) drawPhoto(0, 0, W, H);
-      var tb7 = textBg(W, H, A, u, S.bg || 'grad', IMG ? (S.bgA || 86) / 100 : 1);
-      var dk7 = tb7.dk && !(IMG && S.bgA < 70), tc7 = S.tcolor || (dk7 ? '#111827' : '#fff');
-      var cw7 = W - m * 2, lh7 = 52 * u, gap7 = 22 * u, ft7 = footLine(u), ff7 = null, fh7 = 0;
-      if (ft7) { ff7 = fit(ft7, 600, 24 * u, 16 * u, cw7, 1, S.font2); fh7 = ff7.lh + 24 * u; }
+      /* «أرقام» و«مقارنة»: الشارة والعنوان في الأعلى، ثم الشبكة، والمصدر والتاريخ والحساب في الأسفل بعد خط رفيع */
+      drawPhoto(0, 0, W, H);
+      var dk7 = darkBg(), tc7 = S.ln.data.c || (dk7 ? '#111827' : '#fff');
+      var cw7 = W - m * 2, lh7 = bh ? bh + 22 * u : 0, ft7 = footLine(u), ff7 = null, fh7 = 0, Lf = S.ln.foot;
+      if (ft7) { ff7 = fit(ft7, Lf.w, 24 * u * Lf.s / 100, 16 * u * Math.min(1, Lf.s / 100), cw7, 1, Lf.f); fh7 = ff7.lh + 24 * u; }
       var bot7 = H - safeBot - m - fh7;
       var hb7 = textBlock(cw7, u, mix(dk7 ? INK_DARK : {}, { titlePx: 62, maxLines: 2, hardLines: 4, foot: false, maxH: (bot7 - res) * 0.42 }));
-      var head7 = lh7 + gap7 + hb7.h + 26 * u;
+      var head7 = lh7 + hb7.h + 26 * u;
       var gr7 = (S.style === 'stats' ? statsGrid : compareGrid)(cw7, bot7 - res - head7, u, dk7, tc7);
       var top7 = res + Math.max(0, (bot7 - res - head7 - gr7.h) / 2);
-      label(W - m, top7, u, TN, dk7 === tb7.dk ? tb7.lbg : '#fff', 'right', cw7, dk7 === tb7.dk ? tb7.lfg : '#111827');
-      drawBlock(hb7, W - m, top7 + lh7 + gap7);
+      label(W - m, top7, u, TN, dk7 ? '#111827' : '#fff', 'right', cw7, dk7 ? '#fff' : '#111827');
+      drawBlock(hb7, W - m, top7 + lh7);
       gr7.draw(m, top7 + head7);
       if (ff7) {
         var fy7 = H - safeBot - m - ff7.lh;
         ctx.save();
         ctx.fillStyle = dk7 ? 'rgba(17,24,39,.25)' : 'rgba(255,255,255,.35)'; ctx.fillRect(m, fy7 - 14 * u, cw7, Math.max(1, 2 * u));
-        ctx.font = fontStr(600, ff7.px, S.font2);
-        drawLines(ff7, W - m, fy7, dk7 ? 'rgba(17,24,39,.75)' : 'rgba(255,255,255,.82)', 'right');
+        ctx.font = fontStr(ff7.w, ff7.px, ff7.fam);
+        drawLines(ff7, W - m, fy7, Lf.c || (dk7 ? 'rgba(17,24,39,.75)' : 'rgba(255,255,255,.82)'), 'right');
         ctx.restore();
       }
-      drawLogo(W, H, u, safeTop); drawSite(W, H, u, safeTop);
+      brand();
+      return;
+    }
+
+    if (S.style === 'mag') {
+      /* v2.0: «مجلة» — الصورة داخل إطار بلون التصميم، والنص تحتها */
+      var dkM = darkOn(A), lhM = bh ? bh + 18 * u : 0, edge = 28 * u;
+      var bM = textBlock(W - m * 2, u, mix(dkM ? INK_DARK : {}, { titlePx: 60, maxLines: 3, hardLines: 7, maxH: H * 0.62 - lhM - safeBot - m }));
+      var gm = ctx.createLinearGradient(0, 0, W, H);
+      gm.addColorStop(0, A); gm.addColorStop(1, end2(A, dkM ? -0.12 : -0.4));
+      ctx.fillStyle = gm; ctx.fillRect(0, 0, W, H);
+      /* بلا صورة: لا مربع فارغ — إطار رفيع حول التصميم والنص في الوسط */
+      var textTop = IMG ? H - safeBot - m - bM.h - lhM : res + Math.max(0, (H - safeBot - m - res - bM.h - lhM) / 2);
+      if (!IMG) { ctx.strokeStyle = dkM ? 'rgba(17,24,39,.35)' : 'rgba(255,255,255,.45)'; ctx.lineWidth = 4 * u; rr(edge, edge, W - edge * 2, H - edge * 2, 20 * u); ctx.stroke(); }
+      var iy = Math.max(edge, safeTop), ih = textTop - 26 * u - iy;
+      if (IMG && ih > 40 * u) {
+        ctx.save(); rr(edge, iy, W - edge * 2, ih, 20 * u); ctx.clip();
+        drawPhoto(edge, iy, W - edge * 2, ih);
+        ctx.restore();
+      }
+      label(W - m, textTop, u, TN, dkM ? '#111827' : '#fff', 'right', W - m * 2, dkM ? '#fff' : '#111827');
+      drawBlock(bM, W - m, textTop + lhM);
+      brand();
       return;
     }
 
@@ -938,43 +1114,69 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
       var by = H - safeBot - barH;
       ctx.fillStyle = A; ctx.fillRect(0, by, W, barH + safeBot);
       ctx.fillStyle = shadeHex(A, -0.35); ctx.fillRect(0, by, W, 8 * u);
-      label(W - m, by - 26 * u, u, TN, shadeHex(A, -0.35), 'right', maxW, ink(A, -0.35));
+      label(W - m, by - bh / 2, u, TN, shadeHex(A, -0.35), 'right', maxW, ink(A, -0.35));
       drawBlock(b1, W - m - 20 * u, by + 38 * u);
-    } else if (S.style === 'curve') {
-      var dk2 = darkOn(A);  /* لون فاتح ← نص داكن وتدرّج أخف */
+    } else if (S.style === 'curve' || S.style === 'diag') {
+      var dk2 = darkOn(A), slant = S.style === 'diag';  /* لون فاتح ← نص داكن وتدرّج أخف */
       var b2 = textBlock(maxW - 30 * u, u, mix(dk2 ? INK_DARK : {}, { maxH: avail - 150 * u }));
       var areaH = b2.h + 120 * u;
       var cy = H - safeBot - areaH;
+      var edgeLine = function () {
+        if (slant) { ctx.moveTo(0, cy + 74 * u); ctx.lineTo(W, cy - 20 * u); }
+        else { ctx.moveTo(0, cy + 60 * u); ctx.bezierCurveTo(W * 0.25, cy - 30 * u, W * 0.6, cy + 90 * u, W, cy + 10 * u); }
+      };
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(0, cy + 60 * u);
-      ctx.bezierCurveTo(W * 0.25, cy - 30 * u, W * 0.6, cy + 90 * u, W, cy + 10 * u);
-      ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
+      ctx.beginPath(); edgeLine(); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath();
       var g2 = ctx.createLinearGradient(0, cy, 0, H);
-      g2.addColorStop(0, A); g2.addColorStop(1, shadeHex(A, dk2 ? -0.15 : -0.5));
+      g2.addColorStop(0, A); g2.addColorStop(1, end2(A, dk2 ? -0.15 : -0.5));
       ctx.fillStyle = g2; ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 5 * u;
-      ctx.beginPath(); ctx.moveTo(0, cy + 60 * u); ctx.bezierCurveTo(W * 0.25, cy - 30 * u, W * 0.6, cy + 90 * u, W, cy + 10 * u); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = (slant ? 10 : 5) * u;
+      ctx.beginPath(); edgeLine(); ctx.stroke();
       ctx.restore();
-      label(W - m, cy - 20 * u, u, TN, shadeHex(A, -0.4), 'right', maxW, ink(A, -0.4));
+      label(W - m, cy - (slant ? 40 : 20) * u - (bh - 52 * u) / 2, u, TN, shadeHex(A, -0.4), 'right', maxW, ink(A, -0.4));
       drawBlock(b2, W - m - 10 * u, cy + 84 * u);
+    } else if (S.style === 'top') {
+      /* v2.0: «علوي» — لوحة النص أعلى التصميم والصورة تحتها */
+      var dkT = darkOn(A), lhT = bh ? bh + 18 * u : 0;
+      var bT = textBlock(maxW, u, mix(dkT ? INK_DARK : {}, { maxH: avail - lhT - m }));
+      var panT = Math.min(H, res + lhT + bT.h + 34 * u);
+      var gT = ctx.createLinearGradient(0, 0, 0, panT);
+      gT.addColorStop(0, end2(A, dkT ? -0.12 : -0.45)); gT.addColorStop(1, A);
+      ctx.fillStyle = gT; ctx.fillRect(0, 0, W, panT);
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(0, panT, W, 8 * u);
+      label(W - m, res, u, TN, dkT ? '#111827' : '#fff', 'right', maxW, dkT ? '#fff' : '#111827');
+      drawBlock(bT, W - m, res + lhT);
+    } else if (S.style === 'mark') {
+      /* v2.0: «سطور مظللة» — كل سطر من العنوان على شريط بلون التصميم */
+      var lhK = bh ? bh + 22 * u : 0;
+      var bK = textBlock(maxW - 40 * u, u, { titleColor: ink(A), hl: darkOn(A) ? '#7f1d1d' : '#fde047', maxH: avail - m - lhK });
+      var gHk = Math.min(H, bK.h + 260 * u + safeBot);
+      var gk = ctx.createLinearGradient(0, H - gHk, 0, H);
+      gk.addColorStop(0, 'rgba(0,0,0,0)'); gk.addColorStop(1, 'rgba(0,0,0,' + (IMG ? '.8' : '.25') + ')');
+      ctx.fillStyle = gk; ctx.fillRect(0, H - gHk, W, gHk);
+      var ky = H - safeBot - m - bK.h;
+      label(W - m, ky - lhK, u, TN, '#fff', 'right', maxW, '#111827');
+      bK.parts.forEach(function (p) { if (p.key === 'sub' && !S.ln.sub.c) p.color = '#fff'; });
+      drawBlock(bK, W - m - 20 * u, ky, 'right', 0, A);
     } else if (S.style === 'card') {
-      var cw = Math.min(maxW, 980 * u * (W > H ? 1.2 : 1));
+      var cw = Math.min(W - 48 * u, maxW, 980 * u * (W > H ? 1.2 : 1));
       var b3 = textBlock(cw - 90 * u, u, { titleColor: '#111827', subColor: '#374151', footColor: '#6b7280', kickerColor: darkOn(A) ? shadeHex(A, -0.5) : A, hl: darkOn(A) ? shadeHex(A, -0.5) : A, dark: true, maxH: avail - m - 122 * u });
       var ch = b3.h + 96 * u, cx = (W - cw) / 2, cyy = H - safeBot - ch - m;
       ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 30 * u;
       ctx.fillStyle = '#ffffff'; rr(cx, cyy, cw, ch, 22 * u); ctx.fill(); ctx.restore();
       ctx.fillStyle = A; rr(cx + cw - 14 * u, cyy, 14 * u, ch, 7 * u); ctx.fill();
-      label(cx + cw - 40 * u, cyy - 26 * u, u, TN, A, 'right', cw - 80 * u, ink(A));
+      var cardBg = IMG ? A : shadeHex(A, -0.45);
+      label(cx + cw - 40 * u, cyy - bh / 2, u, TN, cardBg, 'right', cw - 80 * u, IMG ? ink(A) : ink(A, -0.45));
       drawBlock(b3, cx + cw - 46 * u, cyy + 46 * u);
     } else if (S.style === 'cinema') {
-      var b4 = textBlock(maxW, u, { titlePx: 72, maxH: avail - m - 74 * u });
+      var lhC = bh ? bh + 22 * u : 0;
+      var b4 = textBlock(maxW, u, { titlePx: 72, maxH: avail - m - lhC });
       var gH = Math.min(H, b4.h + 300 * u + safeBot);
       var g4 = ctx.createLinearGradient(0, H - gH, 0, H);
       g4.addColorStop(0, 'rgba(0,0,0,0)'); g4.addColorStop(0.45, 'rgba(0,0,0,.65)'); g4.addColorStop(1, 'rgba(0,0,0,.92)');
       ctx.fillStyle = g4; ctx.fillRect(0, H - gH, W, gH);
       var ty = H - safeBot - m - b4.h;
-      label(W - m, ty - 74 * u, u, TN, A, 'right', maxW, ink(A));
+      label(W - m, ty - lhC, u, TN, IMG ? A : '#fff', 'right', maxW, IMG ? ink(A) : '#111827');  /* بلا صورة: شارة بيضاء فوق التدرّج الداكن */
       ctx.fillStyle = A; ctx.fillRect(W - m - 120 * u, ty - 12 * u, 120 * u, 6 * u);
       drawBlock(b4, W - m, ty);
     } else if (S.style === 'quote') {
@@ -984,14 +1186,15 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
       g5.addColorStop(0, 'rgba(0,0,0,0)'); g5.addColorStop(0.35, 'rgba(0,0,0,.7)'); g5.addColorStop(1, 'rgba(0,0,0,.95)');
       ctx.fillStyle = g5; ctx.fillRect(0, H - gH5, W, gH5);
       var qy = H - safeBot - m - b5.h;
-      ctx.save(); ctx.font = '900 ' + Math.round(220 * u) + 'px Georgia, "Amiri", serif'; ctx.fillStyle = A;
+      ctx.save(); ctx.font = '900 ' + Math.round(220 * u) + 'px Georgia, "Amiri", serif'; ctx.fillStyle = IMG ? A : '#fff';
       ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText('”', W - m + 10 * u, qy - 190 * u); ctx.restore();
-      if (S.kicker) label(W - m - 130 * u, qy - 100 * u, u, S.kicker, A, 'right', maxW - 130 * u, ink(A));
-      ctx.fillStyle = A; ctx.fillRect(W - m - 8 * u, qy, 8 * u, b5.h - 10 * u);
+      /* شارة الاقتباس: الكلمة البارزة (المتحدث)، وإلا نوع الخبر */
+      var qt = S.kicker || TN, qb = badgeH(u, qt);
+      label(W - m - 130 * u, qy - qb - 48 * u, u, qt, IMG ? A : '#fff', 'right', maxW - 130 * u, IMG ? ink(A) : '#111827');
+      ctx.fillStyle = IMG ? A : '#fff'; ctx.fillRect(W - m - 8 * u, qy, 8 * u, b5.h - 10 * u);
       drawBlock(b5, W - m - 30 * u, qy);
     }
-    drawLogo(W, H, u, safeTop);
-    drawSite(W, H, u, safeTop);
+    brand();
   }
 
   /* ═══ واجهة الاختيارات ═══ */
@@ -1004,23 +1207,11 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
       b.onclick = function () { S.size = s.k; buildUI(); render(); save(); };
       sz.appendChild(b);
     });
-    var tp = $('types'); tp.innerHTML = '';
-    TYPES.forEach(function (t) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (S.type === t.k && !S.typeLabel ? ' on' : '');
-      var d = document.createElement('span'); d.className = 'dot'; d.style.background = t.c; b.appendChild(d);
-      b.appendChild(document.createTextNode(t.n));
-      b.onclick = function () { S.type = t.k; S.typeLabel = ''; $('typeLabel').value = ''; S.accent = ''; $('accent').value = t.c; buildUI(); render(); save(); };
-      tp.appendChild(b);
-    });
     var st = $('styles'); st.innerHTML = '';
     STYLES.forEach(function (s) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'style' + (S.style === s.k ? ' on' : '');
       b.innerHTML = '<span class="ic"></span><span></span>'; b.firstChild.textContent = s.ic; b.lastChild.textContent = s.n;
-      b.onclick = function () {
-        S.style = s.k;
-        if ((s.k === 'stats' || s.k === 'compare') && !S.accent) { S.accent = '#77bd1d'; $('accent').value = S.accent; }  /* v1.7: أخضر الهوية افتراضياً */
-        buildUI(); render(); save();
-      };
+      b.onclick = function () { S.style = s.k; buildUI(); render(); save(); };
       st.appendChild(b);
     });
     var bt = $('batch'); bt.innerHTML = '';
@@ -1035,11 +1226,8 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     $('subWrap').firstChild.textContent = S.style === 'quote' ? 'اسم المتحدث وصفته' : S.poll ? 'سطر ثانٍ — دعوة التصويت (اختياري)' : 'سطر ثانٍ (اختياري)';
     /* v1.6: المحاذاة، وحالة الألوان، والاستطلاع، وخلفيات «نص على لون» بمصغّرات حية بلون النوع */
     Array.prototype.forEach.call($('aligns').children, function (el) { el.classList.toggle('on', el.getAttribute('data-v') === S.align); });
-    $('tcState').textContent = S.tcolor ? '(مخصّص)' : '(تلقائي)';
     $('hcState').textContent = S.hcolor ? '(مخصّص)' : '(تلقائي)';
     $('pollBox').hidden = !S.poll;
-    var onBg = S.style === 'text' || S.style === 'stats' || S.style === 'compare';  /* v1.7: الشكلان الجديدان على الخلفيات نفسها */
-    $('bgSec').hidden = !onBg;
     $('dataWrap').hidden = S.style !== 'stats' && S.style !== 'compare';
     if (S.style === 'stats') {
       $('dataLbl').textContent = '📊 بيانات الأرقام — سطر لكل مربع: الرقم | وصفه';
@@ -1050,18 +1238,106 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
       $('data').placeholder = 'الخسائر | الحسابات\nنقطة يمنى | نقطة يسرى\nنقطة يمنى | نقطة يسرى';
       $('dataHint').textContent = 'كل سطر بعد الأول: نقطة للعمود الأيمن | نقطة للأيسر (يجوز ترك أحدهما فارغاً). حتى 7 أسطر.';
     }
-    if (onBg) {
-      var bg = $('bgs'); bg.innerHTML = '';
-      BGS.forEach(function (x) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'style' + ((S.bg || 'grad') === x.k ? ' on' : '');
-        var c = document.createElement('canvas'); c.width = 96; c.height = 60;
-        var sv = ctx; ctx = c.getContext('2d');
-        try { textBg(96, 60, accent(), U(96, 60) * 2.2, x.k, 1); } finally { ctx = sv; }
-        b.appendChild(c); b.appendChild(document.createTextNode(x.n));
-        b.onclick = function () { S.bg = x.k; buildUI(); render(); save(); };
-        bg.appendChild(b);
+    buildColors();
+    buildLine();
+    buildPos('lgPos', 'lg'); buildPos('stPos', 'st');
+  }
+  /* v2.0: الألوان الجاهزة والمحفوظة، وألوان الصورة، ومصغّرات الزخرفة */
+  var IMG_COLORS = [], lastTap = { c: '', t: 0 };
+  function setAccent(c) { S.accent = c.toLowerCase(); syncColor(); buildColors(); render(); save(); }
+  function syncColor() { $('accent').value = accent(); $('hex').value = accent(); }
+  function swatch(c, click) {
+    var b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.title = c; b.setAttribute('aria-label', c);
+    if (c.toLowerCase() === accent().toLowerCase()) b.className = 'on';
+    b.onclick = click;
+    return b;
+  }
+  function buildColors() {
+    var sw = $('swatches'); sw.innerHTML = '';
+    SWATCHES.forEach(function (c) { sw.appendChild(swatch(c, function () { setAccent(c); })); });
+    S.myColors.forEach(function (c) {
+      var b = swatch(c, function () {
+        var now = Date.now();
+        if (lastTap.c === c && now - lastTap.t < 500) {
+          if (window.confirm('حذف اللون المحفوظ ' + c + '؟')) { S.myColors = S.myColors.filter(function (x) { return x !== c; }); buildColors(); save(); }
+          lastTap.t = 0; return;
+        }
+        lastTap = { c: c, t: now }; setAccent(c);
       });
-    }
+      b.style.borderStyle = 'dashed'; b.title = c + ' (محفوظ — نقرتان للحذف)';
+      sw.appendChild(b);
+    });
+    $('imgColWrap').hidden = !IMG_COLORS.length;
+    var ic = $('imgCols'); ic.innerHTML = '';
+    IMG_COLORS.forEach(function (c) { ic.appendChild(swatch(c, function (e) { e.preventDefault(); setAccent(c); })); });
+    $('a2State').textContent = S.accent2 ? '(مخصّص)' : '(تلقائي)';
+    $('tintRow').hidden = !IMG;
+    var bg = $('bgs'); bg.innerHTML = '';
+    BGS.forEach(function (x) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'style' + ((S.bg || 'grad') === x.k ? ' on' : '');
+      var c = document.createElement('canvas'); c.width = 96; c.height = 60;
+      var sv = ctx; ctx = c.getContext('2d');
+      try { textBg(96, 60, accent(), U(96, 60) * 2.2, x.k, 1); } finally { ctx = sv; }
+      b.appendChild(c); b.appendChild(document.createTextNode(x.n));
+      b.onclick = function () { S.bg = x.k; buildColors(); render(); save(); };
+      bg.appendChild(b);
+    });
+  }
+  /* خمسة ألوان غالبة ومتباعدة من الصورة */
+  function imageColors(im) {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 48;
+      var x = c.getContext('2d'); x.drawImage(im, 0, 0, 48, 48);
+      var d = x.getImageData(0, 0, 48, 48).data, map = {};
+      for (var i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 200) continue;
+        var k = (d[i] >> 5) + ',' + (d[i + 1] >> 5) + ',' + (d[i + 2] >> 5), e = map[k] || (map[k] = [0, 0, 0, 0]);
+        e[0]++; e[1] += d[i]; e[2] += d[i + 1]; e[3] += d[i + 2];
+      }
+      var out = [];
+      Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b[0] - a[0]; }).forEach(function (e) {
+        var rgb = [e[1] / e[0], e[2] / e[0], e[3] / e[0]].map(Math.round);
+        if (out.length < 5 && out.every(function (o) { return Math.abs(o[0] - rgb[0]) + Math.abs(o[1] - rgb[1]) + Math.abs(o[2] - rgb[2]) > 80; })) out.push(rgb);
+      });
+      return out.map(function (r) { return '#' + r.map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join(''); });
+    } catch (e) { return []; }
+  }
+  /* v2.0: تنسيق السطر المختار */
+  var LINE = 'title';
+  function buildLine() {
+    var box = $('lines'); box.innerHTML = '';
+    LINES.forEach(function (l) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (LINE === l.k ? ' on' : ''); b.textContent = l.n;
+      b.onclick = function (e) { e.preventDefault(); LINE = l.k; buildLine(); };
+      box.appendChild(b);
+    });
+    var L = S.ln[LINE];
+    $('lnF').value = L.f; $('lnW').value = String(L.w); $('lnS').value = L.s; $('lnSV').textContent = L.s + '%';
+    $('lnC').value = L.c || '#ffffff'; $('lnCState').textContent = L.c ? '(مخصّص)' : '(تلقائي)';
+  }
+  /* شبكة المواضع التسعة (يسار الشبكة = يسار التصميم) */
+  function buildPos(id, key) {
+    var box = $(id); box.innerHTML = '';
+    var names = { t: 'أعلى', m: 'وسط', b: 'أسفل', l: 'يسار', c: 'منتصف', r: 'يمين' };
+    ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br'].forEach(function (p) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = S[key].pos === p ? 'on' : '';
+      b.title = names[p.charAt(0)] + ' ' + names[p.charAt(1)]; b.setAttribute('aria-label', b.title);
+      b.onclick = function () {
+        var d = key === 'lg' ? LG_DEF : ST_DEF, hz = p.charAt(1), v = p.charAt(0);
+        S[key].pos = p; S[key].x = hz === 'c' ? 0 : d.x; S[key].y = v === 'm' ? 0 : d.y;
+        buildPos(id, key); syncPos(key); render(); save();
+      };
+      box.appendChild(b);
+    });
+    syncPos(key);
+  }
+  /* منزلقا البُعد: في المنتصف يقبلان السالب (إزاحة في الاتجاهين) */
+  function syncPos(key) {
+    var p = S[key].pos;
+    [['X', 'x', p.charAt(1) === 'c'], ['Y', 'y', p.charAt(0) === 'm']].forEach(function (a) {
+      var el = $(key + a[0]), val = Math.round(S[key][a[1]]);
+      el.min = a[2] ? -900 : 0; el.max = Math.max(900, Math.abs(val)); el.value = val; $(key + a[0] + 'V').textContent = val;
+    });
   }
 
   function bindInputs() {
@@ -1069,31 +1345,54 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
       var el = $(p[0]); el.value = S[p[0]] || '';
       el.addEventListener(p[1], function () { S[p[0]] = el.value; render(); save(); });
     });
-    $('font').value = S.font;
-    $('font').onchange = function () { S.font = this.value; ensureFont(S.font, render); save(); };
-    $('font2').innerHTML = $('font').innerHTML;  /* القائمة نفسها، بلا تكرار في الصفحة */
-    $('font2').value = S.font2;
-    $('font2').onchange = function () { S.font2 = this.value; ensureFont(S.font2, render); save(); };
-    $('logoPos').value = S.logoPos; $('logoPos').onchange = function () { S.logoPos = this.value; render(); save(); };
+    ['lnF', 'stF'].forEach(function (id) { FONTS.forEach(function (n) { var o = document.createElement('option'); o.value = o.textContent = n; $(id).appendChild(o); }); });
     $('showSite').checked = S.showSite; $('showSite').onchange = function () { S.showSite = this.checked; render(); save(); };
     $('showDate').checked = S.showDate; $('showDate').onchange = function () { S.showDate = this.checked; render(); save(); };
-    $('accent').value = accent();
-    /* نوع من عندك: يحلّ محلّ النوع المختار في الشارة، ويبقى لونه لون النوع الأخير أو اللون المخصّص */
     $('typeLabel').value = S.typeLabel || '';
-    $('typeLabel').addEventListener('input', function () { S.typeLabel = this.value; buildUI(); render(); save(); });
-    $('accent').oninput = function () { S.accent = this.value; render(); save(); };
+    $('typeLabel').addEventListener('input', function () { S.typeLabel = this.value; render(); save(); });
+    /* الألوان */
+    syncColor();
+    $('accent').oninput = function () { setAccent(this.value); };
+    $('hex').addEventListener('input', function () { var v = this.value.trim(); if (v.charAt(0) !== '#') v = '#' + v; if (/^#[0-9a-f]{6}$/i.test(v)) { S.accent = v.toLowerCase(); $('accent').value = S.accent; buildColors(); render(); save(); } });
+    $('colSave').onclick = function () {
+      var c = accent().toLowerCase();
+      if (SWATCHES.indexOf(c) >= 0 || S.myColors.indexOf(c) >= 0) { toast('اللون موجود في القائمة'); return; }
+      if (S.myColors.length >= 10) { toast('بلغت 10 ألوان — احذف واحداً بنقرتين'); return; }
+      S.myColors.push(c); buildColors(); save(); toast('☆ حُفظ ' + c);
+    };
+    $('colPick').hidden = !window.EyeDropper;
+    $('colPick').onclick = function () { new window.EyeDropper().open().then(function (r) { setAccent(r.sRGBHex); }, function () {}); };
+    $('accent2').value = S.accent2 || '#0f172a';
+    $('accent2').oninput = function () { S.accent2 = this.value; buildColors(); render(); save(); };
+    $('a2Auto').onclick = function () { S.accent2 = ''; buildColors(); render(); save(); };
+    /* تنسيق السطر المختار */
+    $('lnF').onchange = function () { S.ln[LINE].f = this.value; ensureFont(this.value, render); save(); };
+    $('lnW').onchange = function () { S.ln[LINE].w = +this.value; ensureFont(S.ln[LINE].f, render); save(); };
+    $('lnS').oninput = function () { S.ln[LINE].s = +this.value; $('lnSV').textContent = this.value + '%'; render(); save(); };
+    $('lnC').oninput = function () { S.ln[LINE].c = this.value; $('lnCState').textContent = '(مخصّص)'; render(); save(); };
+    $('lnCAuto').onclick = function () { S.ln[LINE].c = ''; buildLine(); render(); save(); };
+    $('lnReset').onclick = function () { S.ln[LINE] = lineDefaults()[LINE]; buildLine(); render(); save(); };
+    /* الشعار ورابط الموقع */
+    $('lgOn').checked = S.lg.on; $('lgOn').onchange = function () { S.lg.on = this.checked; render(); save(); };
+    $('stF').value = S.st.f; $('stF').onchange = function () { S.st.f = this.value; ensureFont(this.value, render); save(); };
+    $('stBg').checked = S.st.bg; $('stBg').onchange = function () { S.st.bg = this.checked; render(); save(); };
+    [['lgX', 'lg', 'x', ''], ['lgY', 'lg', 'y', ''], ['lgS', 'lg', 's', '%'], ['lgO', 'lg', 'o', '%'], ['stX', 'st', 'x', ''], ['stY', 'st', 'y', ''], ['stS', 'st', 's', '%']].forEach(function (q) {
+      var el = $(q[0]); el.value = S[q[1]][q[2]]; $(q[0] + 'V').textContent = S[q[1]][q[2]] + q[3];
+      el.oninput = function () { S[q[1]][q[2]] = +el.value; $(q[0] + 'V').textContent = el.value + q[3]; render(); save(); };
+    });
+    syncPos('lg'); syncPos('st');
     var rng = function (id, key, suffix) {
       var el = $(id); el.value = S[key]; $(id + 'V').textContent = S[key] + suffix;
       el.oninput = function () { S[key] = +el.value; $(id + 'V').textContent = el.value + suffix; render(); save(); };
     };
     rng('zoom', 'zoom', '%'); rng('shade', 'shade', '%'); rng('fscale', 'fscale', '%');
     /* v1.6 */
-    rng('lh', 'lh', '%'); rng('bgA', 'bgA', '%');
-    $('tw').value = String(S.tw); $('tw').onchange = function () { S.tw = +this.value; ensureFont(S.font, render); save(); };
+    rng('lh', 'lh', '%'); rng('tint', 'tint', '%'); rng('margin', 'margin', ''); rng('pollGap', 'pollGap', '');
+    ['fx', 'pollShape', 'pollFill', 'pollCols'].forEach(function (k) { $(k).value = S[k]; $(k).onchange = function () { S[k] = this.value; render(); save(); }; });
     Array.prototype.forEach.call($('aligns').children, function (el) {
       el.onclick = function () { S.align = el.getAttribute('data-v'); buildUI(); render(); save(); };
     });
-    [['tcolor', 'tcAuto', '#ffffff'], ['hcolor', 'hcAuto', '#fde047']].forEach(function (q) {
+    [['hcolor', 'hcAuto', '#fde047']].forEach(function (q) {
       $(q[0]).value = S[q[0]] || q[2];
       $(q[0]).oninput = function () { S[q[0]] = this.value; buildUI(); render(); save(); };
       $(q[1]).onclick = function () { S[q[0]] = ''; $(q[0]).value = q[2]; buildUI(); render(); save(); };
@@ -1116,7 +1415,7 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
   function openImage(file) {
     if (!file || !/^image[\/]/.test(file.type)) { toast('الملف ليس صورة'); return; }
     var url = URL.createObjectURL(file), im = new Image();
-    im.onload = function () { IMG = im; S.panX = 0; S.panY = 0; S.zoom = 100; $('zoom').value = 100; $('zoomV').textContent = '100%'; render(); toast('تم تحميل الصورة'); };
+    im.onload = function () { IMG = im; IMG_COLORS = imageColors(im); S.panX = 0; S.panY = 0; S.zoom = 100; $('zoom').value = 100; $('zoomV').textContent = '100%'; buildColors(); render(); toast('تم تحميل الصورة'); };
     im.onerror = function () { toast('تعذّرت قراءة الصورة (صيغة غير مدعومة؟)'); };
     im.src = url;
   }
@@ -1130,18 +1429,43 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
     for (var i = 0; i < items.length; i++) if (items[i].type.indexOf('image') === 0) { openImage(items[i].getAsFile()); e.preventDefault(); return; }
   });
 
-  /* تحريك الصورة بالسحب داخل المعاينة */
+  /* السحب داخل المعاينة: الشعار أو رابط الموقع إن بدأ السحب فوقهما، وإلا الصورة */
   (function () {
     var drag = null;
-    cv.addEventListener('pointerdown', function (e) { if (!IMG) return; drag = { x: e.clientX, y: e.clientY, px: S.panX, py: S.panY }; cv.setPointerCapture(e.pointerId); cv.classList.add('dragging'); });
+    function at(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; }
+    function inside(p, b) { return b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h; }
+    /* من إحداثيات حرة إلى أقرب نقطة ارتكاز وبُعدين — فيبقى الموضع متناسباً في كل المقاسات */
+    function moveBox(key, x, y, w, h) {
+      var W = cv.width, H = cv.height, u = U(W, H);
+      x = Math.max(0, Math.min(W - w, x)); y = Math.max(0, Math.min(H - h, y));
+      var fx = (x + w / 2) / W, fy = (y + h / 2) / H, hz = fx < 0.38 ? 'l' : fx > 0.62 ? 'r' : 'c', v = fy < 0.38 ? 't' : fy > 0.62 ? 'b' : 'm';
+      S[key].pos = v + hz;
+      S[key].x = Math.round((hz === 'l' ? x : hz === 'r' ? W - w - x : x - (W - w) / 2) / u);
+      S[key].y = Math.round((v === 't' ? y - SAFE.t : v === 'b' ? H - SAFE.b - h - y : y - (H - h) / 2) / u);
+      if (v !== 'm') S[key].y = Math.max(0, S[key].y);
+    }
+    cv.addEventListener('pointerdown', function (e) {
+      var p = at(e);
+      var key = inside(p, HIT.logo) ? 'lg' : inside(p, HIT.site) ? 'st' : null;
+      if (key) { var b = key === 'lg' ? HIT.logo : HIT.site; drag = { key: key, dx: p.x - b.x, dy: p.y - b.y, w: b.w, h: b.h }; }
+      else if (IMG) drag = { x: e.clientX, y: e.clientY, px: S.panX, py: S.panY };
+      else return;
+      cv.setPointerCapture(e.pointerId); cv.classList.add('dragging');
+    });
     cv.addEventListener('pointermove', function (e) {
       if (!drag) return;
-      var r = cv.getBoundingClientRect(), k = 2.2;
-      S.panX = Math.max(-1, Math.min(1, drag.px + (e.clientX - drag.x) / r.width * k));
-      S.panY = Math.max(-1, Math.min(1, drag.py + (e.clientY - drag.y) / r.height * k));
+      if (drag.key) { var p = at(e); moveBox(drag.key, p.x - drag.dx, p.y - drag.dy, drag.w, drag.h); }
+      else {
+        var r = cv.getBoundingClientRect(), k = 2.2;
+        S.panX = Math.max(-1, Math.min(1, drag.px + (e.clientX - drag.x) / r.width * k));
+        S.panY = Math.max(-1, Math.min(1, drag.py + (e.clientY - drag.y) / r.height * k));
+      }
       render();
     });
-    var end = function () { drag = null; cv.classList.remove('dragging'); };
+    var end = function () {
+      if (drag && drag.key) { buildPos(drag.key + 'Pos', drag.key); save(); }
+      drag = null; cv.classList.remove('dragging');
+    };
     cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   })();
 
@@ -1237,7 +1561,7 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
   /* ═══ التصدير ═══ */
   function fileName(sz, ext) {
     var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return 'S24News_' + (String(S.typeLabel || '').trim() ? 'custom' : S.type) + '_' + sz.k + '_' + sz.w + 'x' + sz.h + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.' + ext;
+    return 'S24News_' + S.style + '_' + sz.k + '_' + sz.w + 'x' + sz.h + '_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + '.' + ext;
   }
   function download(canvas, name, type, q) {
     return new Promise(function (res) {
@@ -1273,10 +1597,12 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
 
   /* ═══ أخرى ═══ */
   $('resetBtn').onclick = function () {
+    var has = IMG || S.title || S.sub || S.kicker || S.credit || S.data || S.pollOpts.join('');
+    if (has && !window.confirm('مسح النصوص والصورة وبدء منشور جديد؟')) return;
     ['kicker', 'title', 'sub', 'credit', 'data'].forEach(function (k) { S[k] = ''; $(k).value = ''; });
     S.pollOpts = ['', '', '', '', '', '']; Array.prototype.forEach.call(document.querySelectorAll('#pollBox .po'), function (el) { el.value = ''; });
-    IMG = null; S.panX = 0; S.panY = 0; S.zoom = 100; $('zoom').value = 100; $('zoomV').textContent = '100%';
-    render(); toast('منشور جديد');
+    IMG = null; IMG_COLORS = []; S.panX = 0; S.panY = 0; S.zoom = 100; $('zoom').value = 100; $('zoomV').textContent = '100%';
+    buildColors(); render(); toast('منشور جديد');
   };
   function applyTheme(t) { document.body.classList.toggle('light', t === 'light'); $('themeBtn').textContent = t === 'light' ? '🌙' : '☀️'; }
   $('themeBtn').onclick = function () { var t = document.body.classList.contains('light') ? 'dark' : 'light'; try { localStorage.setItem(KEY + '_theme', t); } catch (e) {} applyTheme(t); };
@@ -1285,19 +1611,21 @@ label.f[hidden]{display:none}  /* v1.7: خانة «بيانات الشكل» ت�
   /* الخطوط: الرسم على القماش يحتاج تحميل الخط فعلياً */
   function ensureFont(name, cb) {
     if (!document.fonts || !document.fonts.load) { cb(); return; }
-    Promise.all(['400', '600', '800', '900'].map(function (w) { return document.fonts.load(w + ' 40px "' + name + '"'); }))
+    /* v2.0: نص عيّنة عربي ولاتيني — بدونه يُحمَّل الجزء اللاتيني من الخط وحده فيُرسم العربي بخط بديل */
+    Promise.all(['400', '600', '800', '900'].map(function (w) { return document.fonts.load(w + ' 40px "' + name + '"', 'سوريا Syria24'); }))
       .then(function () { cb(); }, function () { cb(); });
   }
 
   load();
-  buildUI();
   bindInputs();
+  buildUI();
   renderLib();
   render();
   loadLib();
-  ensureFont(S.font, render);
-  ensureFont(S.font2, render);
+  LINES.forEach(function (l) { ensureFont(S.ln[l.k].f, render); });
+  ensureFont(S.st.f, render);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { render(); });
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', function () { render(); });  /* كل خط يصل متأخراً يُعاد الرسم به */
 })();
 </script>
 </body>
