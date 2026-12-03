@@ -4334,18 +4334,22 @@ body.item-page.s24-video-article .post-body .s24-lead-video-wrapper embed {
     opacity: 1;
 }
 
-/* مؤشر بصري: تظليل خفيف بلون الهوية بدل الخط، يتعمّق عند المرور أو الفتح */
+/* مؤشر بصري: لون الكلمة نفسها يختلف عن النص الأساسي، ويتعمّق عند المرور أو الفتح */
 .sy-tooltip {
+    --sy-tooltip-color: #3f8a0f;
     text-decoration: none !important;
-    background-color: rgba(119, 189, 29, 0.12);
-    border-radius: 3px;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-    transition: background-color 0.2s;
+    transition: color 0.2s;
 }
 .sy-tooltip:hover,
 .sy-tooltip.is-open {
-    background-color: rgba(119, 189, 29, 0.26);
+    --sy-tooltip-color: #2b6305;
+}
+[data-theme="dark"] .sy-tooltip {
+    --sy-tooltip-color: #9ed65a;
+}
+[data-theme="dark"] .sy-tooltip:hover,
+[data-theme="dark"] .sy-tooltip.is-open {
+    --sy-tooltip-color: #c6f08f;
 }
 
 /* 🆕 قيمة ليلية للون الكلمة (الخلفية داكنة فيحتاج لوناً أفتح) */
