@@ -4336,13 +4336,13 @@ body.item-page.s24-video-article .post-body .s24-lead-video-wrapper embed {
 
 /* مؤشر بصري: لون الكلمة نفسها يختلف عن النص الأساسي، ويتعمّق عند المرور أو الفتح */
 .sy-tooltip {
-    --sy-tooltip-color: #3f8a0f;
+    --sy-tooltip-color: #5a9a1a;
     text-decoration: none !important;
     transition: color 0.2s;
 }
 .sy-tooltip:hover,
 .sy-tooltip.is-open {
-    --sy-tooltip-color: #2b6305;
+    --sy-tooltip-color: #3f7d0c;
 }
 [data-theme="dark"] .sy-tooltip {
     --sy-tooltip-color: #9ed65a;
