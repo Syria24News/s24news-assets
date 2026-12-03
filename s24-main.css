@@ -4334,16 +4334,18 @@ body.item-page.s24-video-article .post-body .s24-lead-video-wrapper embed {
     opacity: 1;
 }
 
-/* 🆕 مؤشر بصري: خط منقّط بلون الهوية يدل أن الكلمة تفاعلية */
+/* مؤشر بصري: تظليل خفيف بلون الهوية بدل الخط، يتعمّق عند المرور أو الفتح */
 .sy-tooltip {
-    text-decoration: underline dotted var(--sy-green) !important;
-    text-decoration-thickness: 1px !important;
-    text-underline-offset: 3px !important;
-    text-decoration-skip-ink: auto;
+    text-decoration: none !important;
+    background-color: rgba(119, 189, 29, 0.12);
+    border-radius: 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-color 0.2s;
 }
 .sy-tooltip:hover,
 .sy-tooltip.is-open {
-    text-decoration-style: solid !important;
+    background-color: rgba(119, 189, 29, 0.26);
 }
 
 /* 🆕 قيمة ليلية للون الكلمة (الخلفية داكنة فيحتاج لوناً أفتح) */
