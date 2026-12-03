@@ -4053,7 +4053,7 @@ body.item-page .post-body > .s24-cover-injected:has(~ div[dir="rtl"] .s24-galler
 
 /* --- شريط معلومات المقال --- */
 .sy-post-meta { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; margin-top: 20px; margin-bottom: 8px; padding-right: 30px; color: var(--text-sec); line-height: 1.5; gap: 0; }
-.meta-inner { order: 3; color: var(--text-sec); line-height: 1.5; margin-top: 2px; margin-bottom: 1px; padding: 2px 25px 15px 25px; box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; font-size: 16px; }
+.meta-inner { order: 2; color: var(--text-sec); line-height: 1.5; margin-top: 2px; margin-bottom: 1px; padding: 2px 25px 15px 25px; box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; font-size: 16px; }
 .post-body .meta-inner { margin-right: -65px; margin-left: -65px; }
 @media only screen and (max-width: 768.98px) {
     .post-body .meta-inner { margin-right: -20px; margin-left: -20px; }
@@ -5559,13 +5559,14 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 
 /* =========================================================
    إقرأ المزيد داخل بطاقة المقال (نمط RT) — 2 ديسمبر 2026
-   related-ads.js يضعها بعد .post-body داخل .post.hentry (بطاقة flex عمودية):
-   order: 2 = بعد النص مباشرة، وقبل التاريخ والوسوم (3) وشريط المشاهدات (10).
+   related-ads.js يضعها بعد .post-body داخل .post.hentry (بطاقة flex عمودية).
+   الترتيب (3 ديسمبر 2026): النص (.post-body 2) ← التاريخ وآخر تحديث (.meta-inner 2، بعد النص في DOM)
+   ← «إقرأ المزيد» (3، قبل الوسوم في DOM) ← الوسوم (3) ← شريط المشاهدات (10).
    بطاقات أفقية (صورة + عنوان) على كل الشاشات، والحشوة الجانبية بحشوة نص المقالة نفسها
    (20px حتى 1023px، و65px من 1024px). على الجوال تبقى قاعدة الجوال (صورة 110×85).
    ========================================================= */
 .post.hentry > .sy-related-posts-container {
-    order: 2;
+    order: 3;
     margin-top: 10px;
     padding: 0 20px;
     border-top: none;
