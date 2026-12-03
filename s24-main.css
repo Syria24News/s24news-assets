@@ -4336,13 +4336,13 @@ body.item-page.s24-video-article .post-body .s24-lead-video-wrapper embed {
 
 /* مؤشر بصري: لون الكلمة نفسها يختلف عن النص الأساسي، ويتعمّق عند المرور أو الفتح */
 .sy-tooltip {
-    --sy-tooltip-color: color-mix(in srgb, var(--text-main, #000) 78%, #6b7280);
+    --sy-tooltip-color: color-mix(in srgb, var(--text-main, #000) 60%, #6b7280);
     text-decoration: none !important;
     transition: color 0.2s;
 }
 .sy-tooltip:hover,
 .sy-tooltip.is-open {
-    --sy-tooltip-color: color-mix(in srgb, var(--text-main, #000) 55%, #6b7280);
+    --sy-tooltip-color: color-mix(in srgb, var(--text-main, #000) 35%, #6b7280);
 }
 
 /* 🆕 قيمة ليلية للون الكلمة (الخلفية داكنة فيحتاج لوناً أفتح) */
