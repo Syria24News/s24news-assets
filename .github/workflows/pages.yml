@@ -2,9 +2,9 @@
 # يتطلب: Settings ← Pages ← Source = GitHub Actions.
 # طابور واحد (concurrency: pages): لا يعمل نشران معاً أبداً — التزامن كان سبب حادثة 1 نوفمبر 2026.
 # المتراكم أثناء نشر جارٍ يُنشر أحدثه فقط، وهو يحتوي كل ما قبله (checkout يأخذ main الحالي).
-# المصادر: كل رفع إلى main بمفتاح شخصي (أنت، Rates.gs، HomeGrid.gs، Stories.gs)،
-#          ومهمة «حالة الطقس» تستدعيه بعد رفعها (مفتاحها الافتراضي لا يطلق مهام أخرى)،
-#          والتشغيل اليدوي: Actions ← نشر الموقع ← Run workflow.
+# المصادر: كل رفع إلى main: بمفتاح شخصي (أنت، Rates.gs، HomeGrid.gs، Stories.gs)
+#          أو بمفتاح النشر (مهمتا «حالة الطقس» و«خلاصة RSS»)، والتشغيل اليدوي: Actions ← نشر الموقع ← Run workflow.
+# لا نشر إن لم يتغيّر إلا feed-cache.json أو تقرير فحص النظافة (paths-ignore أدناه).
 # لا Jekyll: الملفات تُنشر كما هي.
 # الاستهلاك: مجاني (المستودع عام)، نحو دقيقة لكل نشر.
 # طريق العودة: Settings ← Pages ← Source = Deploy from a branch ← main (يبقى هذا الملف بلا أثر).
@@ -14,7 +14,10 @@ name: نشر الموقع
 on:
   push:
     branches: [main]
-  workflow_call:
+    paths-ignore:               # ملفات داخلية لا يحتاجها الزائر
+      - feed-cache.json
+      - cleanliness-report.md
+      - cleanliness.json
   workflow_dispatch:
 
 jobs:
