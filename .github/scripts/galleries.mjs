@@ -16,6 +16,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
 const OUT = 'galleries.json';
+const RULES = 2;   // يُرفع مع أي تغيير في قواعد العدّ، فيُعاد مسح كل المقالات
 const VOID = new Set(['area','base','br','col','embed','hr','img','input','link','meta','source','track','wbr','param']);
 
 /* ---------- محلّل HTML ---------- */
@@ -73,11 +74,16 @@ export function analyse(html) {
   const firstImg = (n) => imgsOf(n)[0];
 
   const flat = [];
+  const wrapped = new Set();   // عناصر كانت داخل غلاف rtl
   for (const e of els(root)) {
     if (e.tag === 'script' || e.tag === 'style' || has(e, 's24-ad')) continue;
-    if (e.tag === 'div' && e.attrs.dir === 'rtl' && !has(e, 'separator') && !isAlbum(e)) flat.push(...els(e));
-    else flat.push(e);
+    if (e.tag === 'div' && e.attrs.dir === 'rtl' && !has(e, 'separator') && !isAlbum(e)) {
+      for (const k of els(e)) { flat.push(k); wrapped.add(k); }
+    } else flat.push(e);
   }
+  // المعرض القائد (خارج غلاف rtl) تدخله صورة الغلاف إن لم تكن فيه — s24KeepCoverInLeadGallery
+  const coverSlide = (idx, lead, inGallery) =>
+    (lead && !wrapped.has(flat[idx]) && coverId && !inGallery.some(isCover) ? 1 : 0);
   // لا كتابة ولا صورة غير الغلاف قبل الموضع = المعرض قائد
   const leadBefore = (idx) => flat.slice(0, idx).every((e) => {
     const img = firstImg(e);
@@ -88,7 +94,8 @@ export function analyse(html) {
   if (albums.length) {
     const count = albums.reduce((s, a) => s + imgsOf(a).length, 0);
     const idx = flat.findIndex((e) => e === albums[0] || all(e).includes(albums[0]));
-    return { count, lead: idx >= 0 && leadBefore(idx) };
+    const lead = idx >= 0 && leadBefore(idx);
+    return { count: count + coverSlide(idx, lead, albums.flatMap(imgsOf)), lead };
   }
 
   const marker = flat.findIndex((e) => { const t = textOf(e).trim(); return t.includes('منطقة الألبوم') && t.length <= 60; });
@@ -112,16 +119,21 @@ export function analyse(html) {
     if (img && isCover(img)) continue;
     count += imgsOf(flat[j]).length;
   }
-  return { count, lead: leadBefore(marker !== -1 ? marker : start) };
+  const at = marker !== -1 ? marker : start;
+  const lead = leadBefore(at);
+  return { count: count + coverSlide(at, lead, []), lead };
 }
 
 /* ---------- كتابة الفهرس ---------- */
 export async function updateGalleries(entries, fetchPage) {
   let posts = null;
-  try { posts = JSON.parse(await readFile(OUT, 'utf8')).posts; } catch { /* أول تشغيل */ }
+  try {
+    const saved = JSON.parse(await readFile(OUT, 'utf8'));
+    if (saved.rules === RULES) posts = saved.posts;
+  } catch { /* أول تشغيل */ }
 
   let batch = entries;
-  if (!posts) {                       // أول مرة: كل مقالات المدونة (150 في الطلب)
+  if (!posts) {                       // أول مرة أو تغيّرت القواعد: كل مقالات المدونة (150 في الطلب)
     posts = {};
     batch = [];
     for (let start = 1; ; ) {
@@ -143,7 +155,7 @@ export async function updateGalleries(entries, fetchPage) {
   }
 
   const sorted = Object.fromEntries(Object.entries(posts).sort(([a], [b]) => b.localeCompare(a)));
-  const json = JSON.stringify({ posts: sorted }) + '\n';
+  const json = JSON.stringify({ rules: RULES, posts: sorted }) + '\n';
   let old = '';
   try { old = await readFile(OUT, 'utf8'); } catch { /* أول تشغيل */ }
   if (old !== json) await writeFile(OUT, json);
