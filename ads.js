@@ -90,7 +90,7 @@
             if (el.classList.contains('s24-ad') || el.classList.contains('sy-article-tools') ||
                 el.classList.contains('s24-cover-injected') || el.classList.contains('s24-toc')) return;
             var plainRtl = el.tagName === 'DIV' && el.getAttribute('dir') === 'rtl' &&
-                !el.classList.contains('separator') && !el.classList.contains('rt-album-source');
+                !el.classList.contains('separator') && !el.classList.contains('sn-album-source') && !el.classList.contains('rt-album-source');
             if (plainRtl) out = out.concat(flatBlocks(el));
             else out.push(el);
         });

@@ -3493,12 +3493,14 @@ body.most-read-page .main-layout {
 
 
 /* =========================================================
-   🌟 S24News Swiper Gallery System — يعمل مع gallery.js 2.0 🌟
+   🌟 S24News Swiper Gallery System — يعمل مع gallery.js 3.0 🌟
    ========================================================= */
 
 /* 1. إخفاء المصدر الخام للصور دائماً —
    إلا حين يفشل تحميل Swiper (gallery.js يضيف s24-album-fallback) فتظهر الصور كمقال عادي */
+.sn-album-source,
 .rt-album-source { display: none !important; }
+body.item-page .sn-album-source.s24-album-fallback,
 body.item-page .rt-album-source.s24-album-fallback { display: block !important; }
 
 /* 2. الحاوية الرئيسية للمعرض */
@@ -3560,24 +3562,40 @@ body.item-page .rt-album-source.s24-album-fallback { display: block !important; 
     margin-bottom: 10px !important; /* المسافة الوحيدة بين الكبير والمصغر */
 }
 
-/* 4. عداد الصور (مثال: 1 / 5) */
-.item-page .post-body .s24-gallery-wrapper .swiper-pagination-fraction {
+/* 4. عداد الصور المخصّص: رقم الصورة الحالية كبير ثم /العدد — بلا أي كلمة.
+   الحاوية تصفّر الخط (font-size: 0)، فلكل جزء حجمه الصريح */
+.item-page .post-body .s24-gallery-wrapper .swiper-pagination.custom-fraction {
     position: absolute;
-    bottom: 15px;
+    top: auto;
+    bottom: 12px;
     right: auto;
-    left: 15px; /* في الزاوية اليسرى */
+    left: 12px; /* في الزاوية اليسرى */
     width: auto !important;
+    display: inline-flex;
+    align-items: baseline;
+    direction: ltr; /* الرقم الحالي أولاً ثم /العدد */
     background: rgba(0, 0, 0, 0.7);
     color: #fff;
-    padding: 5px 15px;
-    border-radius: 20px;
-    font-size: 15px !important; /* استرجاع حجم الخط هنا فقط */
-    font-weight: bold;
-    font-family: var(--font-title) !important;
+    padding: 8px 12px;
+    border-radius: 10px;
     z-index: 10;
-    direction: ltr;
-    letter-spacing: 2px;
-    line-height: 1.5 !important;
+}
+.item-page .post-body .s24-gallery-wrapper .custom-fraction span {
+    font-family: var(--font-title) !important;
+    line-height: 1 !important;
+}
+.item-page .post-body .s24-gallery-wrapper .s24-frac-cur {
+    font-size: 34px !important;
+    font-weight: 700;
+}
+.item-page .post-body .s24-gallery-wrapper .s24-frac-sep,
+.item-page .post-body .s24-gallery-wrapper .s24-frac-tot {
+    font-size: 15px !important;
+    font-weight: 500;
+    opacity: 0.8;
+}
+.item-page .post-body .s24-gallery-wrapper .s24-frac-sep {
+    margin: 0 2px;
 }
 
 /* 4.1 تعليق الصورة وحقوق المصوّر (من tr-caption) — أسفل الشريحة، مع ترك يسارها للعدّاد */
@@ -3586,7 +3604,7 @@ body.item-page .rt-album-source.s24-album-fallback { display: block !important; 
     right: 0;
     left: 0;
     bottom: 0;
-    padding: 28px 16px 14px 100px;
+    padding: 28px 16px 14px 124px; /* اليسار محجوز للعدّاد */
     background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
     color: #fff;
     font-family: var(--font-main) !important;
@@ -3627,6 +3645,13 @@ body.item-page .rt-album-source.s24-album-fallback { display: block !important; 
     margin-bottom: 0 !important;
 }
 
+.s24-thumb-swiper {
+    direction: rtl;
+}
+.s24-thumb-swiper .swiper-wrapper {
+    justify-content: flex-start; /* في RTL: البداية من اليمين */
+}
+
 .s24-thumb-swiper .swiper-slide {
     width: 20%;
     height: auto !important;
@@ -3645,11 +3670,54 @@ body.item-page .rt-album-source.s24-album-fallback { display: block !important; 
     border-color: var(--sy-green, #77bd1d) !important;
 }
 
+/* 6.1 شريط الامتلاء أسفل المصغّرات — يمتلئ من اليمين إلى اليسار */
+.s24-gallery-progress {
+    direction: rtl;
+    height: 4px;
+    margin-top: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.1);
+}
+[data-theme="dark"] .s24-gallery-progress {
+    background: rgba(255, 255, 255, 0.16);
+}
+.s24-gallery-progress-fill {
+    width: 0;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--sy-green, #77bd1d);
+    transition: width 0.3s ease;
+}
+.s24-gallery-lead .s24-gallery-progress {
+    margin-left: 10px;
+    margin-right: 10px;
+}
+
+/* 6.2 صورة واحدة: لا شيء تحتها */
+.s24-gallery-single .s24-main-swiper {
+    margin-bottom: 0 !important;
+}
+
 /* 7. إعدادات الموبايل */
 @media (max-width: 768.98px) {
     .s24-gallery-wrapper .s24-slide-caption {
         font-size: 12.5px !important;
-        padding: 22px 12px 10px 85px;
+        padding: 22px 12px 10px 102px;
+    }
+    /* العدّاد أصغر على الموبايل */
+    .item-page .post-body .s24-gallery-wrapper .swiper-pagination.custom-fraction {
+        bottom: 8px;
+        left: 8px;
+        padding: 6px 9px;
+        border-radius: 8px;
+    }
+    .item-page .post-body .s24-gallery-wrapper .s24-frac-cur {
+        font-size: 26px !important;
+    }
+    .item-page .post-body .s24-gallery-wrapper .s24-frac-sep,
+    .item-page .post-body .s24-gallery-wrapper .s24-frac-tot {
+        font-size: 13px !important;
     }
     /* إخفاء الأسهم في الموبايل والاعتماد على السحب بالإصبع */
     .s24-gallery-wrapper .swiper-button-next,

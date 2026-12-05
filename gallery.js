@@ -1,5 +1,5 @@
 /* ============================================================
-   S24News — نظام معرض الصور الذكي (Swiper Gallery) — الإصدار 2.0
+   S24News — نظام معرض الصور الذكي (Swiper Gallery) — الإصدار 3.0
    ملف خارجي — لا يُعدَّل داخل قالب بلوجر
 
    ما الجديد في 2.0 (29 أكتوبر 2026):
@@ -20,9 +20,36 @@
         أو في عرض HTML: أي عنصر بالصنف no-gallery
    2.3 (1 نوفمبر 2026): حاوية الإعلان .s24-ad (ads.js) لا تُفحص ولا تُسحب إلى المعرض —
         إعلان صورة بلا نص كان سيُعدّ صورة من صور المقالة
+   3.0 (5 ديسمبر 2026):
+        - صنف الحاوية الجديد sn-album-source، والقديم rt-album-source مدعوم دائماً (مقالات منشورة)
+        - المصغّرات تبدأ من اليمين مهما قلّ عددها؛ طرفا الشريط 10px في المعرض القائد و0 داخل النص
+        - عدّاد مخصّص: رقم الصورة الحالية كبير، بلا أي كلمة
+        - شريط امتلاء أسفل المصغّرات (من اليمين إلى اليسار)
+        - صورة واحدة: إطارها فقط بلا أسهم ولا عدّاد ولا مصغّرات
+        - صور التحميل الكسول (data:image) يُؤخذ رابطها من <a href>
+        - زاوية السحب 40° كي لا يقلّب التمريرُ العمودي الصور، ووصف عربي لكل مصغّرة (aria-label)
+   كل التنسيق في s24-main.css (قسم S24News Swiper Gallery System) — لا يُحقن CSS من هنا
    ============================================================ */
 
 /* ---------- أدوات مشتركة ---------- */
+
+// 🏷️ محدِّد حاويات المصدر: الصنف الجديد والقديم معاً — لا يُحذف القديم، فالمقالات المنشورة به باقية.
+//    الصنفان مذكوران أيضاً في: embeds.js و ads.js و sliders-postbody.js و s24-main.css
+var S24_ALBUM_SEL = '.sn-album-source, .rt-album-source';
+
+// 🔗 صور التحميل الكسول: src بديل مؤقت (data:image) والرابط الحقيقي في <a href> المحيط.
+//    تعمل فور تحميل الملف (defer) أي قبل أحداث DOMContentLoaded، لأن القالب يحذف href من روابط الصور فيها
+(function s24RestoreLazySrc() {
+    document.querySelectorAll('body.item-page [id^="post-body-"] a > img').forEach(function(img) {
+        var src = img.getAttribute('data-src') || img.getAttribute('src') || '';
+        if (src && src.indexOf('data:image/') !== 0) return;
+        var href = img.parentNode.getAttribute('href') || '';
+        if (/googleusercontent\.com|bp\.blogspot\.com|\.(jpe?g|png|webp|gif|avif)(\?|$)/i.test(href)) {
+            img.setAttribute('src', href);
+            img.removeAttribute('data-src');
+        }
+    });
+})();
 
 // 🔑 مفتاح الصورة: يميّز الصورة نفسها مهما اختلف حجمها في الرابط (لمقارنة الغلاف بصور المعرض)
 function s24ImgKey(src) {
@@ -83,14 +110,14 @@ function s24NoGalleryRequested(postBody) {
 
     if (found) {
         document.body.classList.add('s24-no-gallery');
-        postBody.querySelectorAll('.rt-album-source').forEach(function(s) { s.classList.add('s24-album-fallback'); });
+        postBody.querySelectorAll(S24_ALBUM_SEL).forEach(function(s) { s.classList.add('s24-album-fallback'); });
     }
     return found;
 }
 
 /* ---------- 1. بناء حاوية المصدر ---------- */
 
-// يبني تلقائياً حاوية "rt-album-source" — إما من النص المرجعي "📷 منطقة الألبوم" (وضع يدوي، له الأولوية دائماً إن وُجد)
+// يبني تلقائياً حاوية "sn-album-source" — إما من النص المرجعي "📷 منطقة الألبوم" (وضع يدوي، له الأولوية دائماً إن وُجد)
 // أو تلقائياً بالكشف عن أي تتابع كافٍ من الصور الحقيقية دون كتابة أي شيء في المقال (وضع تلقائي)
 // وفي كل الحالات (بما فيها وجود حاوية قديمة مبنية يدوياً من قبل) يُفحص إخفاء الغلاف بشكل مستقل عبر s24HideCoverIfGalleryIsLead
 function s24AutoWrapAlbumFromMarker() {
@@ -100,7 +127,7 @@ function s24AutoWrapAlbumFromMarker() {
 
     if (s24NoGalleryRequested(postBody)) return; // الكاتب طلب «بلا معرض» في هذه المقالة
 
-    var existingSource = postBody.querySelector('.rt-album-source');
+    var existingSource = postBody.querySelector(S24_ALBUM_SEL);
     if (existingSource) {
         // الحاوية موجودة مسبقاً (مقال قديم مبني يدوياً، أو تشغيل سابق) — لا تُبنى من جديد،
         // لكن إخفاء الغلاف يُفحص بشكل مستقل
@@ -120,7 +147,7 @@ function s24AutoWrapAlbumFromMarker() {
             if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
             if (el.classList.contains('s24-ad')) return; // حاوية إعلان (ads.js) ليست من صور المقالة
             var isPlainRtlWrapper = el.tagName === 'DIV' && el.getAttribute('dir') === 'rtl' &&
-                !el.classList.contains('separator') && !el.classList.contains('rt-album-source');
+                !el.classList.contains('separator') && !el.matches(S24_ALBUM_SEL);
             if (isPlainRtlWrapper) {
                 out = out.concat(Array.from(el.children));
             } else {
@@ -201,7 +228,7 @@ function s24AutoWrapAlbumFromMarker() {
     if (!collected.some(function(n) { return n.tagName === 'IMG' || n.querySelector('img'); })) return;
 
     var wrapper = document.createElement('div');
-    wrapper.className = 'rt-album-source';
+    wrapper.className = 'sn-album-source';
     collected[0].parentNode.insertBefore(wrapper, collected[0]);
     collected.forEach(function(n) { wrapper.appendChild(n); });
 
@@ -257,7 +284,7 @@ function initS24SwiperGallery(tries) {
     if (tries === 0) s24AutoWrapAlbumFromMarker(); // مرة واحدة فقط، لا مع كل إعادة محاولة
     if (document.body.classList.contains('s24-no-gallery')) return; // «بلا معرض»: لا بناء
 
-    var sources = document.querySelectorAll('.rt-album-source');
+    var sources = document.querySelectorAll(S24_ALBUM_SEL);
     if (sources.length === 0) return;
 
     // ⏳ انتظر حتى تُحمَّل مكتبة Swiper (embeds.js يحمّلها من jsDelivr)
@@ -317,17 +344,22 @@ function initS24SwiperGallery(tries) {
 
             if (slidesHTML === '') return;
 
+            var isSingle = n === 1; // صورة واحدة: لا شيء يُتنقَّل إليه
+
             var galleryHTML =
-                '<div class="s24-gallery-wrapper' + (isLead ? ' s24-gallery-lead' : '') + '" dir="rtl">' +
+                '<div class="s24-gallery-wrapper' + (isLead ? ' s24-gallery-lead' : '') + (isSingle ? ' s24-gallery-single' : '') + '" dir="rtl">' +
                     '<div class="swiper s24-main-swiper">' +
                         '<div class="swiper-wrapper">' + slidesHTML + '</div>' +
-                        '<div class="swiper-button-next"></div>' +
-                        '<div class="swiper-button-prev"></div>' +
-                        '<div class="swiper-pagination custom-fraction"></div>' +
+                        (isSingle ? '' :
+                            '<div class="swiper-button-next"></div>' +
+                            '<div class="swiper-button-prev"></div>' +
+                            '<div class="swiper-pagination custom-fraction"></div>') +
                     '</div>' +
-                    '<div class="swiper s24-thumb-swiper">' +
-                        '<div class="swiper-wrapper">' + thumbsHTML + '</div>' +
-                    '</div>' +
+                    (isSingle ? '' :
+                        '<div class="swiper s24-thumb-swiper">' +
+                            '<div class="swiper-wrapper">' + thumbsHTML + '</div>' +
+                        '</div>' +
+                        '<div class="s24-gallery-progress" aria-hidden="true"><div class="s24-gallery-progress-fill"></div></div>') +
                 '</div>';
 
             source.insertAdjacentHTML('beforebegin', galleryHTML);
@@ -335,13 +367,23 @@ function initS24SwiperGallery(tries) {
 
             // العناصر تُمرَّر مباشرة (لا محددات عامة) حتى لا يتداخل معرضان في مقال واحد
             var wrapperEl = source.previousElementSibling;
+            if (isSingle) return;
+
             var mainEl = wrapperEl.querySelector('.s24-main-swiper');
+            var fillEl = wrapperEl.querySelector('.s24-gallery-progress-fill');
+            var edgeGap = isLead ? 10 : 0; // القائد يمتد لحافة الشاشة فيحتاج فراغاً؛ داخل النص محاذاة تامة مع اليمين
+
+            // 📊 شريط الامتلاء = (الشريحة الحالية ÷ العدد الكلي)
+            function updateProgress(swiper) {
+                fillEl.style.width = ((swiper.activeIndex + 1) / swiper.slides.length * 100) + '%';
+            }
 
             var thumbSwiper = new Swiper(wrapperEl.querySelector('.s24-thumb-swiper'), {
                 spaceBetween: 10,
-                slidesOffsetBefore: 10,          // فراغ بين حافة الحاوية وأول مصغّرة (بقيمة المسافة بينها نفسها)
-                slidesOffsetAfter: 10,           // والفراغ نفسه عند الطرف الآخر
-                centerInsufficientSlides: true,  // المصغّرات القليلة تتوسط الشريط بدل التكدّس على جانب
+                slidesOffsetBefore: edgeGap,     // فراغ بين حافة الحاوية وأول مصغّرة
+                slidesOffsetAfter: edgeGap,      // والفراغ نفسه عند الطرف الآخر
+                centerInsufficientSlides: false, // المصغّرات القليلة تبدأ من اليمين كالكثيرة
+                a11y: { slideLabelMessage: 'عرض الصورة {{index}}' },
                 slidesPerView: 4,
                 freeMode: true,
                 watchSlidesProgress: true,
@@ -351,7 +393,17 @@ function initS24SwiperGallery(tries) {
             new Swiper(mainEl, {
                 spaceBetween: 10,
                 navigation: { nextEl: mainEl.querySelector('.swiper-button-next'), prevEl: mainEl.querySelector('.swiper-button-prev') },
-                pagination: { el: mainEl.querySelector('.swiper-pagination'), type: 'fraction' },
+                pagination: {
+                    el: mainEl.querySelector('.swiper-pagination'),
+                    type: 'custom',
+                    renderCustom: function(swiper, current, total) {
+                        return '<span class="s24-frac-cur">' + current + '</span>' +
+                            '<span class="s24-frac-sep">/</span>' +
+                            '<span class="s24-frac-tot">' + total + '</span>';
+                    }
+                },
+                on: { init: updateProgress, slideChange: updateProgress },
+                touchAngle: 40, // السحب يُحتسب حين يغلب الأفقي العمودي بنحو 1.2 ضعفاً
                 thumbs: { swiper: thumbSwiper },
                 keyboard: { enabled: true, onlyInViewport: true }, // التنقل بأسهم لوحة المفاتيح
                 effect: 'slide',
