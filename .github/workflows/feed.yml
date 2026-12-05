@@ -3,7 +3,8 @@
 # الكود في .github/scripts/feed.mjs — المصدر خلاصة بلوجر + وصف البحث من صفحة كل مقالة جديدة.
 # الرابط العام: https://syria24news.github.io/s24news-assets/feed.xml
 # الاستهلاك: مجاني بالكامل (المستودع عام)، ولا يمس حصص Apps Script ولا Firestore.
-# النشر: فقط إن تغيّرت الخلاصة، عبر طابور pages.yml الواحد (لا طلب بناء آخر هنا).
+# الرفع: بمفتاح النشر (السرّ S24_DEPLOY_KEY) المستثنى من قاعدة protect-main.
+# النشر: الرفع يطلق pages.yml وحده، وفقط إن تغيّرت الخلاصة (pages.yml يتجاهل feed-cache.json).
 
 name: خلاصة RSS
 
@@ -14,7 +15,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read    # الرفع بمفتاح النشر لا بصلاحية المهمة
 
 concurrency:
   group: feed
@@ -24,10 +25,10 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    outputs:
-      changed: ${{ steps.save.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.S24_DEPLOY_KEY }}   # الرفع بمفتاح النشر المستثنى من قاعدة protect-main
 
       - uses: actions/setup-node@v7
         with:
@@ -37,29 +38,14 @@ jobs:
         run: node .github/scripts/feed.mjs
 
       - name: حفظ الملف في المستودع
-        id: save
         run: |
           git config user.name  "s24-feed-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add feed.xml feed-cache.json
-          if git diff --cached --quiet; then echo "لا تغيير"; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
-          # التزام بلا نشر إن تغيّرت الذاكرة وحدها
-          if git diff --cached --quiet -- feed.xml; then FEED=false; else FEED=true; fi
+          if git diff --cached --quiet; then echo "لا تغيير"; exit 0; fi
           git commit -m "خلاصة RSS: تحديث آلي"
           for i in 1 2 3; do
-            if git pull --rebase --quiet origin main && git push --quiet origin HEAD:main; then
-              echo "changed=$FEED" >> "$GITHUB_OUTPUT"; exit 0
-            fi
+            git pull --rebase --quiet origin main && git push --quiet origin HEAD:main && exit 0
             sleep 5
           done
           exit 1
-
-  # نشر الموقع فقط إن تغيّرت الخلاصة — عبر الطابور الواحد في pages.yml
-  deploy:
-    needs: update
-    if: needs.update.outputs.changed == 'true'
-    uses: ./.github/workflows/pages.yml
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
