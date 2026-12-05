@@ -12,11 +12,14 @@
       تُجلب صفحة المقالة مرة واحدة فقط (ثم تُحفظ في feed-cache.json) ويُعاد جلبها إن عُدّلت المقالة.
    4. يكتب feed.xml (RSS 2.0) فيه media:content وenclosure وصورة كبيرة داخل content:encoded.
 
+   5. يحدّث galleries.json (مقالات معرض الصور وعدد صورها) من المقالات نفسها — انظر galleries.mjs.
+
    الاستهلاك: طلب واحد للخلاصة + طلب لكل مقالة جديدة أو معدّلة فقط. لا Apps Script ولا Firestore.
    إن فشل جلب خلاصة بلوجر لا يُمسّ الملف القديم وتفشل المهمة (تظهر حمراء في Actions).
    ============================================================ */
 
 import { readFile, writeFile } from 'node:fs/promises';
+import { updateGalleries } from './galleries.mjs';
 
 const SITE   = 'https://www.syria24.news';
 const SRC    = `${SITE}/feeds/posts/default?alt=json&max-results=25`;
@@ -181,3 +184,12 @@ if (old === xml) {
   console.log(`كُتب ${OUT}: ${items.length} مقالة`);
 }
 await writeFile(CACHE, JSON.stringify(newCache, null, 0) + '\n');
+
+/* ---------- فهرس معارض الصور ---------- */
+// فشله لا يُسقط الخلاصة، ويبقى الفهرس القديم
+try {
+  await updateGalleries(entries, (start, max) =>
+    get(`${SITE}/feeds/posts/default?alt=json&start-index=${start}&max-results=${max}`, 'json'));
+} catch (err) {
+  console.warn('::warning::تعذّر تحديث galleries.json:', err.message);
+}

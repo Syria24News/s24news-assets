@@ -1,5 +1,6 @@
 # S24News — تحديث feed.xml (خلاصة RSS بصور كاملة الحجم) آلياً
 # يعمل كل 20 دقيقة تقريباً، ويمكن تشغيله يدوياً من Actions ← «خلاصة RSS» ← Run workflow.
+# ويحدّث أيضاً galleries.json (فهرس مقالات معرض الصور، .github/scripts/galleries.mjs).
 # الكود في .github/scripts/feed.mjs — المصدر خلاصة بلوجر + وصف البحث من صفحة كل مقالة جديدة.
 # الرابط العام: https://syria24news.github.io/s24news-assets/feed.xml
 # الاستهلاك: مجاني بالكامل (المستودع عام)، ولا يمس حصص Apps Script ولا Firestore.
@@ -42,6 +43,7 @@ jobs:
           git config user.name  "s24-feed-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add feed.xml feed-cache.json
+          [ -f galleries.json ] && git add galleries.json
           if git diff --cached --quiet; then echo "لا تغيير"; exit 0; fi
           git commit -m "خلاصة RSS: تحديث آلي"
           for i in 1 2 3; do
