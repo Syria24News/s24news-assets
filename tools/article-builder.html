@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><!-- أداة داخلية لغرفة الأخبار: لا تُفهرس -->
+<title>مُجهّز المقالات — Syria24.News</title>
+<!-- الربط بخادم اللوحة (#pe=) وشاشة القفل في الملف المشترك — يُحمَّل قبل أي سكربت آخر -->
+<script src="tools-link.js" data-tool="🧩 مُجهّز المقالات"></script>
+<link rel="icon" type="image/png" href="https://syria24news.github.io/s24news-assets/panel-icons/texted.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<!--
+  مُجهّز المقالات — S24News_AB_v1.0 (5 ديسمبر 2026)
+  المكان: s24news-assets/tools/article-builder.html
+  يأخذ مخرج مهارة الكتابة كما هو (العنوان، الرابط المخصص، الوصف، الوسوم، ملاحظات المحرر، كود HTML)
+  ويضيف الصور أو المعرض أو الفيديو، ثم يعطي كل حقل جاهزاً للنسخ مع فحوص ومعاينة.
+    • يُخرج كود المقالة فقط — لا CSS ولا JS للقالب.
+    • المعاينة تستعمل ملفي الموقع نفسيهما (../s24-main.css و../gallery.js) داخل إطار معزول.
+    • يعمل كله في المتصفح: لا خادم ولا حصص. المسودة في localStorage (لكل تبويب).
+  ⚠️ إن تغيّرت أسماء حقول المخرج في المهارات يُحدَّث الثابت LABELS.
+-->
+<style>
+:root{--main:#77bd1d;--paper:#f0f2f5;--panel:#fff;--field:#fff;--ink:#1a1d22;--muted:#5f6773;--line:#dde1e4;--sel:#eef4e6;--bad:#a11d1d;--warn:#8a5a00;--good:#2f7d12}
+body.dark{--paper:#16161f;--panel:#1f1f2b;--field:#262636;--ink:#e8e8ee;--muted:#a0a0b4;--line:#33334a;--sel:#28301f;--bad:#ff7b6e;--warn:#f0c35a;--good:#9bd86a}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:"Readex Pro",system-ui,sans-serif;font-size:15px;line-height:1.6}
+header{display:flex;align-items:center;gap:12px;padding:0 16px;height:44px;background:var(--panel);border-bottom:1px solid var(--line);border-top:3px solid var(--main);position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:16px;font-weight:700;white-space:nowrap;font-family:"IBM Plex Sans Arabic",sans-serif}
+header .sub,header .ver{font-size:12px;color:var(--muted);white-space:nowrap}
+header .ver{font-size:10px;direction:ltr}
+header .sp{flex:1}
+button{font:inherit;font-size:13.5px;font-weight:600;padding:7px 14px;border-radius:6px;border:1px solid var(--main);background:var(--main);color:#fff;cursor:pointer}
+button:hover{background:#68a818}
+button.ghost{background:var(--field);color:var(--ink);border-color:var(--line);font-weight:500}
+button.ghost:hover{background:var(--sel);border-color:var(--main)}
+button:focus-visible,input:focus,textarea:focus,select:focus{outline:2px solid var(--main);outline-offset:1px}
+nav{display:flex;gap:6px;flex-wrap:wrap;max-width:1280px;margin:0 auto;padding:14px 16px 0}
+nav button{background:var(--field);color:var(--ink);border-color:var(--line)}
+nav button:hover{background:var(--sel)}
+nav button[aria-selected=true]{background:var(--main);border-color:var(--main);color:#fff}
+main{max-width:1280px;margin:0 auto;padding:14px 16px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}header .sub,header .ver{display:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:14.5px;font-family:"IBM Plex Sans Arabic",sans-serif}
+label{display:block;font-size:12.5px;color:var(--muted);margin:8px 0 4px}
+input[type=text],textarea,select{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink)}
+textarea{resize:vertical;min-height:90px}
+#raw{unicode-bidi:plaintext;text-align:start}
+textarea.code{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:12px;min-height:180px}
+.ltr{direction:ltr;text-align:left}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+.row{display:flex;gap:8px;align-items:center}
+.row>input,.row>textarea{flex:1;min-width:0}
+.check{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--ink)}
+#thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.th{position:relative;width:112px;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--field)}
+.th img{display:block;width:100%;height:63px;object-fit:cover}
+.th b{position:absolute;top:3px;right:3px;background:var(--main);color:#fff;font-size:11px;border-radius:4px;padding:0 5px}
+.th div{display:flex}
+.th button{flex:1;padding:2px 0;border:0;border-radius:0;font-size:13px;background:var(--field);color:var(--ink)}
+.th button:hover{background:var(--sel)}
+#checks{list-style:none;margin:0;padding:0;font-size:13.5px}
+#checks li{padding:3px 0}
+#checks .bad{color:var(--bad)} #checks .warn{color:var(--warn)} #checks .good{color:var(--good)}
+#notes{white-space:pre-wrap;font-size:13.5px;border-right:3px solid var(--main);padding-right:10px}
+iframe{display:block;width:100%;height:640px;border:1px solid var(--line);border-radius:6px;background:#fff;margin:0 auto}
+iframe.mobile{width:390px;max-width:100%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body class="dark">
+<header>
+  <h1>🧩 مُجهّز المقالات</h1>
+  <span class="sub">Syria24.News — حرية ومسؤولية</span>
+  <span class="ver" id="ver"></span>
+  <span class="sp"></span>
+  <button class="ghost" id="themeBtn" title="الوضع الليلي/النهاري">☀️</button>
+</header>
+<nav id="tabs" role="tablist"></nav>
+<main>
+  <section>
+    <div class="card">
+      <h2>1. مخرج المهارة</h2>
+      <textarea id="raw" rows="10" placeholder="الصق رد المهارة كاملاً (أو كود HTML وحده)"></textarea>
+      <div class="row" style="margin-top:8px"><button class="ghost" id="clearBtn">🗑️ مسح هذا التبويب</button></div>
+    </div>
+    <div class="card">
+      <h2 id="imgTitle">2. الصور</h2>
+      <textarea id="imgs" class="ltr" rows="5" placeholder="https://blogger.googleusercontent.com/...  (رابط في كل سطر، أو الصق كود بلوغر)"></textarea>
+      <p class="hint" id="imgHint"></p>
+      <div id="thumbs"></div>
+      <label for="date">تاريخ النشر (DDMMYYYY) — للنص البديل للصور</label>
+      <input type="text" id="date" class="ltr" maxlength="8">
+    </div>
+    <div class="card" id="galleryOpts" hidden>
+      <h2>3. مكان المعرض</h2>
+      <select id="galPos">
+        <option value="lead">أول المقالة (يحل محل الغلاف)</option>
+        <option value="end">بعد النص (يبقى الغلاف)</option>
+      </select>
+      <p class="hint">يُضاف وسم «صور» تلقائياً.</p>
+    </div>
+    <div class="card" id="videoOpts" hidden>
+      <h2>3. الفيديو</h2>
+      <textarea id="video" class="ltr" rows="3" placeholder="رابط يوتيوب، أو كود التضمين (iframe)"></textarea>
+      <label for="vidPos">مكانه</label>
+      <select id="vidPos">
+        <option value="lead">أول المقالة (فيديو قائد)</option>
+        <option value="inside">داخل النص بعد الفقرة الأولى (يبقى الغلاف)</option>
+      </select>
+      <label class="check"><input type="checkbox" id="vidLabel"> أظهرها في قسم الفيديو (وسم *V)</label>
+      <p class="hint">فيديو مرفوع من جهازك: ارفعه داخل محرر بلوغر بعد لصق الكود.</p>
+    </div>
+  </section>
+  <section>
+    <div class="card">
+      <h2>حقول بلوغر</h2>
+      <label for="title">العنوان</label>
+      <div class="row"><input type="text" id="title"><button class="ghost" data-copy="title">نسخ</button></div>
+      <label for="slug">الرابط المخصص</label>
+      <div class="row"><input type="text" id="slug" class="ltr"><button class="ghost" data-copy="slug">نسخ</button></div>
+      <label for="desc">الوصف <span id="descCount"></span></label>
+      <div class="row"><textarea id="desc" rows="2" style="min-height:60px"></textarea><button class="ghost" data-copy="desc">نسخ</button></div>
+      <label for="tags">الوسوم</label>
+      <div class="row"><input type="text" id="tags"><button class="ghost" data-copy="tags">نسخ</button></div>
+    </div>
+    <div class="card" id="notesCard" hidden><h2>ملاحظات للمحرر</h2><div id="notes"></div></div>
+    <div class="card"><h2>الفحص</h2><ul id="checks"></ul></div>
+    <div class="card">
+      <h2>كود المقالة (عرض HTML في بلوغر)</h2>
+      <textarea id="out" class="code" readonly></textarea>
+      <div class="row" style="margin-top:8px"><button data-copy="out">📋 نسخ الكود</button></div>
+    </div>
+    <div class="card">
+      <h2>المعاينة</h2>
+      <div class="row" style="margin-bottom:8px">
+        <button class="ghost" id="prevBtn">👁️ حدّث المعاينة</button>
+        <button class="ghost" id="devBtn">📱 موبايل</button>
+      </div>
+      <iframe id="preview" sandbox="allow-scripts" title="معاينة المقالة"></iframe>
+      <p class="hint">تعرض الشكل والمعرض بملفي الموقع. لا تشغّل التلميحات ولا فهرس الموسوعة ولا شريط أدوات المقال.</p>
+    </div>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var APP_VERSION = 'S24News_AB_v1.0';
+  var TABS = [
+    { id: 'news', name: 'خبر', words: [400, 550] },
+    { id: 'report', name: 'تقرير', words: [650, 850] },
+    { id: 'gallery', name: 'معرض صور' },
+    { id: 'video', name: 'فيديو' },
+    { id: 'enc', name: 'موسوعة', words: [1200, 2500] },
+    { id: 'book', name: 'ملخص كتاب', words: [1000, 1800] }
+  ];
+  /* أسماء الحقول كما تكتبها المهارات */
+  var LABELS = {
+    title: ['العنوان الرئيسي', 'العنوان'],
+    slug: ['الرابط المخصص'],
+    desc: ['الوصف'],
+    tags: ['الوسوم', 'التاغات'],
+    notes: ['ملاحظات للمحرر', 'ملاحظات المحرر']
+  };
+  var FIELDS = ['raw', 'imgs', 'date', 'galPos', 'video', 'vidPos', 'title', 'slug', 'desc', 'tags'];
+  var PARSED = ['title', 'slug', 'desc', 'tags'];
+  var $ = function (id) { return document.getElementById(id); };
+  var tab = 'news', images = [], parsed = { html: '', notes: '' };
+
+  /* ---------- تخزين محلي (قد لا يتوفر) ---------- */
+  function load(k, d) { try { var v = localStorage.getItem('s24ab_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem('s24ab_' + k, JSON.stringify(v)); } catch (e) {} }
+
+  function today() {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getDate()) + p(d.getMonth() + 1) + d.getFullYear();
+  }
+  function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  /* ---------- قراءة مخرج المهارة ---------- */
+  function parseOutput(text) {
+    var res = { title: '', slug: '', desc: '', tags: '', notes: '', html: '' };
+    var src = String(text || '').replace(/\r/g, '').replace(/[‎‏]/g, '');
+    var rest = src;
+    var fence = src.match(/```(?:html)?[ \t]*\n([\s\S]*?)\n[ \t]*```/i);
+    if (fence) {
+      res.html = fence[1].trim();
+      rest = src.replace(fence[0], '\n');
+    } else {
+      // نسخ من واجهة المحادثة يُسقط علامات الصندوق: الكود من أول سطر وسم إلى آخر سطر ينتهي بوسم
+      var lines = src.split('\n'), a = -1, b = -1;
+      lines.forEach(function (l, i) {
+        if (a < 0 && /^\s*<(div|figure|aside|p|h2|table|iframe)\b/i.test(l)) a = i;
+        if (a >= 0 && /<\/?[a-z][^<>]*>\s*$/i.test(l)) b = i;
+      });
+      if (a >= 0 && b >= a) {
+        res.html = lines.slice(a, b + 1).join('\n').trim();
+        rest = lines.slice(0, a).concat(lines.slice(b + 1)).join('\n');
+      }
+    }
+    var clean = rest.split('\n').map(function (l) {
+      return l.replace(/\*\*/g, '').replace(/^[\s#>•\-]*(📌\s*)?/, '').trim();
+    });
+    var allLabels = [].concat.apply(['النص الكامل'], Object.keys(LABELS).map(function (k) { return LABELS[k]; }));
+    var isLabel = function (l) { return allLabels.some(function (n) { return l.indexOf(n + ':') === 0; }); };
+    Object.keys(LABELS).forEach(function (key) {
+      for (var i = 0; i < clean.length; i++) {
+        var name = LABELS[key].filter(function (n) { return clean[i].indexOf(n + ':') === 0; })[0];
+        if (!name) continue;
+        var val = clean[i].slice(name.length + 1).trim();
+        // ملاحظات المحرر قد تمتد أسطراً؛ والحقل الفارغ قيمته في السطر التالي
+        for (var j = i + 1; j < clean.length && (key === 'notes' || !val); j++) {
+          if (!clean[j]) { if (val) break; continue; }
+          if (isLabel(clean[j]) || clean[j].charAt(0) === '`') break;
+          val += (val ? '\n' : '') + clean[j];
+        }
+        res[key] = val;
+        break;
+      }
+    });
+    res.tags = res.tags.replace(/^\[|\]$/g, '').split(/[,،]/).map(function (t) { return t.trim(); }).filter(Boolean).join(', ');
+    return res;
+  }
+
+  /* ---------- قراءة الصور: روابط أو كود بلوغر ---------- */
+  var IMG_URL = /(googleusercontent\.com|bp\.blogspot\.com|\.(jpe?g|png|webp|gif|avif)(\?|$))/i;
+  function parseImages(text) {
+    var list = [], seen = {};
+    function add(url, caption) {
+      if (!/^https?:\/\/[^\s"'<>]+$/i.test(url) || seen[url]) return;
+      seen[url] = true;
+      list.push({ url: url, caption: caption || '' });
+    }
+    if (/<img\b/i.test(text)) {
+      new DOMParser().parseFromString(text, 'text/html').querySelectorAll('img').forEach(function (img) {
+        var a = img.closest('a'), href = a ? a.getAttribute('href') : '';
+        var table = img.closest('table.tr-caption-container');
+        var cap = table && table.querySelector('.tr-caption');
+        add(href && IMG_URL.test(href) ? href : img.getAttribute('src') || '', cap ? cap.textContent.trim() : '');
+      });
+    } else {
+      text.split('\n').forEach(function (line) {
+        var p = line.split('|');
+        add(p[0].trim(), p.slice(1).join('|').trim());
+      });
+    }
+    return list;
+  }
+  function imagesToText() {
+    return images.map(function (i) { return i.url + (i.caption ? ' | ' + i.caption : ''); }).join('\n');
+  }
+
+  /* ---------- بناء الكود ---------- */
+  function imgTag(url, alt) {
+    return '<a href="' + esc(url) + '"><img alt="' + esc(alt) + '" border="0" src="' + esc(url) + '" title="' + esc(alt) + '" /></a>';
+  }
+  function separator(url, alt) {
+    return '<div class="separator" style="clear: both; text-align: center;">\n' + imgTag(url, alt) + '\n</div>';
+  }
+  function figureBlock(image, alt) {
+    if (!image.caption) return separator(image.url, alt);
+    return '<table align="center" cellpadding="0" cellspacing="0" class="tr-caption-container" style="margin-left: auto; margin-right: auto;"><tbody>\n' +
+      '<tr><td style="text-align: center;">' + imgTag(image.url, alt) + '</td></tr>\n' +
+      '<tr><td class="tr-caption" style="text-align: center;">' + esc(image.caption) + '</td></tr>\n</tbody></table>';
+  }
+  /* كتلة صورة الغلاف: أول <div class="separator"> فيها <img>، مع حساب التداخل */
+  function findCover(html) {
+    var open = /<div\b[^>]*class=["'][^"']*\bseparator\b[^"']*["'][^>]*>/i.exec(html);
+    if (!open) return null;
+    var re = /<\/?div\b[^>]*>/gi, depth = 0, m;
+    re.lastIndex = open.index;
+    while ((m = re.exec(html))) {
+      depth += m[0].charAt(1) === '/' ? -1 : 1;
+      if (!depth) {
+        var block = html.slice(open.index, re.lastIndex);
+        return /<img\b/i.test(block) ? { start: open.index, end: re.lastIndex, block: block } : null;
+      }
+    }
+    return null;
+  }
+  function youtubeId(s) {
+    var m = String(s).match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^\s"']*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
+    return m ? m[1] : '';
+  }
+  function videoBlock(input) {
+    var v = input.trim();
+    if (!v) return '';
+    if (/^<(iframe|object|video)\b/i.test(v) || /^<div\b/i.test(v)) return v;
+    var id = youtubeId(v);
+    return id ? '<div class="separator" style="clear: both; text-align: center;">\n<iframe allowfullscreen="" frameborder="0" height="360" loading="lazy" src="https://www.youtube.com/embed/' + id + '" width="640"></iframe>\n</div>' : '';
+  }
+
+  function build() {
+    var html = parsed.html;
+    var base = $('date').value.trim() + '_S24News_' + $('title').value.trim();
+    var cover = images[0];
+    var found = findCover(html);
+
+    if (cover) {
+      if (found) {
+        // نبقي alt المهارة (لكل مهارة صيغتها) ما لم يكن حقلاً فارغاً أو قالباً
+        var alt = (found.block.match(/\balt="([^"]*)"/i) || [])[1] || '';
+        var ownAlt = alt && alt.indexOf('[') < 0 ? alt.replace(/&quot;/g, '"').replace(/&amp;/g, '&') : base;
+        html = html.slice(0, found.start) + separator(cover.url, ownAlt) + html.slice(found.end);
+      } else {
+        html = separator(cover.url, base) + (html ? '\n<p></p>\n' + html : '');
+      }
+    }
+    html = html.split('[تاريخ_اليوم_DDMMYYYY]_S24News_[العنوان_الرئيسي]').join(esc(base));
+
+    if (tab === 'gallery' && images.length > 1) {
+      var c = findCover(html);
+      var lead = $('galPos').value === 'lead' && c;
+      // القائد: يبدأ بصورة الغلاف. بعد النص: الغلاف ظاهر أعلى المقالة فلا يتكرر في المعرض
+      var album = '<div class="sn-album-source">\n' + images.slice(lead ? 0 : 1).map(function (im, i) {
+        return figureBlock(im, base + ' - ' + (i + 1));
+      }).join('\n') + '\n</div>';
+      html = lead ? html.slice(0, c.end) + '\n' + album + html.slice(c.end) : html + '\n' + album;
+    }
+
+    if (tab === 'video') {
+      var video = videoBlock($('video').value);
+      if (video) {
+        var cv = findCover(html), at = cv ? cv.end : 0;
+        if ($('vidPos').value === 'inside') {
+          var p = /<div\b[^>]*dir=["']rtl["'][^>]*>[\s\S]*?<\/p>/i.exec(html.slice(at));
+          at = p ? at + p.index + p[0].length : html.length;
+        }
+        html = (html.slice(0, at) + '\n' + video + '\n' + html.slice(at)).trim();
+      }
+    }
+    return html;
+  }
+
+  function finalTags() {
+    var list = $('tags').value.split(/[,،]/).map(function (t) { return t.trim(); }).filter(Boolean);
+    function need(t) { if (list.indexOf(t) < 0) list.push(t); }
+    if (tab === 'gallery') need('صور');
+    if (tab === 'video' && $('vidLabel').checked) need('*V');
+    return list.join(', ');
+  }
+
+  /* ---------- الفحص ---------- */
+  function wordCount(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('aside, ol, table, .s24-ending, .sn-album-source, script, style').forEach(function (n) { n.remove(); });
+    var t = Array.from(doc.querySelectorAll('p, li, h2, h3, blockquote')).map(function (n) { return n.textContent; }).join(' ');
+    return t.replace(/\[\[([^|\]]+)\|[^\]]*\]\]/g, '$1').split(/\s+/).filter(function (w) { return /[\p{L}\p{N}]/u.test(w); }).length;
+  }
+  function check(code) {
+    var out = [], add = function (level, msg) { out.push({ level: level, msg: msg }); };
+    var conf = TABS.filter(function (t) { return t.id === tab; })[0];
+    var title = $('title').value.trim(), slug = $('slug').value.trim(), desc = $('desc').value.trim();
+    if (!parsed.html && tab !== 'gallery') add('bad', 'لم يُعثر على كود HTML في المخرج');
+    if (!title) add('bad', 'العنوان فارغ');
+    if (!slug) add('warn', 'لا رابط مخصص');
+    else if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) add('bad', 'الرابط المخصص: أحرف إنجليزية صغيرة وأرقام وشرطات فقط');
+    if (!desc) add('warn', 'الوصف فارغ');
+    else if (desc.length > 150) add('bad', 'الوصف ' + desc.length + ' حرفاً، والحد 150');
+    if (!$('tags').value.trim()) add('warn', 'لا وسوم');
+    if (!/^\d{8}$/.test($('date').value.trim())) add('bad', 'التاريخ ليس بصيغة DDMMYYYY');
+    if (code.indexOf('[رابط_الصورة]') >= 0) add('bad', 'رابط الصورة لم يُملأ — أضف الصورة في الخانة 2');
+    var left = code.replace(/\[\[[^|\[\]]+\|[^\[\]]+\]\]/g, '').replace(/\[آية \d+:\d+(-\d+)?\]/g, '').replace(/\[رابط_الصورة\]/g, '');
+    var bracket = left.match(/\[[^\]\n]{0,40}\]/);
+    if (bracket) add('warn', 'قوس مربع باقٍ في الكود: ' + bracket[0]);
+    if (/<script|<style/i.test(code)) add('bad', 'في الكود وسم script أو style');
+    if (tab === 'gallery' && images.length < 2) add('bad', 'المعرض يحتاج صورتين على الأقل');
+    if (tab === 'video' && !videoBlock($('video').value)) add('bad', 'لا فيديو: الصق رابط يوتيوب أو كود التضمين');
+    if (tab === 'video' && !/<img\b/i.test(code)) add('warn', 'لا صورة غلاف: لن تظهر للمقالة مصغّرة');
+    if (conf.words && parsed.html) {
+      var n = wordCount(parsed.html);
+      add(n < conf.words[0] || n > conf.words[1] ? 'warn' : 'good', 'عدد الكلمات نحو ' + n + ' (المطلوب ' + conf.words[0] + '–' + conf.words[1] + ')');
+    }
+    if (!out.some(function (o) { return o.level !== 'good'; })) add('good', 'لا ملاحظات');
+    return out;
+  }
+
+  /* ---------- العرض ---------- */
+  function renderThumbs() {
+    var box = $('thumbs');
+    box.textContent = '';
+    images.forEach(function (im, i) {
+      var d = document.createElement('div');
+      d.className = 'th';
+      var img = document.createElement('img');
+      img.src = im.url; img.alt = ''; img.referrerPolicy = 'no-referrer';
+      var num = document.createElement('b');
+      num.textContent = i === 0 ? 'الغلاف' : i + 1;
+      var bar = document.createElement('div');
+      [['→', -1, 'قدّمها'], ['←', 1, 'أخّرها'], ['✕', 0, 'احذفها']].forEach(function (a) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = a[0]; b.title = a[2];
+        b.addEventListener('click', function () {
+          if (!a[1]) {
+            if (!confirm('حذف الصورة ' + (i + 1) + ' من القائمة؟')) return;
+            images.splice(i, 1);
+          } else {
+            var j = i + a[1];
+            if (j < 0 || j >= images.length) return;
+            images.splice(j, 0, images.splice(i, 1)[0]);
+          }
+          $('imgs').value = imagesToText();
+          renderThumbs(); update();
+        });
+        bar.appendChild(b);
+      });
+      d.appendChild(img); d.appendChild(num); d.appendChild(bar);
+      box.appendChild(d);
+    });
+  }
+
+  function update() {
+    var code = build();
+    $('out').value = code;
+    $('descCount').textContent = '(' + $('desc').value.trim().length + ' / 150)';
+    $('notes').textContent = parsed.notes;
+    $('notesCard').hidden = !parsed.notes;
+    var ul = $('checks');
+    ul.textContent = '';
+    check(code).forEach(function (c) {
+      var li = document.createElement('li');
+      li.className = c.level;
+      li.textContent = (c.level === 'bad' ? '⛔ ' : c.level === 'warn' ? '⚠️ ' : '✅ ') + c.msg;
+      ul.appendChild(li);
+    });
+    var state = {};
+    FIELDS.forEach(function (f) { state[f] = $(f).value; });
+    state.vidLabel = $('vidLabel').checked;
+    save(tab, state);
+  }
+
+  /* ---------- المعاينة: تحاكي القالب (غلاف محقون، وإخفاء تكراره) ثم تشغّل gallery.js ---------- */
+  function preview() {
+    var doc = new DOMParser().parseFromString('<div class="post-body entry-content" id="post-body-1">' + $('out').value + '</div>', 'text/html');
+    var body = doc.getElementById('post-body-1');
+    body.querySelectorAll('script').forEach(function (n) { n.remove(); });
+    body.querySelectorAll('*').forEach(function (n) {
+      Array.from(n.attributes).forEach(function (a) { if (/^on/i.test(a.name)) n.removeAttribute(a.name); });
+    });
+    var first = body.querySelector('img');
+    var videoLead = tab === 'video' && $('vidPos').value === 'lead' && videoBlock($('video').value);
+    if (first && !videoLead) {
+      var src = first.getAttribute('src');
+      var cover = doc.createElement('div');
+      cover.className = 'separator s24-cover-injected';
+      cover.setAttribute('data-cover-src', src);
+      cover.innerHTML = '<img src="' + esc(src) + '" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover">';
+      var dup = first.closest('.separator');
+      body.insertBefore(cover, body.firstChild);
+      if (dup && dup === cover.nextElementSibling) dup.style.display = 'none';
+    } else if (videoLead && first) {
+      var sep = first.closest('.separator');
+      if (sep) sep.style.display = 'none';
+    }
+    var base = new URL('../', location.href).href;
+    var dark = document.body.classList.contains('dark');
+    $('preview').srcdoc = '<!DOCTYPE html><html dir="rtl" lang="ar"' + (dark ? ' data-theme="dark"' : '') + '><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css">' +
+      '<link rel="stylesheet" href="' + base + 's24-main.css">' +
+      '<style>:root{--sy-green:#77bd1d;--font-main:"Readex Pro",sans-serif;--font-title:"IBM Plex Sans Arabic",sans-serif}' +
+      'body{margin:0;padding:20px;font-family:var(--font-main);background:' + (dark ? '#1e1e1e;color:#e0e0e0' : '#fff;color:#1a1d22') + '}' +
+      'h1{font-family:var(--font-title);font-size:22px}.post-body{line-height:1.9}.post-body img{max-width:100%;height:auto}.post-body iframe{width:100%;aspect-ratio:16/9;height:auto}</style></head>' +
+      '<body class="item-page"><div class="post hentry"><h1 class="post-title">' + esc($('title').value) + '</h1>' + body.outerHTML + '</div>' +
+      '<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"><\/script>' +
+      '<script src="' + base + 'gallery.js"><\/script></body></html>';
+  }
+
+  /* ---------- التبويبات والأحداث ---------- */
+  function reparse(overwrite) {
+    parsed = parseOutput($('raw').value);
+    if (overwrite) {
+      PARSED.forEach(function (f) { $(f).value = parsed[f]; });
+      $('tags').value = finalTags();
+    }
+  }
+  function openTab(id) {
+    tab = id;
+    save('tab', id);
+    Array.from($('tabs').children).forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === id)); });
+    var state = load(id, {});
+    FIELDS.forEach(function (f) { $(f).value = state[f] || ''; });
+    if (!$('galPos').value) $('galPos').value = 'lead';
+    if (!$('vidPos').value) $('vidPos').value = 'lead';
+    $('vidLabel').checked = !!state.vidLabel;
+    if (!$('date').value) $('date').value = today();
+    $('galleryOpts').hidden = id !== 'gallery';
+    $('videoOpts').hidden = id !== 'video';
+    $('imgHint').textContent = id === 'gallery'
+      ? 'الأولى هي الغلاف. للتعليق وحقوق المصوّر: الرابط | التعليق'
+      : 'تكفي صورة الغلاف. ارفعها في بلوغر ثم الصق رابطها أو كودها.';
+    reparse(false);
+    $('tags').value = finalTags();
+    images = parseImages($('imgs').value);
+    renderThumbs();
+    $('preview').srcdoc = '';
+    update();
+  }
+
+  TABS.forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.role = 'tab'; b.dataset.tab = t.id; b.textContent = t.name;
+    b.addEventListener('click', function () { openTab(t.id); });
+    $('tabs').appendChild(b);
+  });
+
+  $('raw').addEventListener('input', function () { reparse(true); update(); });
+  $('imgs').addEventListener('input', function () { images = parseImages($('imgs').value); renderThumbs(); update(); });
+  ['date', 'video', 'title', 'slug', 'desc', 'tags'].forEach(function (f) { $(f).addEventListener('input', update); });
+  ['galPos', 'vidPos'].forEach(function (f) { $(f).addEventListener('change', update); });
+  $('vidLabel').addEventListener('change', function () {
+    if (!this.checked) $('tags').value = $('tags').value.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && t !== '*V'; }).join(', ');
+    else $('tags').value = finalTags();
+    update();
+  });
+  $('clearBtn').addEventListener('click', function () {
+    if (!confirm('مسح كل ما في هذا التبويب؟ لا يمكن التراجع.')) return;
+    save(tab, {});
+    openTab(tab);
+  });
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    var label = btn.textContent;
+    btn.addEventListener('click', function () {
+      var el = $(btn.dataset.copy);
+      var done = function (ok) { btn.textContent = ok ? 'نُسخ ✓' : 'انسخ يدوياً'; setTimeout(function () { btn.textContent = label; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(el.value).then(function () { done(true); }, function () { el.select(); done(false); });
+      else { el.select(); done(document.execCommand('copy')); }
+    });
+  });
+  $('prevBtn').addEventListener('click', preview);
+  $('devBtn').addEventListener('click', function () {
+    var m = $('preview').classList.toggle('mobile');
+    this.textContent = m ? '🖥️ كمبيوتر' : '📱 موبايل';
+  });
+  function applyTheme(dark) {
+    document.body.classList.toggle('dark', dark);
+    $('themeBtn').textContent = dark ? '☀️' : '🌙';
+  }
+  $('themeBtn').addEventListener('click', function () {
+    var dark = !document.body.classList.contains('dark');
+    applyTheme(dark); save('dark', dark);
+  });
+
+  $('ver').textContent = APP_VERSION;
+  applyTheme(load('dark', true));
+  openTab(load('tab', 'news'));
+})();
+</script>
+</body>
+</html>

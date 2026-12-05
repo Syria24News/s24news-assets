@@ -1,5 +1,5 @@
 /* ============================================================
-   S24News — نظام معرض الصور الذكي (Swiper Gallery) — الإصدار 3.1
+   S24News — نظام معرض الصور الذكي (Swiper Gallery) — الإصدار 3.2
    ملف خارجي — لا يُعدَّل داخل قالب بلوجر
 
    ما الجديد في 2.0 (29 أكتوبر 2026):
@@ -31,6 +31,8 @@
    3.1 (5 ديسمبر 2026):
         - شريط التقدم انتقل إلى داخل الصورة الكبيرة (فوق حافتها السفلية)
         - شارة «معرض صور» مع العدد على بطاقات الأخبار، من galleries.json (القسم 4)
+   3.2 (5 ديسمبر 2026): صورة الغلاف تدخل المعرض القائد شريحةً أولى — كانت تختفي من الصفحة كلها
+        حين تُرفع الصور متتالية في أول المقالة
         ⚠️ أي تغيير في قواعد الكشف يُنقل إلى .github/scripts/galleries.mjs
    كل التنسيق في s24-main.css (قسم S24News Swiper Gallery System) — لا يُحقن CSS من هنا
    ============================================================ */
@@ -260,6 +262,7 @@ function s24HideCoverIfGalleryIsLead(postBody, galleryEl) {
         if (node === coverEl) { // وصلنا للغلاف بلا أي محتوى حقيقي بينهما
             coverEl.style.setProperty('display', 'none', 'important');
             galleryEl.classList.add('s24-lead-source'); // علامة محلية: هذا المعرض بالذات هو القائد
+            s24KeepCoverInLeadGallery(postBody, galleryEl, coverEl, isCoverImg);
             return;
         }
         if (node.tagName === 'SCRIPT' || node.tagName === 'STYLE') { // السكربتات الفاصلة ليست محتوى
@@ -275,6 +278,28 @@ function s24HideCoverIfGalleryIsLead(postBody, galleryEl) {
         node = node.previousElementSibling;
         guard++;
     }
+}
+
+// 🖼️ أُخفي الغلاف، فصورته يجب أن تكون شريحة في المعرض وإلا لم يرها القارئ أبداً:
+//    القالب يخفي نسختها الأولى في المتن، والكشف التلقائي كان يستبعدها من المعرض.
+//    إن لم تكن داخل الحاوية تُنقل نسختها الأولى إلى أولها، وتُخفى أي نسخة أخرى خارجها
+function s24KeepCoverInLeadGallery(postBody, galleryEl, coverEl, isCoverImg) {
+    var copies = Array.from(postBody.querySelectorAll('img')).filter(function(img) {
+        return isCoverImg(img) && !coverEl.contains(img);
+    });
+    if (!copies.length) return;
+    var inside = copies.some(function(img) { return galleryEl.contains(img); });
+    copies.forEach(function(img) {
+        if (galleryEl.contains(img)) return;
+        var node = img.closest('.separator, table.tr-caption-container') || img.closest('a') || img;
+        if (inside) {
+            node.style.setProperty('display', 'none', 'important');
+        } else {
+            node.style.removeProperty('display');
+            galleryEl.insertBefore(node, galleryEl.firstChild);
+            inside = true;
+        }
+    });
 }
 
 /* ---------- 3. بناء المعرض ---------- */
