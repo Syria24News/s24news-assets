@@ -1,5 +1,5 @@
 /* ============================================================
-   S24News — نظام معرض الصور الذكي (Swiper Gallery) — الإصدار 3.0
+   S24News — نظام معرض الصور الذكي (Swiper Gallery) — الإصدار 3.1
    ملف خارجي — لا يُعدَّل داخل قالب بلوجر
 
    ما الجديد في 2.0 (29 أكتوبر 2026):
@@ -28,6 +28,10 @@
         - صورة واحدة: إطارها فقط بلا أسهم ولا عدّاد ولا مصغّرات
         - صور التحميل الكسول (data:image) يُؤخذ رابطها من <a href>
         - زاوية السحب 40° كي لا يقلّب التمريرُ العمودي الصور، ووصف عربي لكل مصغّرة (aria-label)
+   3.1 (5 ديسمبر 2026):
+        - شريط التقدم انتقل إلى داخل الصورة الكبيرة (فوق حافتها السفلية)
+        - شارة «معرض صور» مع العدد على بطاقات الأخبار، من galleries.json (القسم 4)
+        ⚠️ أي تغيير في قواعد الكشف يُنقل إلى .github/scripts/galleries.mjs
    كل التنسيق في s24-main.css (قسم S24News Swiper Gallery System) — لا يُحقن CSS من هنا
    ============================================================ */
 
@@ -353,13 +357,13 @@ function initS24SwiperGallery(tries) {
                         (isSingle ? '' :
                             '<div class="swiper-button-next"></div>' +
                             '<div class="swiper-button-prev"></div>' +
-                            '<div class="swiper-pagination custom-fraction"></div>') +
+                            '<div class="swiper-pagination custom-fraction"></div>' +
+                            '<div class="s24-gallery-progress" aria-hidden="true"><div class="s24-gallery-progress-fill"></div></div>') +
                     '</div>' +
                     (isSingle ? '' :
                         '<div class="swiper s24-thumb-swiper">' +
                             '<div class="swiper-wrapper">' + thumbsHTML + '</div>' +
-                        '</div>' +
-                        '<div class="s24-gallery-progress" aria-hidden="true"><div class="s24-gallery-progress-fill"></div></div>') +
+                        '</div>') +
                 '</div>';
 
             source.insertAdjacentHTML('beforebegin', galleryHTML);
@@ -421,3 +425,71 @@ function initS24SwiperGallery(tries) {
     });
 }
 document.addEventListener('DOMContentLoaded', function() { initS24SwiperGallery(0); });
+
+/* ---------- 4. شارة «معرض صور» على بطاقات الأخبار ---------- */
+
+// القائمة { مسار المقالة: عدد الصور } يبنيها .github/scripts/galleries.mjs كل دورة خلاصة
+var S24_GALLERY_INDEX_URL = 'https://syria24news.github.io/s24news-assets/galleries.json';
+
+// صور البطاقات: الشبكة المميزة، أقسام الرئيسية والمنوعات، قوائم الأقسام والمحفوظات، «إقرأ المزيد»
+var S24_CARD_IMG_SEL = '.grid-item[data-s24-url] img, .theme-main-img, .s24-list-thumb img, ' +
+    '.saved-item-wrapper .separator img, .sy-related-thumb img';
+
+var S24_BADGE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">' +
+    '<rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/><path d="M4 18l4-4 3 3 2-2 4 4"/></svg>';
+
+function s24CardPath(img) {
+    var holder = img.closest('[data-s24-url], a[href]');
+    var url = holder ? (holder.getAttribute('data-s24-url') || holder.getAttribute('href')) : null;
+    if (!url) {
+        var post = img.closest('.post-outer');
+        var titleLink = post && post.querySelector('.post-title a');
+        url = titleLink && titleLink.getAttribute('href');
+    }
+    try { return url ? new URL(url, location.href).pathname : null; } catch (e) { return null; }
+}
+
+function s24DecorateCards(index) {
+    document.querySelectorAll(S24_CARD_IMG_SEL).forEach(function(img) {
+        if (img.getAttribute('data-s24-badged')) return;
+        var count = index[s24CardPath(img)];
+        if (!count) return;
+        img.setAttribute('data-s24-badged', '1');
+
+        // الشارة تُثبَّت على إطار بحجم الصورة نفسها: الأب إن لم يحوِ غيرها، وإلا إطار جديد حولها
+        var box = img.parentNode;
+        if (box.childElementCount !== 1 || box.textContent.trim()) {
+            box = document.createElement('div');
+            img.parentNode.insertBefore(box, img);
+            box.appendChild(img);
+        }
+        box.classList.add('s24-gallery-box');
+
+        // عناصر div لا span: تنسيق القوائم يخفي كل span داخل .post-body
+        var badge = document.createElement('div');
+        badge.className = 's24-gallery-badge';
+        badge.setAttribute('role', 'img');
+        badge.setAttribute('aria-label', 'معرض صور، عدد الصور ' + count);
+        badge.innerHTML = '<div class="s24-gallery-badge-icon">' + S24_BADGE_ICON + '</div>' +
+            '<div class="s24-gallery-badge-num">' + Number(count) + '</div>';
+        box.appendChild(badge);
+    });
+}
+
+function s24InitGalleryBadges() {
+    fetch(S24_GALLERY_INDEX_URL)
+        .then(function(res) { return res.ok ? res.json() : null; })
+        .then(function(data) {
+            var index = data && data.posts;
+            if (!index || !Object.keys(index).length) return;
+            var timer = null;
+            s24DecorateCards(index);
+            // البطاقات تُرسم لاحقاً (الخلاصات، «المزيد»): أعد الفحص بعد كل دفعة تغييرات
+            new MutationObserver(function() {
+                if (timer) return;
+                timer = setTimeout(function() { timer = null; s24DecorateCards(index); }, 250);
+            }).observe(document.body, { childList: true, subtree: true });
+        })
+        .catch(function() { /* بلا فهرس: بطاقات بلا شارة */ });
+}
+document.addEventListener('DOMContentLoaded', s24InitGalleryBadges);

@@ -3493,7 +3493,7 @@ body.most-read-page .main-layout {
 
 
 /* =========================================================
-   🌟 S24News Swiper Gallery System — يعمل مع gallery.js 3.0 🌟
+   🌟 S24News Swiper Gallery System — يعمل مع gallery.js 3.1 🌟
    ========================================================= */
 
 /* 1. إخفاء المصدر الخام للصور دائماً —
@@ -3604,7 +3604,7 @@ body.item-page .rt-album-source.s24-album-fallback { display: block !important; 
     right: 0;
     left: 0;
     bottom: 0;
-    padding: 28px 16px 14px 124px; /* اليسار محجوز للعدّاد */
+    padding: 28px 16px 24px 124px; /* اليسار محجوز للعدّاد، والأسفل لشريط التقدم */
     background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
     color: #fff;
     font-family: var(--font-main) !important;
@@ -3670,17 +3670,22 @@ body.item-page .rt-album-source.s24-album-fallback { display: block !important; 
     border-color: var(--sy-green, #77bd1d) !important;
 }
 
-/* 6.1 شريط الامتلاء أسفل المصغّرات — يمتلئ من اليمين إلى اليسار */
+/* 6.1 شريط الامتلاء على الصورة الكبيرة — متوسّط فوق حافتها السفلية، ويمتلئ من اليمين إلى اليسار */
 .s24-gallery-progress {
-    direction: rtl;
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40%;
+    max-width: 340px;
     height: 4px;
-    margin-top: 8px;
     border-radius: 4px;
     overflow: hidden;
-    background: rgba(0, 0, 0, 0.1);
-}
-[data-theme="dark"] .s24-gallery-progress {
-    background: rgba(255, 255, 255, 0.16);
+    direction: rtl;
+    z-index: 10;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.45);
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.55); /* يبقى واضحاً على الصور الفاتحة والداكنة */
 }
 .s24-gallery-progress-fill {
     width: 0;
@@ -3689,23 +3694,69 @@ body.item-page .rt-album-source.s24-album-fallback { display: block !important; 
     background: var(--sy-green, #77bd1d);
     transition: width 0.3s ease;
 }
-.s24-gallery-lead .s24-gallery-progress {
-    margin-left: 10px;
-    margin-right: 10px;
-}
 
 /* 6.2 صورة واحدة: لا شيء تحتها */
 .s24-gallery-single .s24-main-swiper {
     margin-bottom: 0 !important;
 }
 
+/* 6.3 شارة «معرض صور» على بطاقات الأخبار: أيقونة خضراء وعدد الصور في الزاوية العلوية اليسرى */
+.s24-gallery-box {
+    position: relative;
+    display: block;
+    flex-shrink: 0;
+}
+.s24-gallery-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 3;
+    display: inline-flex;
+    direction: ltr;
+    align-items: stretch;
+    border-radius: 6px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    line-height: 1;
+    pointer-events: none;
+}
+.s24-gallery-badge-icon {
+    display: flex;
+    padding: 5px 6px;
+    background: var(--sy-green, #77bd1d);
+}
+.s24-gallery-badge-icon svg {
+    width: 15px;
+    height: 15px;
+}
+.s24-gallery-badge-num {
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    font-family: var(--font-main);
+    font-size: 13px;
+    font-weight: 700;
+}
+/* على الصور الصغيرة: شارة أصغر */
+@media (max-width: 768.98px) {
+    .s24-gallery-badge { top: 5px; left: 5px; border-radius: 5px; }
+    .s24-gallery-badge-icon { padding: 3px 4px; }
+    .s24-gallery-badge-icon svg { width: 12px; height: 12px; }
+    .s24-gallery-badge-num { padding: 0 5px; font-size: 11px; }
+}
+
 /* 7. إعدادات الموبايل */
 @media (max-width: 768.98px) {
     .s24-gallery-wrapper .s24-slide-caption {
         font-size: 12.5px !important;
-        padding: 22px 12px 10px 102px;
+        padding: 22px 12px 24px 102px;
     }
     /* العدّاد أصغر على الموبايل */
+    .s24-gallery-progress {
+        bottom: 10px;
+        width: 34%;
+    }
     .item-page .post-body .s24-gallery-wrapper .swiper-pagination.custom-fraction {
         bottom: 8px;
         left: 8px;

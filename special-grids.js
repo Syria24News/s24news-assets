@@ -2,6 +2,8 @@
    S24News — محرّك الشبكات المميزة (الرئيسية + صفحات الأقسام)
    ملف خارجي — لا يُعدَّل داخل قالب بلوجر
 
+   (5 ديسمبر 2026) البطاقة تحمل data-s24-url لتعرف شارة «معرض صور» (gallery.js) رابطها.
+
    الإصدار 2.4 — 10 نوفمبر 2026: جاهز للتحميل async — شبكة الرئيسية تُبنى فور وجود حاويتها (لا تنتظر نهاية الصفحة
      ولا ملف بلوغر المتزامن widgets.js)، وكاش احتياطي إن سبق utils.js. شبكة الأقسام بعد قراءة الصفحة كما كانت.
    الإصدار 2.3 — 10 نوفمبر 2026: يبني الشبكة فور تنفيذه (readyState = interactive) بدل انتظار DOMContentLoaded؛
@@ -237,7 +239,7 @@
                 }
 
                 const itemHTML = `
-                    <div class="grid-item ${i === 0 ? 'main-story' : 'small-story'}" onclick="window.location.href='${link}'" role="link" tabindex="0">
+                    <div class="grid-item ${i === 0 ? 'main-story' : 'small-story'}" onclick="window.location.href='${link}'" role="link" tabindex="0" data-s24-url="${link}">
                         <img src="${img}" ${srcsetAttr} alt="${title}" ${imgSize} ${loadingAttr}>
                         <div class="grid-content">
                             <h3 class="grid-title">${title}</h3>
