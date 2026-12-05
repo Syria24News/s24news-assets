@@ -108,7 +108,8 @@ document.addEventListener("DOMContentLoaded", function() {
                     classList.includes('fb-post') || 
                     classList.includes('fb-video') ||
                     child.classList.contains('post-footer') ||
-                    child.classList.contains('rt-album-source') ||     // مصدر المعرض المخفي (فيه تعليقات الصور)
+                    child.classList.contains('sn-album-source') ||     // مصدر المعرض المخفي (فيه تعليقات الصور)
+                    child.classList.contains('rt-album-source') ||     // الصنف القديم للمصدر نفسه
                     child.classList.contains('s24-gallery-wrapper');   // المعرض نفسه (عدّاده وتعليقاته)
 
                 if (isMediaOrSocial) continue;
