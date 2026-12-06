@@ -1,23 +1,20 @@
-# تقرير النظافة — 2026-11-29
+# تقرير النظافة — 2026-12-06
 
-- الصفحات الحية المفحوصة: 57 من 59 (الرئيسية، أقسام، بحث، آخر 25 مقالة، كل الصفحات الثابتة).
+- الصفحات الحية المفحوصة: 59 من 59 (الرئيسية، أقسام، بحث، آخر 25 مقالة، كل الصفحات الثابتة).
 - كل بند **مرشّح** يحتاج مراجعة يدوية قبل الحذف (قد يُستعمل في مقالة قديمة أو يُركَّب نصه في JavaScript).
 - 🆕 = لم يكن في الفحص السابق.
 
 | البند | العدد | الجديد |
 |---|---|---|
-| CSS: كلاسات ومعرّفات بلا أثر في المستودع ولا في الصفحات الحية | 126 | 42 |
+| CSS: كلاسات ومعرّفات بلا أثر في المستودع ولا في الصفحات الحية | 81 | 0 |
 | ملفات في المستودع لا يذكرها أحد | 2 | 2 |
 | ملفات تستدعيها الصفحات الحية وهي غير موجودة في المستودع | 0 | 0 |
 | أخطاء صياغة في JavaScript | 0 | 0 |
-| دوال معرّفة في أكثر من ملف (تكرار) | 61 | 6 |
-| دوال معرّفة ولا تُستدعى في أي مكان | 3 | 0 |
+| دوال معرّفة في أكثر من ملف (تكرار) | 61 | 0 |
+| دوال معرّفة ولا تُستدعى في أي مكان | 4 | 1 |
 
-## CSS: كلاسات ومعرّفات بلا أثر في المستودع ولا في الصفحات الحية (126)
+## CSS: كلاسات ومعرّفات بلا أثر في المستودع ولا في الصفحات الحية (81)
 
-- `encyclopedia.css .s24-cover-thumb`
-- `encyclopedia.css .s24-enc-hatnote`
-- `encyclopedia.css .s24-enc-nav`
 - `encyclopedia.css .s24-enc-quote`
 - `encyclopedia.css .s24-enc-quote-src`
 - `encyclopedia.css .s24-enc-seealso`
@@ -31,24 +28,12 @@
 - `encyclopedia.css .s24-place-table`
 - `encyclopedia.css .s24-quran-read`
 - `s24-en.css .hero-content`
-- 🆕 `s24-en.css .mini-live__wrapper`
-- 🆕 `s24-en.css .play-slider__dots`
-- 🆕 `s24-en.css .play-slider__track-container`
-- 🆕 `s24-en.css .play-slider__wrapper`
-- 🆕 `s24-en.css .poll-skeleton-container`
-- 🆕 `s24-en.css .poll__wrapper`
 - `s24-en.css .s24-enc-quote`
 - `s24-en.css .s24-place-table`
 - `s24-en.css .sy-inline-search`
-- 🆕 `s24-en.css .sy-mosaic-container`
-- 🆕 `s24-en.css .sy-related-list`
 - `s24-main.css #HTML6`
 - `s24-main.css #comment-pager`
-- 🆕 `s24-main.css #hidden-config-area`
 - `s24-main.css .album-item`
-- 🆕 `s24-main.css .custom-category-list-wrapper`
-- 🆕 `s24-main.css .fake-play-btn`
-- 🆕 `s24-main.css .fake-poster`
 - `s24-main.css .flag-afghanistan`
 - `s24-main.css .flag-algeria`
 - `s24-main.css .flag-argentina`
@@ -103,49 +88,19 @@
 - `s24-main.css .hero-title`
 - `s24-main.css .loadmore`
 - `s24-main.css .loadmore-wrap`
-- 🆕 `s24-main.css .mini-live__button`
-- 🆕 `s24-main.css .mini-live__desc`
-- 🆕 `s24-main.css .mini-live__link`
-- 🆕 `s24-main.css .mini-live__video-box`
-- 🆕 `s24-main.css .mini-live__wrapper`
 - `s24-main.css .paging-control-container`
 - `s24-main.css .pinned-hero-card`
-- 🆕 `s24-main.css .poll-all-link`
-- 🆕 `s24-main.css .poll-skeleton-container`
-- 🆕 `s24-main.css .poll__results`
-- 🆕 `s24-main.css .poll__title`
-- 🆕 `s24-main.css .poll__wrapper`
 - `s24-main.css .s24-404`
 - `s24-main.css .s24-404-code`
 - `s24-main.css .s24-404-text`
 - `s24-main.css .s24-404-title`
-- 🆕 `s24-main.css .sk-btn`
-- 🆕 `s24-main.css .sk-captcha`
-- 🆕 `s24-main.css .sk-circle`
-- 🆕 `s24-main.css .sk-row`
-- 🆕 `s24-main.css .sk-shape`
-- 🆕 `s24-main.css .sk-text`
-- 🆕 `s24-main.css .sk-title`
-- 🆕 `s24-main.css .special-grid-title-catlist`
-- 🆕 `s24-main.css .special-grid-title-catpage`
-- 🆕 `s24-main.css .special-grid-title-home`
-- 🆕 `s24-main.css .special-js-grid-wrapper`
 - `s24-main.css .submit-button`
-- 🆕 `s24-main.css .sy-header-title`
 - `s24-main.css .sy-inline-search`
-- 🆕 `s24-main.css .sy-logo-box`
-- 🆕 `s24-main.css .sy-more-btn`
-- 🆕 `s24-main.css .sy-mosaic-container`
-- 🆕 `s24-main.css .sy-mosaic-icon`
-- 🆕 `s24-main.css .sy-related-list`
-- 🆕 `s24-main.css .sy-related-title`
-- 🆕 `s24-main.css .sy-static-body`
-- 🆕 `s24-main.css .sy-static-header`
 
 ## ملفات في المستودع لا يذكرها أحد (2)
 
-- 🆕 `home-sections.js`
-- 🆕 `video-slider.js`
+- 🆕 `tools/css-audit.js`
+- 🆕 `tools/css-compare.html`
 
 ## ملفات تستدعيها الصفحات الحية وهي غير موجودة في المستودع (0)
 
@@ -168,20 +123,20 @@
 - `done ← admin/js/breaking.js، admin/js/important.js`
 - `durChips ← admin/js/breaking.js، admin/js/important.js`
 - `durLabel ← admin/js/breaking.js، admin/js/important.js`
-- 🆕 `el ← exchange-rates.js، poll-page.js، prayer-times.js، weather.js`
+- `el ← exchange-rates.js، poll-page.js، prayer-times.js، weather.js`
 - `endNow ← admin/js/breaking.js، admin/js/important.js`
 - `ensure ← exchange-rates.js، prayer-times.js`
 - `esc ← admin/js/core.js، enc-related.js، special-grids.js`
 - `expand ← admin/js/breaking.js، admin/js/important.js`
 - `extractVideoInfo ← shorts.js، stories.js`
-- 🆕 `fetchDoc ← poll.js، utils.js`
-- 🆕 `fill ← ads.js، live-player.js، poll-page.js`
+- `fetchDoc ← poll.js، utils.js`
+- `fill ← ads.js، live-player.js، poll-page.js`
 - `fillPick ← admin/js/breaking.js، admin/js/important.js`
 - `fmt ← exchange-rates.js، prayer-times.js`
 - `get ← .github/scripts/cleanliness.mjs، .github/scripts/feed.mjs، tools/tools-link.js، utils.js`
 - `go ← live-player.js، special-grids.js، v2_predictive.js`
 - `hideCover ← encyclopedia.js، live-player.js`
-- 🆕 `init ← live-player.js، poll-page.js`
+- `init ← live-player.js، poll-page.js`
 - `initPage ← exchange-rates.js، prayer-times.js`
 - `initTopBar ← exchange-rates.js، prayer-times.js`
 - `isActive ← breaking-news.js، important-news.js`
@@ -192,13 +147,13 @@
 - `loadAuto ← admin/js/breaking.js، admin/js/important.js`
 - `loadAutoPosts ← breaking-news.js، important-news.js`
 - `loadFeed ← admin/js/breaking.js، admin/js/important.js`
-- 🆕 `loadMonth ← poll-page.js، prayer-times.js`
+- `loadMonth ← poll-page.js، prayer-times.js`
 - `loadPanelDoc ← breaking-news.js، important-news.js`
 - `norm ← encyclopedia.js، v2_predictive.js`
 - `normUrl ← admin/js/breaking.js، admin/js/important.js، admin/js/live.js`
 - `openEdit ← admin/js/breaking.js، admin/js/important.js`
 - `openExt ← admin/js/breaking.js، admin/js/important.js`
-- 🆕 `optionsOf ← admin/js/polls.js، poll-page.js`
+- `optionsOf ← admin/js/polls.js، poll-page.js`
 - `panelHasLive ← breaking-news.js، important-news.js`
 - `place ← ads.js، live-player.js، prayer-times.js، tooltip.js`
 - `postState ← admin/js/breaking.js، admin/js/important.js`
@@ -219,8 +174,9 @@
 - `urlKey ← admin/js/breaking.js، admin/js/important.js`
 - `wireChips ← admin/js/breaking.js، admin/js/important.js`
 
-## دوال معرّفة ولا تُستدعى في أي مكان (3)
+## دوال معرّفة ولا تُستدعى في أي مكان (4)
 
 - `buildAndSortStoryItemsFromConfig_Option1 (stories.js)`
 - `loadStoryYouTubeApi (stories.js)`
 - `loadYouTubeApi (shorts.js)`
+- 🆕 `s24RestoreLazySrc (gallery.js)`
