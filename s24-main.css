@@ -5280,12 +5280,12 @@ a.s24-cov-link:hover .s24-cov-title { color: #77bd1d; }
 #force-left-sidebar .s24-side-cov { background: var(--bg-card, #fff); border: 1px solid var(--border-color, #e0e0e0); margin-bottom: 20px; flex-shrink: 0 !important; }
 #force-left-sidebar .s24-side-cov[hidden] { display: none !important; }
 #force-left-sidebar .s24-side-cov a, #force-left-sidebar .s24-side-cov .s24-sc-link { border-radius: 0 !important; }   /* روابط العمود عامةً بزوايا 8px؛ الصندوق بزوايا مربعة كالمشغّل */
-#force-left-sidebar .s24-side-cov a.s24-sc-head { display: flex !important; align-items: center; gap: 8px; padding: 10px 12px !important; border-bottom: 1px solid var(--border-color, #e0e0e0) !important; color: var(--text-main); text-decoration: none; min-width: 0; }
+#force-left-sidebar .s24-side-cov a.s24-sc-head { display: flex !important; align-items: flex-start; gap: 8px; padding: 10px 12px !important; border-bottom: 1px solid var(--border-color, #e0e0e0) !important; color: var(--text-main); text-decoration: none; min-width: 0; }
 #force-left-sidebar .s24-side-cov a.s24-sc-head:hover { opacity: 1; }
 #force-left-sidebar .s24-side-cov a.s24-sc-head:hover .s24-sc-name { color: #77bd1d; }
-.s24-sc-badge { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; background: var(--color-red, #e71414); color: #fff; font-family: var(--font-main); font-size: 12px; font-weight: 700; line-height: 1; padding: 5px 8px; }
-.s24-sc-badge .pulse-dot { width: 7px; height: 7px; background-color: #fff; }
-#force-left-sidebar .s24-sc-name { font-family: var(--font-title); font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.s24-sc-badge { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; background: var(--color-red, #e71414); color: #fff; font-family: var(--font-main); font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 6px; margin-top: 3px; }   /* شارة «مباشر» مصغّرة (7 ديسمبر 2026) لتترك عرضاً أكبر لاسم التغطية */
+.s24-sc-badge .pulse-dot { width: 5px; height: 5px; background-color: #fff; }
+#force-left-sidebar .s24-sc-name { font-family: var(--font-title); font-size: 15px; font-weight: 700; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; }   /* اسم التغطية: سطران كاملان بدل سطر مقطوع، والنقاط للاسم الطويل جداً فقط */
 .s24-sc-upd { font-family: var(--font-main); font-size: 12px; color: var(--text-sec); padding: 8px 12px 0; }
 .s24-sc-list { list-style: none; margin: 8px 22px 6px 12px; padding: 0; border-inline-start: 2px solid var(--border-color, #eee); }
 .s24-sc-item { position: relative; padding-inline-start: 14px; }
