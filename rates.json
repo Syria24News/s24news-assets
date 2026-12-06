@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updated": "2026-12-05T16:06:44.050Z",
+  "updated": "2026-12-06T06:11:07.271Z",
   "source": {
     "market": "sptoday",
     "gold": "sptoday"
@@ -9,32 +9,32 @@
     "USD": {
       "buy": 155.25,
       "sell": 156.25,
-      "chg": 1.14
+      "chg": 0
     },
     "EUR": {
       "buy": 168.9,
       "sell": 171.3,
-      "chg": 1.14
+      "chg": 0
     },
     "TRY": {
       "buy": 3.04,
       "sell": 3.08,
-      "chg": 1
+      "chg": 0
     },
     "SAR": {
       "buy": 40.96,
       "sell": 41.64,
-      "chg": 1.14
+      "chg": 0
     },
     "AED": {
       "buy": 41.84,
       "sell": 42.54,
-      "chg": 1.14
+      "chg": 0
     },
     "EGP": {
       "buy": 2.83,
       "sell": 2.88,
-      "chg": 1.07
+      "chg": 0
     }
   },
   "official": {},
