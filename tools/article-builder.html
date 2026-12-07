@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600&display=swap" rel="stylesheet">
 <!--
-  مُجهّز المقالات — S24News_AB_v1.1 (7 ديسمبر 2026؛ v1.0 في 5 ديسمبر)
+  مُجهّز المقالات — S24News_AB_v1.2 (7 ديسمبر 2026؛ v1.0 في 5 ديسمبر)
   المكان: s24news-assets/tools/article-builder.html
   يأخذ مخرج مهارة الكتابة كما هو (العنوان، الرابط المخصص، الوصف، الوسوم، ملاحظات المحرر، كود HTML)
   ويضيف الصور أو المعرض أو الفيديو، ثم يعطي كل حقل جاهزاً للنسخ مع فحوص ومعاينة.
@@ -23,6 +23,8 @@
   v1.1 (7 ديسمبر 2026): إصلاح الحقول الفارغة — كانت القراءة تفشل بصمت مع علامات الاتجاه الخفية التي تضيفها
     واجهات المحادثة عند النسخ، أو مسافة قبل النقطتين، أو نقاط القوائم *. أُضيف سطر «في المخرج»
     يبيّن ما قُرئ وما غاب، وحقل «نقاط تحتاج مراجعة» (التقارير) إلى ملاحظات المحرر.
+  v1.2 (7 ديسمبر 2026): المعاينة كانت تعرض صورة الغلاف مرتين — إخفاء النسخة المكررة كانت تُبطله قاعدة
+    display:block !important في s24-main.css، فصار الإخفاء بـ !important. الكود الناتج لم يتغير.
 -->
 <style>
 :root{--main:#77bd1d;--paper:#f0f2f5;--panel:#fff;--field:#fff;--ink:#1a1d22;--muted:#5f6773;--line:#dde1e4;--sel:#eef4e6;--bad:#a11d1d;--warn:#8a5a00;--good:#2f7d12}
@@ -152,7 +154,7 @@ iframe.mobile{width:390px;max-width:100%}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = 'S24News_AB_v1.1';
+  var APP_VERSION = 'S24News_AB_v1.2';
   var TABS = [
     { id: 'news', name: 'خبر', words: [400, 550] },
     { id: 'report', name: 'تقرير', words: [650, 850] },
@@ -461,10 +463,11 @@ iframe.mobile{width:390px;max-width:100%}
       cover.innerHTML = '<img src="' + esc(src) + '" style="display:block;width:100%;aspect-ratio:16/9;object-fit:cover">';
       var dup = first.closest('.separator');
       body.insertBefore(cover, body.firstChild);
-      if (dup && dup === cover.nextElementSibling) dup.style.display = 'none';
+      // القالب يخفي النسخة المكررة؛ و!important لازم لأن s24-main.css يفرض display:block !important على .separator
+      if (dup && dup === cover.nextElementSibling) dup.style.setProperty('display', 'none', 'important');
     } else if (videoLead && first) {
       var sep = first.closest('.separator');
-      if (sep) sep.style.display = 'none';
+      if (sep) sep.style.setProperty('display', 'none', 'important');
     }
     var base = new URL('../', location.href).href;
     var dark = document.body.classList.contains('dark');
