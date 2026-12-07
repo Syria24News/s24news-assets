@@ -21,8 +21,8 @@
     • يعمل كله في المتصفح: لا خادم ولا حصص. المسودة في localStorage (لكل تبويب).
   ⚠️ إن تغيّرت أسماء حقول المخرج في المهارات يُحدَّث الثابت LABELS (وSTOP_LABELS للأسطر غير الحقول).
   v1.1 (7 ديسمبر 2026): إصلاح الحقول الفارغة — كانت القراءة تفشل بصمت مع علامات الاتجاه الخفية التي تضيفها
-    واجهات المحادثة عند النسخ، أو مسافة قبل النقطتين، أو نقاط القوائم *. أُضيف زر «⚡ جهّز الحقول»
-    وسطر «في المخرج» يبيّن ما قُرئ وما غاب، وحقل «نقاط تحتاج مراجعة» (التقارير) إلى ملاحظات المحرر.
+    واجهات المحادثة عند النسخ، أو مسافة قبل النقطتين، أو نقاط القوائم *. أُضيف سطر «في المخرج»
+    يبيّن ما قُرئ وما غاب، وحقل «نقاط تحتاج مراجعة» (التقارير) إلى ملاحظات المحرر.
 -->
 <style>
 :root{--main:#77bd1d;--paper:#f0f2f5;--panel:#fff;--field:#fff;--ink:#1a1d22;--muted:#5f6773;--line:#dde1e4;--sel:#eef4e6;--bad:#a11d1d;--warn:#8a5a00;--good:#2f7d12}
@@ -88,7 +88,7 @@ iframe.mobile{width:390px;max-width:100%}
     <div class="card">
       <h2>1. مخرج المهارة</h2>
       <textarea id="raw" rows="10" placeholder="الصق رد المهارة كاملاً (أو كود HTML وحده)"></textarea>
-      <div class="row" style="margin-top:8px"><button id="fillBtn">⚡ جهّز الحقول</button><button class="ghost" id="clearBtn">🗑️ مسح هذا التبويب</button></div>
+      <div class="row" style="margin-top:8px"><button class="ghost" id="clearBtn">🗑️ مسح هذا التبويب</button></div>
       <p class="hint" id="found"></p>
     </div>
     <div class="card">
@@ -535,11 +535,6 @@ iframe.mobile{width:390px;max-width:100%}
     if (!this.checked) $('tags').value = $('tags').value.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && t !== '*V'; }).join(', ');
     else $('tags').value = finalTags();
     update();
-  });
-  /* «جهّز الحقول»: يعيد قراءة المخرج ويملأ حقول بلوغر من جديد (يستبدل أي تعديل يدوي عليها) */
-  $('fillBtn').addEventListener('click', function () {
-    if (!$('raw').value.trim()) { $('found').textContent = 'الصق مخرج المهارة أولاً في الخانة 1.'; return; }
-    reparse(true); update();
   });
   $('clearBtn').addEventListener('click', function () {
     if (!confirm('مسح كل ما في هذا التبويب؟ لا يمكن التراجع.')) return;
