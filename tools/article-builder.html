@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600&display=swap" rel="stylesheet">
 <!--
-  مُجهّز المقالات — S24News_AB_v1.2 (7 ديسمبر 2026؛ v1.0 في 5 ديسمبر)
+  مُجهّز المقالات — S24News_AB_v1.3 (7 ديسمبر 2026؛ v1.0 في 5 ديسمبر)
   المكان: s24news-assets/tools/article-builder.html
   يأخذ مخرج مهارة الكتابة كما هو (العنوان، الرابط المخصص، الوصف، الوسوم، ملاحظات المحرر، كود HTML)
   ويضيف الصور أو المعرض أو الفيديو، ثم يعطي كل حقل جاهزاً للنسخ مع فحوص ومعاينة.
@@ -25,6 +25,12 @@
     يبيّن ما قُرئ وما غاب، وحقل «نقاط تحتاج مراجعة» (التقارير) إلى ملاحظات المحرر.
   v1.2 (7 ديسمبر 2026): المعاينة كانت تعرض صورة الغلاف مرتين — إخفاء النسخة المكررة كانت تُبطله قاعدة
     display:block !important في s24-main.css، فصار الإخفاء بـ !important. الكود الناتج لم يتغير.
+  v1.3 (7 ديسمبر 2026): دعم مهارتي «توخي الدقة» و«الموسوعة القرآنية».
+    • توخي الدقة: العنوان والوصف والرابط والوسوم تُقرأ من جدول «العناصر المرافقة» (المقترح إن «يحتاج تعديلاً»، وإلا
+      الحالي، و«لم يُرفق» = فارغ)، والكود من كتلة html الأخيرة لا من أول كتلة في التقرير، وملاحظات «ملاحظات قبل النشر».
+      تبويب «بعد التدقيق» بلا حدّ كلمات (المقالة قد تكون من أي نوع).
+    • الموسوعة القرآنية: تبويب «موسوعة قرآنية» (وسما الموسوعة والموسوعة القرآنية، وتنبيه لمراجع [آية س:ن] قبل النشر)،
+      وبقاء title الصورة كما كتبته المهارة (S24News_الاسم بلا تاريخ).
 -->
 <style>
 :root{--main:#77bd1d;--paper:#f0f2f5;--panel:#fff;--field:#fff;--ink:#1a1d22;--muted:#5f6773;--line:#dde1e4;--sel:#eef4e6;--bad:#a11d1d;--warn:#8a5a00;--good:#2f7d12}
@@ -154,18 +160,20 @@ iframe.mobile{width:390px;max-width:100%}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = 'S24News_AB_v1.2';
+  var APP_VERSION = 'S24News_AB_v1.3';
   var TABS = [
     { id: 'news', name: 'خبر', words: [400, 550] },
     { id: 'report', name: 'تقرير', words: [650, 850] },
     { id: 'gallery', name: 'معرض صور' },
     { id: 'video', name: 'فيديو' },
     { id: 'enc', name: 'موسوعة', words: [1200, 2500] },
-    { id: 'book', name: 'ملخص كتاب', words: [1000, 1800] }
+    { id: 'quran', name: 'موسوعة قرآنية', words: [1200, 2500] },
+    { id: 'book', name: 'ملخص كتاب', words: [1000, 1800] },
+    { id: 'check', name: 'بعد التدقيق' } /* مخرج مهارة «توخي الدقة»: أي نوع مقالة، فلا حدّ كلمات */
   ];
   /* أسماء الحقول كما تكتبها المهارات */
   var LABELS = {
-    title: ['العنوان الرئيسي', 'العنوان'],
+    title: ['العنوان الرئيسي', 'العنوان', 'عنوان المقالة'],
     slug: ['الرابط المخصص'],
     desc: ['الوصف'],
     tags: ['الوسوم', 'التاغات'],
@@ -189,15 +197,79 @@ iframe.mobile{width:390px;max-width:100%}
   function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
   /* ---------- قراءة مخرج المهارة ---------- */
+  /* تقرير «توخي الدقة» فيه كتل مسيّجة غير المقالة («ابحث عن/استبدله بـ»): تُختار كتلة html الأخيرة، وإلا الأطول بين الكتل التي فيها وسوم */
+  function pickFence(src) {
+    var re = /```([\w-]*)[ \t]*\n([\s\S]*?)\n[ \t]*```/g, m, list = [];
+    while ((m = re.exec(src))) {
+      if (/<[a-z][^>]*>/i.test(m[2])) list.push({ whole: m[0], lang: m[1].toLowerCase(), body: m[2] });
+    }
+    if (!list.length) return null;
+    var tagged = list.filter(function (f) { return f.lang === 'html'; });
+    if (tagged.length) return tagged[tagged.length - 1];
+    return list.reduce(function (a, b) { return b.body.length > a.body.length ? b : a; });
+  }
+  /* جدول «العناصر المرافقة» في «توخي الدقة»: | # | العنصر | الحالة | الحالي | المقترح | السبب | (بالأعمدة | أو بعلامات الجدولة عند النسخ من الواجهة).
+     القيمة النهائية = المقترح إن «يحتاج تعديلاً»، وإلا الحالي؛ و«لم يُرفق» تعني لا قيمة */
+  var ELEMENTS = [['title', /^عنوان/], ['desc', /^وصف/], ['slug', /^الرابط/], ['tags', /^(الوسوم|التصنيفات)/]];
+  function noMarks(v) { return String(v || '').replace(/[\u064B-\u065F\u0670]/g, ''); }
+  function cleanCell(c) { return c.replace(/<br\s*\/?>/gi, ' ').replace(/\*\*|__|`/g, '').replace(/\s+/g, ' ').trim(); }
+  function splitRow(line) {
+    var t = line.trim();
+    if (t.charAt(0) === '|') {
+      return t.replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map(function (c) { return cleanCell(c.replace(/\\\|/g, '|')); });
+    }
+    return line.indexOf('\t') >= 0 ? line.split('\t').map(cleanCell) : null;
+  }
+  function meaningful(v) {
+    var x = noMarks(v).trim();
+    return !!x && !/^[—–\-…\s]+$/.test(x) && !/^(لم يرفق|لا يوجد|لا شيء|لا يحتاج)/.test(x);
+  }
+  function slugFrom(v) {
+    v = v.replace(/^<|>$/g, '').trim();
+    if (v.indexOf('/') >= 0) v = v.split(/[?#]/)[0].split('/').filter(Boolean).pop() || '';
+    return v.replace(/\.html?$/i, '');
+  }
+  function readElementsTable(text) {
+    var out = null;
+    text.split('\n').forEach(function (line) {
+      var cells = splitRow(line);
+      if (!cells || cells.length < 4) return;
+      for (var k = 0; k < cells.length - 2; k++) {
+        var kind = ELEMENTS.filter(function (e) { return e[1].test(cells[k]); })[0];
+        var status = noMarks(cells[k + 1]);
+        if (!kind || !/يحتاج/.test(status)) continue;
+        var needs = !/لا يحتاج/.test(status), cur = cells[k + 2] || '', prop = cells[k + 3] || '';
+        var val = needs && meaningful(prop) ? prop : (meaningful(cur) ? cur : '');
+        if (kind[0] === 'slug') val = slugFrom(val);
+        if (kind[0] === 'title') val = val.replace(/^["“«]+|["”»]+$/g, '').trim();
+        (out = out || {})[kind[0]] = val;
+        return;
+      }
+    });
+    return out;
+  }
+  /* «### ملاحظات قبل النشر» في «توخي الدقة»: ما بعده حتى العنوان التالي */
+  function readPublishNotes(text) {
+    var lines = text.split('\n'), i = -1, got = [];
+    lines.forEach(function (l, n) { if (i < 0 && /^[\s#*_>]*ملاحظات قبل النشر\s*\**\s*[:：]?\s*$/.test(l)) i = n; });
+    if (i < 0) return '';
+    for (var j = i + 1; j < lines.length; j++) {
+      if (/^\s*#{1,6}\s/.test(lines[j]) || /^\s*-{3,}\s*$/.test(lines[j])) break;
+      var t = lines[j].replace(/\*\*|__/g, '').replace(/^[\s>•*\-–]+/, '').trim();
+      if (t) got.push(t);
+    }
+    var v = got.join('\n');
+    return /^(لا توجد|لا يوجد)\.?$/.test(v) ? '' : v;
+  }
   function parseOutput(text) {
     var res = { title: '', slug: '', desc: '', tags: '', notes: '', html: '' };
     // النسخ من واجهات المحادثة يضيف علامات اتجاه وعزل خفية ومسافات غير منكسرة: تُزال قبل أي قراءة
     var src = String(text || '').replace(/\r/g, '').replace(/[​-‏‪-‮⁠-⁩؜﻿]/g, '').replace(/ /g, ' ');
     var rest = src;
-    var fence = src.match(/```(?:html)?[ \t]*\n([\s\S]*?)\n[ \t]*```/i);
+    var fence = pickFence(src);
     if (fence) {
-      res.html = fence[1].trim();
-      rest = src.replace(fence[0], '\n');
+      res.html = fence.body.trim();
+      rest = src.replace(fence.whole, '\n');
     } else {
       // نسخ من واجهة المحادثة يُسقط علامات الصندوق: الكود من أول سطر وسم إلى آخر سطر ينتهي بوسم
       var lines = src.split('\n'), a = -1, b = -1;
@@ -235,6 +307,11 @@ iframe.mobile{width:390px;max-width:100%}
     });
     res.tags = res.tags.replace(/^\[|\]$/g, '').split(/[,،]/).map(function (t) { return t.trim(); }).filter(Boolean).join(', ');
     if (/^(لا توجد|لا يوجد)\.?$/.test(res.notes)) res.notes = ''; // «نقاط تحتاج مراجعة: لا توجد» في التقارير
+    // توخي الدقة: الجدول هو الحكم (قد يتكرر في التقرير سطر «الوصف:» أو «عنوان المقالة:» بقيمة قديمة)
+    var table = readElementsTable(rest);
+    if (table) Object.keys(table).forEach(function (k) { res[k] = table[k]; });
+    res.tags = res.tags.replace(/^\[|\]$/g, '').split(/[,،]/).map(function (t) { return t.trim(); }).filter(Boolean).join(', ');
+    if (!res.notes) res.notes = readPublishNotes(rest);
     return res;
   }
 
@@ -267,11 +344,11 @@ iframe.mobile{width:390px;max-width:100%}
   }
 
   /* ---------- بناء الكود ---------- */
-  function imgTag(url, alt) {
-    return '<a href="' + esc(url) + '"><img alt="' + esc(alt) + '" border="0" src="' + esc(url) + '" title="' + esc(alt) + '" /></a>';
+  function imgTag(url, alt, title) {
+    return '<a href="' + esc(url) + '"><img alt="' + esc(alt) + '" border="0" src="' + esc(url) + '" title="' + esc(title === undefined ? alt : title) + '" /></a>';
   }
-  function separator(url, alt) {
-    return '<div class="separator" style="clear: both; text-align: center;">\n' + imgTag(url, alt) + '\n</div>';
+  function separator(url, alt, title) {
+    return '<div class="separator" style="clear: both; text-align: center;">\n' + imgTag(url, alt, title) + '\n</div>';
   }
   function figureBlock(image, alt) {
     if (!image.caption) return separator(image.url, alt);
@@ -316,8 +393,12 @@ iframe.mobile{width:390px;max-width:100%}
       if (found) {
         // نبقي alt المهارة (لكل مهارة صيغتها) ما لم يكن حقلاً فارغاً أو قالباً
         var alt = (found.block.match(/\balt="([^"]*)"/i) || [])[1] || '';
-        var ownAlt = alt && alt.indexOf('[') < 0 ? alt.replace(/&quot;/g, '"').replace(/&amp;/g, '&') : base;
-        html = html.slice(0, found.start) + separator(cover.url, ownAlt) + html.slice(found.end);
+        var ttl = (found.block.match(/\btitle="([^"]*)"/i) || [])[1] || '';
+        var unesc = function (v) { return v.replace(/&quot;/g, '"').replace(/&amp;/g, '&'); };
+        var ownAlt = alt && alt.indexOf('[') < 0 ? unesc(alt) : base;
+        // title يبقى كما في المهارة أيضاً (القرآنية: «S24News_الاسم» بلا تاريخ، وalt الاسم وحده)
+        var ownTitle = ttl && ttl.indexOf('[') < 0 ? unesc(ttl) : ownAlt;
+        html = html.slice(0, found.start) + separator(cover.url, ownAlt, ownTitle) + html.slice(found.end);
       } else {
         html = separator(cover.url, base) + (html ? '\n<p></p>\n' + html : '');
       }
@@ -352,6 +433,7 @@ iframe.mobile{width:390px;max-width:100%}
     var list = $('tags').value.split(/[,،]/).map(function (t) { return t.trim(); }).filter(Boolean);
     function need(t) { if (list.indexOf(t) < 0) list.push(t); }
     if (tab === 'gallery') need('صور');
+    if (tab === 'quran') { need('الموسوعة'); need('الموسوعة القرآنية'); } /* وسماها المهارة إلزاميان */
     if (tab === 'video' && $('vidLabel').checked) need('*V');
     return list.join(', ');
   }
@@ -381,6 +463,10 @@ iframe.mobile{width:390px;max-width:100%}
     if (bracket) add('warn', 'قوس مربع باقٍ في الكود: ' + bracket[0]);
     if (/<script|<style/i.test(code)) add('bad', 'في الكود وسم script أو style');
     if (tab === 'gallery' && images.length < 2) add('bad', 'المعرض يحتاج صورتين على الأقل');
+    if (tab === 'quran') {
+      var ayat = (code.match(/\[آية \d+:\d+(-\d+)?\]/g) || []).length;
+      if (ayat) add('warn', ayat + ' مرجع آية [آية س:ن] — استبدلها بالنص العثماني بأداة الآيات قبل النشر');
+    }
     if (tab === 'video' && !videoBlock($('video').value)) add('bad', 'لا فيديو: الصق رابط يوتيوب أو كود التضمين');
     if (tab === 'video' && !/<img\b/i.test(code)) add('warn', 'لا صورة غلاف: لن تظهر للمقالة مصغّرة');
     if (conf.words && parsed.html) {
