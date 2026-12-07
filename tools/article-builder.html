@@ -12,14 +12,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600&display=swap" rel="stylesheet">
 <!--
-  مُجهّز المقالات — S24News_AB_v1.0 (5 ديسمبر 2026)
+  مُجهّز المقالات — S24News_AB_v1.1 (7 ديسمبر 2026؛ v1.0 في 5 ديسمبر)
   المكان: s24news-assets/tools/article-builder.html
   يأخذ مخرج مهارة الكتابة كما هو (العنوان، الرابط المخصص، الوصف، الوسوم، ملاحظات المحرر، كود HTML)
   ويضيف الصور أو المعرض أو الفيديو، ثم يعطي كل حقل جاهزاً للنسخ مع فحوص ومعاينة.
     • يُخرج كود المقالة فقط — لا CSS ولا JS للقالب.
     • المعاينة تستعمل ملفي الموقع نفسيهما (../s24-main.css و../gallery.js) داخل إطار معزول.
     • يعمل كله في المتصفح: لا خادم ولا حصص. المسودة في localStorage (لكل تبويب).
-  ⚠️ إن تغيّرت أسماء حقول المخرج في المهارات يُحدَّث الثابت LABELS.
+  ⚠️ إن تغيّرت أسماء حقول المخرج في المهارات يُحدَّث الثابت LABELS (وSTOP_LABELS للأسطر غير الحقول).
+  v1.1 (7 ديسمبر 2026): إصلاح الحقول الفارغة — كانت القراءة تفشل بصمت مع علامات الاتجاه الخفية التي تضيفها
+    واجهات المحادثة عند النسخ، أو مسافة قبل النقطتين، أو نقاط القوائم *. أُضيف زر «⚡ جهّز الحقول»
+    وسطر «في المخرج» يبيّن ما قُرئ وما غاب، وحقل «نقاط تحتاج مراجعة» (التقارير) إلى ملاحظات المحرر.
 -->
 <style>
 :root{--main:#77bd1d;--paper:#f0f2f5;--panel:#fff;--field:#fff;--ink:#1a1d22;--muted:#5f6773;--line:#dde1e4;--sel:#eef4e6;--bad:#a11d1d;--warn:#8a5a00;--good:#2f7d12}
@@ -85,7 +88,8 @@ iframe.mobile{width:390px;max-width:100%}
     <div class="card">
       <h2>1. مخرج المهارة</h2>
       <textarea id="raw" rows="10" placeholder="الصق رد المهارة كاملاً (أو كود HTML وحده)"></textarea>
-      <div class="row" style="margin-top:8px"><button class="ghost" id="clearBtn">🗑️ مسح هذا التبويب</button></div>
+      <div class="row" style="margin-top:8px"><button id="fillBtn">⚡ جهّز الحقول</button><button class="ghost" id="clearBtn">🗑️ مسح هذا التبويب</button></div>
+      <p class="hint" id="found"></p>
     </div>
     <div class="card">
       <h2 id="imgTitle">2. الصور</h2>
@@ -148,7 +152,7 @@ iframe.mobile{width:390px;max-width:100%}
 <script>
 (function () {
   'use strict';
-  var APP_VERSION = 'S24News_AB_v1.0';
+  var APP_VERSION = 'S24News_AB_v1.1';
   var TABS = [
     { id: 'news', name: 'خبر', words: [400, 550] },
     { id: 'report', name: 'تقرير', words: [650, 850] },
@@ -163,8 +167,10 @@ iframe.mobile{width:390px;max-width:100%}
     slug: ['الرابط المخصص'],
     desc: ['الوصف'],
     tags: ['الوسوم', 'التاغات'],
-    notes: ['ملاحظات للمحرر', 'ملاحظات المحرر']
+    notes: ['ملاحظات للمحرر', 'ملاحظات المحرر', 'نقاط تحتاج مراجعة']
   };
+  /* أسطر في المخرج ليست حقولاً لكنها توقف قراءة الحقل الممتد قبلها */
+  var STOP_LABELS = ['النص الكامل', 'عدد الكلمات والمجال'];
   var FIELDS = ['raw', 'imgs', 'date', 'galPos', 'video', 'vidPos', 'title', 'slug', 'desc', 'tags'];
   var PARSED = ['title', 'slug', 'desc', 'tags'];
   var $ = function (id) { return document.getElementById(id); };
@@ -183,7 +189,8 @@ iframe.mobile{width:390px;max-width:100%}
   /* ---------- قراءة مخرج المهارة ---------- */
   function parseOutput(text) {
     var res = { title: '', slug: '', desc: '', tags: '', notes: '', html: '' };
-    var src = String(text || '').replace(/\r/g, '').replace(/[‎‏]/g, '');
+    // النسخ من واجهات المحادثة يضيف علامات اتجاه وعزل خفية ومسافات غير منكسرة: تُزال قبل أي قراءة
+    var src = String(text || '').replace(/\r/g, '').replace(/[​-‏‪-‮⁠-⁩؜﻿]/g, '').replace(/ /g, ' ');
     var rest = src;
     var fence = src.match(/```(?:html)?[ \t]*\n([\s\S]*?)\n[ \t]*```/i);
     if (fence) {
@@ -201,16 +208,19 @@ iframe.mobile{width:390px;max-width:100%}
         rest = lines.slice(0, a).concat(lines.slice(b + 1)).join('\n');
       }
     }
+    // تنظيف السطر: تعريض ماركداون، ونقاط القوائم (* - • #)، وأي رمز تعبيري في أوله (📌 وغيره)
     var clean = rest.split('\n').map(function (l) {
-      return l.replace(/\*\*/g, '').replace(/^[\s#>•\-]*(📌\s*)?/, '').trim();
+      return l.replace(/\*\*|__/g, '').replace(/^[\s#>•*\-–]*(?:[\p{Extended_Pictographic}️]+\s*)?/u, '').trim();
     });
-    var allLabels = [].concat.apply(['النص الكامل'], Object.keys(LABELS).map(function (k) { return LABELS[k]; }));
-    var isLabel = function (l) { return allLabels.some(function (n) { return l.indexOf(n + ':') === 0; }); };
+    // اسم الحقل ثم نقطتان، مع مسافة اختيارية قبلهما (العنوان : …) وقبول النقطتين العريضتين
+    var labelRx = function (n) { return new RegExp('^' + n + '\\s*[:：]\\s*'); };
+    var allLabels = [].concat.apply(STOP_LABELS.slice(), Object.keys(LABELS).map(function (k) { return LABELS[k]; }));
+    var isLabel = function (l) { return allLabels.some(function (n) { return labelRx(n).test(l); }); };
     Object.keys(LABELS).forEach(function (key) {
       for (var i = 0; i < clean.length; i++) {
-        var name = LABELS[key].filter(function (n) { return clean[i].indexOf(n + ':') === 0; })[0];
+        var name = LABELS[key].filter(function (n) { return labelRx(n).test(clean[i]); })[0];
         if (!name) continue;
-        var val = clean[i].slice(name.length + 1).trim();
+        var val = clean[i].replace(labelRx(name), '').trim();
         // ملاحظات المحرر قد تمتد أسطراً؛ والحقل الفارغ قيمته في السطر التالي
         for (var j = i + 1; j < clean.length && (key === 'notes' || !val); j++) {
           if (!clean[j]) { if (val) break; continue; }
@@ -222,6 +232,7 @@ iframe.mobile{width:390px;max-width:100%}
       }
     });
     res.tags = res.tags.replace(/^\[|\]$/g, '').split(/[,،]/).map(function (t) { return t.trim(); }).filter(Boolean).join(', ');
+    if (/^(لا توجد|لا يوجد)\.?$/.test(res.notes)) res.notes = ''; // «نقاط تحتاج مراجعة: لا توجد» في التقارير
     return res;
   }
 
@@ -476,6 +487,15 @@ iframe.mobile{width:390px;max-width:100%}
       PARSED.forEach(function (f) { $(f).value = parsed[f]; });
       $('tags').value = finalTags();
     }
+    showFound();
+  }
+  /* سطر «ما وُجد في المخرج»: يبيّن أي حقل قُرئ وأيّها غاب، فلا تبقى الحقول فارغة بلا تفسير */
+  function showFound() {
+    if (!$('raw').value.trim()) { $('found').textContent = ''; return; }
+    var names = { html: 'الكود', title: 'العنوان', slug: 'الرابط', desc: 'الوصف', tags: 'الوسوم' };
+    $('found').textContent = 'في المخرج: ' + Object.keys(names).map(function (k) {
+      return (parsed[k] ? '✅ ' : '⛔ ') + names[k];
+    }).join('  ') + (parsed.notes ? '  ✅ ملاحظات' : '');
   }
   function openTab(id) {
     tab = id;
@@ -515,6 +535,11 @@ iframe.mobile{width:390px;max-width:100%}
     if (!this.checked) $('tags').value = $('tags').value.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && t !== '*V'; }).join(', ');
     else $('tags').value = finalTags();
     update();
+  });
+  /* «جهّز الحقول»: يعيد قراءة المخرج ويملأ حقول بلوغر من جديد (يستبدل أي تعديل يدوي عليها) */
+  $('fillBtn').addEventListener('click', function () {
+    if (!$('raw').value.trim()) { $('found').textContent = 'الصق مخرج المهارة أولاً في الخانة 1.'; return; }
+    reparse(true); update();
   });
   $('clearBtn').addEventListener('click', function () {
     if (!confirm('مسح كل ما في هذا التبويب؟ لا يمكن التراجع.')) return;
