@@ -329,9 +329,17 @@ var mediaHtml;
         return fetch('/feeds/posts/default/' + encodeURIComponent(postId) + '?alt=json')
             .then(function (r) { return r.json(); })
             .then(function (data) {
-                if (data.feed && data.feed.entry && data.feed.entry.length) {
-                    appendItems([data.feed.entry[0]]);
+                // 🟢 إصلاح (9 ديسمبر 2026): خلاصة المنشور الواحد في بلوجر تعيد { entry: {...} } لا { feed: { entry: [...] } }،
+                // فكان الفيديو المطلوب لا يُضاف أبداً وتبدأ الصفحة دائماً بأحدث فيديو أياً كانت البطاقة المضغوطة
+                var entry = data.entry || (data.feed && data.feed.entry && data.feed.entry[0]);
+                if (!entry) return;
+                if (!extractVideoInfo(entry)) {
+                    // المنشور بلا فيديو يُشغَّل هنا (مثل تضمين X أو تيك توك): تُفتح المقالة نفسها بدل فيديو آخر
+                    var alt = (entry.link || []).filter(function (l) { return l.rel === 'alternate'; })[0];
+                    if (alt && alt.href) { location.replace(alt.href); return new Promise(function () {}); }
+                    return;
                 }
+                appendItems([entry]);
             }).catch(function () {});
     }
 
