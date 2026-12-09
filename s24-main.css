@@ -3816,6 +3816,12 @@ body.item-page .post-body > .s24-cover-injected:has(~ .s24-gallery-wrapper.s24-g
 body.item-page .post-body > .s24-cover-injected:has(~ div[dir="rtl"] .s24-gallery-wrapper.s24-gallery-lead) {
     display: none !important;
 }
+/* 11. الغلاف المخفي بسكربت القالب (s24DetectArticleType حين يكون الفيديو قائداً) يبقى مخفياً (9 ديسمبر 2026):
+   قاعدة «.separator { display: block !important }» أعلاه كانت تغلب display: none السطري، فيتكرر
+   الفيديو في مقالة الفيديو (صورته غلافاً، ثم الفيديو نفسه تحته). هذه تحترم قرار الإخفاء المكتوب على العنصر */
+body.item-page .post-body .separator.s24-cover-injected[style*="display: none"] {
+    display: none !important;
+}
 /* --- نهاية S24News Swiper Gallery System --- */
 
 
