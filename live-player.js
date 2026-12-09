@@ -2,6 +2,9 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
+   الإصدار 2.24 — 9 ديسمبر 2026: زرّا ±10 ثوانٍ يتراكمان عند الضغط المتتالي (كانت الضغطة الثانية تضيع على الموبايل)،
+                ومؤشرا التقدم والصوت دائرتان على الشريط نفسه (s24-main.css)
+
    الإصدار 2.23 — 9 ديسمبر 2026: مشغّل فيديو المقالات — كل فيديو يوتيوب في متن المقالات (قديمها وجديدها، كمبيوتر
                 وموبايل) بشكل مشغّل سوريا 24 (VideoJS + s24Skin)، مسجَّل في منسّق المشغّلات، مع حفظ الموضع؛
                 وs24Skin(player, vod) بلا النقطة الحمراء للفيديو المسجّل. الإيقاف: ARTICLE_PLAYER_ON في قسمه
@@ -1356,10 +1359,17 @@ function s24Skin(player, vod) {
         // سهم دائري مع الرقم 10 (يُعكس السهم فقط للتقديم)
         b.el().insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><g' + (s[0] > 0 ? ' transform="matrix(-1 0 0 1 24 0)"' : '') +
             '><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 3.5v4h4"/></g><text x="12" y="15.3" text-anchor="middle">10</text></svg>');
+        // 2.24: الضغطات المتتالية تتراكم من الهدف السابق — يوتيوب يتأخر في تحديث currentTime أثناء القفز
+        // (خصوصاً على الموبايل)، فكانت الضغطة الثانية تُحسب من الموضع القديم وتبدو كأنها لم تعمل
         b.on('click', function () {
-            var t = player.currentTime() + s[0], d = player.duration();
-            if (d && isFinite(d)) t = Math.min(t, d);
-            player.currentTime(Math.max(0, t));
+            var now = Date.now(), d = player.duration();
+            var base = (player.s24SeekAt && now - player.s24SeekAt < 1500) ? player.s24SeekTo : player.currentTime();
+            var t = base + s[0];
+            if (d && isFinite(d)) t = Math.min(t, d - 0.5);
+            t = Math.max(0, t);
+            player.s24SeekTo = t; player.s24SeekAt = now;
+            player.currentTime(t);
+            if (player.paused() && player.hasStarted()) player.trigger('timeupdate');
         });
     });
 }

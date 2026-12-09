@@ -5681,6 +5681,22 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 .video-js.s24-skin .vjs-live-control { display: none !important; }
 .video-js.s24-skin.vjs-live .vjs-play-progress { width: 100% !important; }
 @media (max-width: 768.98px) { .video-js.s24-skin .vjs-control-bar { font-size: 12px; } .video-js.s24-skin .s24-seek { width: 2.6em; } }
+/* مؤشرا التقدم والصوت (9 ديسمبر 2026): دائرتان متطابقتان 12px في منتصف الشريط نفسه — كان مؤشر التقدم
+   بيضاوياً (رمز الخط مع خلفية) ومؤشر الصوت نازلاً تحت شريطه. اللون الأحمر عند حافة البث باقٍ من قاعدته */
+.video-js.s24-skin .vjs-play-progress:before,
+.video-js.s24-skin .vjs-progress-control:hover .vjs-play-progress:before,
+.video-js.s24-skin .vjs-volume-level:before {
+    content: '' !important; width: 12px !important; height: 12px !important; border-radius: 50% !important;
+    font-size: 0 !important; line-height: 0 !important;
+    top: 50% !important; right: -6px !important; left: auto !important; transform: translateY(-50%) !important;
+    box-shadow: 0 0 4px rgba(0,0,0,0.5);
+}
+.video-js.s24-skin .vjs-volume-level:before { background-color: #fff !important; }
+@media (max-width: 768.98px) {
+    .video-js.s24-skin .vjs-play-progress:before,
+    .video-js.s24-skin .vjs-volume-level:before { width: 14px !important; height: 14px !important; right: -7px !important; }
+    .video-js.s24-skin .s24-seek { touch-action: manipulation; }
+}
 
 /* ===== مشغّل فيديو المقالات (.s24-vp، live-player.js 2.23 — 9 ديسمبر 2026) =====
    الغلاف يحلّ مكان إطار يوتيوب بالمقاسات نفسها: 75% (حتى 750px) على الكمبيوتر، 100% على الموبايل،
