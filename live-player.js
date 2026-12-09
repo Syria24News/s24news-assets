@@ -2,6 +2,9 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
+   الإصدار 2.23 — 9 ديسمبر 2026: مشغّل فيديو المقالات — كل فيديو يوتيوب في متن المقالات (قديمها وجديدها، كمبيوتر
+                وموبايل) بشكل مشغّل سوريا 24 (VideoJS + s24Skin)، مسجَّل في منسّق المشغّلات، مع حفظ الموضع؛
+                وs24Skin(player, vod) بلا النقطة الحمراء للفيديو المسجّل. الإيقاف: ARTICLE_PLAYER_ON في قسمه
    الإصدار 2.22 — 27 نوفمبر 2026: صندوق التغطية في العمود الأيسر في كل الصفحات (الكمبيوتر فقط): في الرئيسية تحت المشغّل
                 الجانبي كما كان، وفي غيرها أول العمود الأيسر؛ ما عدا lbs24n وlive وcoverages وquran وshorts،
                 وكل صفحة فيها نص آيات قرآنية (مقالات الموسوعة القرآنية)، ووضع الصيانة
@@ -1339,9 +1342,10 @@ function s24LiveEdge(player) {
 }
 
 // ===== مظهر المشغّل (s24-skin): زرّا رجوع/تقديم 10 ثوانٍ وتعريب «مباشر» =====
-function s24Skin(player) {
+// vod (2.23): فيديو مسجّل (فيديو المقالة) — بلا النقطة الحمراء، فهي للبث المباشر وحده
+function s24Skin(player, vod) {
     player.addClass('s24-skin');
-    s24LiveEdge(player);
+    if (!vod) s24LiveEdge(player);
     if (window.videojs && videojs.addLanguage) videojs.addLanguage('ar', { 'LIVE': 'مباشر', 'Play': 'تشغيل', 'Pause': 'إيقاف', 'Mute': 'كتم', 'Unmute': 'صوت', 'Fullscreen': 'ملء الشاشة', 'Non-Fullscreen': 'خروج من ملء الشاشة' });
     var bar = player.getChild('controlBar');
     if (!bar || bar.getChild('s24Back')) return;
@@ -1634,6 +1638,181 @@ function closeMiniLive() {
     var arrow = document.querySelector('.progress-wrap');
     if (arrow) arrow.style.setProperty('bottom', '20px', 'important');
 }
+
+/* ============================================================
+   مشغّل فيديو المقالات (2.23 — 9 ديسمبر 2026، بقرار حسان: «كل شيء جديد على كل شيء»)
+   كل فيديو يوتيوب في متن مقالة (القائد والمساند، في المقالات القديمة والجديدة، كمبيوتر وموبايل)
+   يأخذ شكل مشغّل سوريا 24 نفسه (VideoJS + s24Skin) بدل إطار يوتيوب الافتراضي:
+   - غلاف خفيف مكان الإطار (صورة الفيديو + زر تشغيل أخضر)؛ يوتيوب والمكتبات لا تُحمَّل إلا عند الضغط
+     (تبدأ المكتبات بالتحميل عند مرور الفأرة أو لمس الغلاف لتسريع البدء).
+   - الصورة خلفيةٌ لا وسم <img>، كي لا يحسبها المعرض التلقائي ولا نظام الصور صورةً من المقالة.
+   - مسجَّل في منسّق المشغّلات (article-0، article-1…): تشغيله يوقف المرافق والجانبي وأي فيديو آخر، والعكس.
+   - يُحفظ الموضع على جهاز القارئ (localStorage، آخر 30 فيديو) ويُستأنف منه، مع «متابعة من 12:34» على الغلاف.
+   - إن تعذّرت المكتبات خلال 10 ثوانٍ أو رفض يوتيوب التشغيل داخل VideoJS يعود إطار يوتيوب الأصلي كما كان.
+   - لا يلمس: البث (embed/live_stream)، وقوائم التشغيل (videoseries)، وفيديو بلوجر المرفوع، وتضمينات التواصل.
+   - الصفحة نفسها في بلوجر لا تتغيّر (يبقى الإطار في HTML المقالة لمحركات البحث)؛ التحويل يتم في متصفح القارئ فقط.
+   الإيقاف بسطر واحد: ARTICLE_PLAYER_ON = false أدناه، أو window.S24_ARTICLE_PLAYER = false في القالب.
+   ============================================================ */
+(function () {
+    var ARTICLE_PLAYER_ON = true;   // ← مفتاح الإيقاف
+    var VPOS = 's24_vpos', VPOS_MAX = 30;
+    var YT_RE = /^(?:https?:)?\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})(?:[?#]|$)/;
+    var SKIP_PAGES = /^\/p\/(live|shorts|quran)\.html$/;
+
+    // ---- حفظ الموضع: { id: { t, d, at } } ----
+    function posAll() { try { return JSON.parse(localStorage.getItem(VPOS) || '{}') || {}; } catch (e) { return {}; } }
+    function posGet(id) { var r = posAll()[id]; return r && r.t > 5 && r.d - r.t > 30 ? r.t : 0; }
+    function posSet(id, t, d) {
+        var all = posAll();
+        if (t > 5 && isFinite(d) && d > 0 && d - t > 30) all[id] = { t: Math.floor(t), d: Math.floor(d), at: Date.now() };
+        else delete all[id];                                   // البداية أو قرب النهاية: لا استئناف
+        var keys = Object.keys(all);
+        if (keys.length > VPOS_MAX) {                          // يُحذف الأقدم
+            keys.sort(function (a, b) { return all[a].at - all[b].at; });
+            keys.slice(0, keys.length - VPOS_MAX).forEach(function (k) { delete all[k]; });
+        }
+        try { localStorage.setItem(VPOS, JSON.stringify(all)); } catch (e) {}
+    }
+    function clock(s) {
+        s = Math.floor(s);
+        var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+        return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (x < 10 ? '0' : '') + x;
+    }
+    // بداية الفيديو من الرابط نفسه (start= أو t=) إن وضعها الكاتب
+    function startOf(src) {
+        var m = src.match(/[?&](?:start|t)=(\d+)/);
+        return m ? Number(m[1]) : 0;
+    }
+
+    var PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+    var count = 0;
+
+    // الغلاف مكان الإطار: يحتفظ بأصناف الإطار (s24-lead-video-iframe…) فتبقى قواعد الفيديو القائد كما هي
+    function mount(ifr) {
+        var src = ifr.getAttribute('src') || ifr.getAttribute('data-src') || '';
+        var m = src.match(YT_RE);
+        if (!m) return;
+        var id = m[1], key = 'article-' + (count++);
+        var box = document.createElement('div');
+        // أصناف الموقع فقط (s24-…)؛ BLOG_video_class وأمثاله تخص فيديو بلوجر المرفوع في القواعد والسكربتات
+        box.className = ['s24-vp'].concat((ifr.className || '').split(/\s+/).filter(function (c) { return /^s24-/.test(c); })).join(' ');
+        box.setAttribute('data-yt', id);
+        box.style.backgroundImage = 'url("https://i.ytimg.com/vi/' + id + '/hqdefault.jpg")';
+        var title = ifr.getAttribute('title') || '';
+        // كل النص داخل الزر: سكربت المعين (sliders-postbody.js) يتجاوز الأزرار، فلا يُضاف إلى الغلاف
+        box.innerHTML = '<button type="button" class="s24-vp-play" aria-label="تشغيل الفيديو' + (title ? ': ' + title.replace(/"/g, '&quot;') : '') + '">' +
+            '<span class="s24-vp-icon">' + PLAY_SVG + '</span><span class="s24-vp-resume" hidden></span></button>';
+        var t = posGet(id);
+        if (t) { var r = box.querySelector('.s24-vp-resume'); r.textContent = 'متابعة من ' + clock(t); r.hidden = false; }
+        var original = ifr.cloneNode(false);
+        ifr.replaceWith(box);   // يُوقف تحميل إطار يوتيوب الثقيل
+
+        var warm = function () { loadVideoLibs(); };
+        box.addEventListener('pointerenter', warm, { once: true });
+        box.addEventListener('touchstart', warm, { once: true, passive: true });
+        box.querySelector('.s24-vp-play').addEventListener('click', function () { start(box, id, key, src, original); });
+    }
+
+    // يعيد إطار يوتيوب الأصلي (الاحتياطي) مع التشغيل التلقائي
+    function restore(box, original, key) {
+        try { S24Live.unregister(key); } catch (e) {}
+        var f = original.cloneNode(false);
+        var s = f.getAttribute('src') || f.getAttribute('data-src') || '';
+        f.setAttribute('src', s + (s.indexOf('?') < 0 ? '?' : '&') + 'autoplay=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin));
+        f.removeAttribute('data-src');
+        f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+        box.replaceWith(f);
+        try { S24Live.ytWatch(f, key); S24Live.register(key, f, function () { S24Live.ytCmd(f, 'pauseVideo'); }); } catch (e) {}
+    }
+
+    function start(box, id, key, src, original) {
+        if (box.classList.contains('is-on')) return;
+        box.classList.add('is-on');
+        S24Live.claim(key);
+        var spin = document.createElement('span');
+        spin.className = 's24-vp-spin';
+        box.appendChild(spin);
+        loadVideoLibs();
+        var n = 0, wait = setInterval(function () {
+            if (s24VjsReady()) { clearInterval(wait); launch(box, id, key, src, original, spin); }
+            else if (++n >= 100) { clearInterval(wait); restore(box, original, key); }   // 10 ثوانٍ بلا مكتبات
+        }, 100);
+    }
+
+    function launch(box, id, key, src, original, spin) {
+        var v = document.createElement('video');
+        v.className = 'video-js vjs-default-skin vjs-big-play-centered';
+        v.setAttribute('playsinline', '');
+        box.appendChild(v);
+        var playing = false, saveAt = 0;
+        var player = videojs(v, {
+            techOrder: ['youtube'],
+            sources: [{ type: 'video/youtube', src: 'https://www.youtube.com/watch?v=' + id }],
+            youtube: { iv_load_policy: 3, modestbranding: 1, rel: 0, autoplay: 1, playsinline: 1, fs: 0 },
+            controlBar: { pictureInPictureToggle: false },
+            playbackRates: [1, 1.25, 1.5, 2],
+            controls: true, autoplay: true, fill: true, language: 'ar'
+        });
+        var el = player.el();
+        el.style.opacity = '0';                                // لا لوحة يوتيوب الرمادية أثناء التحميل
+        function reveal() { el.style.opacity = ''; spin.remove(); box.classList.add('is-ready'); }
+        S24Live.register(key, box, function () { try { player.pause(); } catch (e) {} });
+        player.on('error', function () { if (!playing) { try { player.dispose(); } catch (e) {} restore(box, original, key); } });
+        player.ready(function () {
+            if (window.videojs && videojs.addLanguage) videojs.addLanguage('ar', { 'Playback Rate': 'السرعة' });
+            s24Skin(player, true);
+            var pr = player.play(); if (pr && pr.catch) pr.catch(function () {});
+            setTimeout(reveal, 3500);                          // منع التشغيل التلقائي (iOS): يظهر زر VideoJS للضغط
+        });
+        player.one('playing', function () {
+            playing = true;
+            reveal();
+            var t = posGet(id) || startOf(src);
+            if (t) { try { player.currentTime(t); } catch (e) {} }
+        });
+        player.on('play', function () {
+            S24Live.claim(key);
+            mediaSession(player);
+        });
+        function save() { try { posSet(id, player.currentTime(), player.duration()); } catch (e) {} }
+        player.on('pause', save);
+        player.on('ended', function () { posSet(id, 0, 0); });
+        player.on('timeupdate', function () {
+            var now = Date.now();
+            if (playing && now - saveAt > 5000) { saveAt = now; save(); }
+        });
+        window.addEventListener('pagehide', function () { if (playing && !player.isDisposed()) save(); });
+    }
+
+    // أزرار شاشة القفل في الموبايل (كما في صفحة البث)
+    function mediaSession(player) {
+        if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
+        try {
+            var h = document.querySelector('h1.post-title, .post-title, h1');
+            navigator.mediaSession.metadata = new MediaMetadata({
+                title: (h && h.textContent.trim()) || document.title,
+                artist: 'سوريا 24',
+                album: 'S24News'
+            });
+            navigator.mediaSession.setActionHandler('play', function () { player.play(); });
+            navigator.mediaSession.setActionHandler('pause', function () { player.pause(); });
+        } catch (e) {}
+    }
+
+    function init() {
+        if (!ARTICLE_PLAYER_ON || window.S24_ARTICLE_PLAYER === false) return;
+        if (!document.body.classList.contains('item-page') || SKIP_PAGES.test(location.pathname)) return;
+        if (!window.S24Live || typeof loadVideoLibs !== 'function') return;
+        var frames = document.querySelectorAll('.post-body iframe');
+        for (var i = 0; i < frames.length; i++) {
+            var f = frames[i];
+            if (f.closest('.s24-follow, .live-stream-wrapper, .live-tv-widget, #miniLiveWidget')) continue;
+            mount(f);
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+    else init();
+})();
 
 /* ============================================================
    صندوق التغطية في العمود الأيسر (2.21 — 26 نوفمبر 2026؛ كل الصفحات منذ 2.22 — 27 نوفمبر 2026)

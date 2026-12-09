@@ -133,7 +133,7 @@ document.addEventListener("DOMContentLoaded", function() {
     // عبر s24DetectArticleType، تفادياً لالتصاق الشريط بأي تضمين فيسبوك/يوتيوب ثانوي
     // وسط المقال (ريلز، منشور مُرفق بفيديو...) ليس هو الفيديو القائد الفعلي للمقال
     var videoElement = document.body.classList.contains('s24-video-article')
-        ? (postBody.querySelector('iframe') || postBody.querySelector('video'))
+        ? (postBody.querySelector('.s24-vp, iframe') || postBody.querySelector('video'))   // .s24-vp: غلاف مشغّل المقالات (live-player.js 2.23)
         : null;
 
     // إذا وجدنا فيديو → ضع الشريط بعده مباشرة
