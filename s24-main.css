@@ -1134,6 +1134,39 @@ section.important-sections {
     .rt-story-hashtags-row { display: none; }
 }
 
+/* =========================================================
+   📸 الكمبيوتر فقط (1150px فأكثر): عارض القصص بنمط إنستغرام (11 ديسمبر 2026)
+   خلفية داكنة مصمتة وشعار في الزاوية، والبطاقات الجانبية مصغّرات (دائرة القسم واسمه ووقت آخر خبر)،
+   وسهمان صغيران رماديان بجانب البطاقة النشطة، ووقت النشر في رأسها. الموبايل والتابلت كما هما.
+   ========================================================= */
+.story-time, .rt-peek-time { display: none; }
+@media (min-width: 1150px) {
+    #story-overlay { background: #1a1a1a !important; }
+    #story-overlay::before { content: ''; position: absolute; top: 24px; right: 24px; width: 48px; height: 48px; pointer-events: none;
+        background: var(--sy-green, #77bd1d) url('https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgeuurJSEqv95Xbqa7rYRACLNXO6YFHA1YhWsH_3pb57sA_g01cDkD44MGxWQNDTJNeO4Ol2tRAOOBMVWPKoahUXss3sbQMmHQu3GzRmE3FpAK7r6NDzRx3joLDgGgkduyZU0vmx1AoZinzDhehul5DDuR_9J30CnAAS9hyE1AekqBKk2nynpp2UlqZT7Hf/s16000/logo24sn.png') center / 80% no-repeat; }
+    .stories-modal__wrapper { border-radius: 8px; box-shadow: none; }
+
+    /* المصغّرات الجانبية: ≈ نصف البطاقة النشطة، صورة معتمة وفي وسطها دائرة القسم واسمه والوقت */
+    .rt-peek-card, .rt-peek-card--far { width: 200px; height: 356px; max-height: 45vh; border-radius: 8px; box-shadow: none; }
+    .rt-peek-card::before { background: rgba(0, 0, 0, 0.45); }
+    .rt-peek-image { position: absolute; inset: 0; }
+    .rt-peek-top-content { position: absolute; inset: 0; z-index: 6; padding: 0 10px; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .rt-peek-header-info { flex-direction: column; justify-content: center; gap: 6px; margin: 0; opacity: 1; font-size: 14px; text-align: center; }
+    .rt-peek-header-info img { width: 56px; height: 56px; border: 2px solid var(--sy-green, #77bd1d); padding: 2px; background: #000; box-sizing: border-box; }
+    .rt-peek-time { display: block; font-size: 12px; font-weight: 400; opacity: 0.75; }
+    .rt-peek-brand-tag, .rt-peek-title, .rt-peek-cta-wrap { display: none; }
+
+    /* السهمان: دائرتان صغيرتان رماديتان ملاصقتان لحافة البطاقة النشطة */
+    .nav-story-btn { width: 28px; height: 28px; font-size: 14px; background: rgba(255,255,255,0.75); color: #1a1a1a; backdrop-filter: none; transition: background .2s ease; }
+    .nav-story-btn:hover { background: #fff; }
+    .nav-story-btn.prev { left: calc(50% + 222px); }
+    .nav-story-btn.next { left: calc(50% - 222px); }
+
+    /* وقت النشر في رأس البطاقة النشطة، بعد اسم القسم */
+    .story-time { display: inline; font-weight: 400; opacity: 0.7; }
+    .story-time::before { content: '•'; margin-inline-end: 8px; }
+}
+
 /* 8. شبكة الأخبار المميزة */
 .special-js-grid-wrapper { width: 100%; margin-bottom: 40px; }
 .special-grid-title-home { display: none; }
