@@ -326,6 +326,7 @@
     '.s24fx-table th{font-weight:600;font-size:13px;white-space:nowrap;background-image:linear-gradient(rgba(119,189,29,.14),rgba(119,189,29,.14))}',
     '.s24fx-table td:first-child,.s24fx-table th:first-child{text-align:right;white-space:nowrap}',
     '.s24fx-table td small{display:block;font-size:12px;opacity:.6}',
+    '.s24fx-table td a{color:inherit}',
     '.s24fx-code{display:inline-block;min-width:42px;margin-inline-end:8px;padding:1px 6px;border-radius:4px;font-size:12px;font-weight:700;text-align:center;letter-spacing:.04em;background:rgba(128,128,128,.14)}',
     '.s24fx-up{color:#2e9e3f}.s24fx-down{color:#d93025}.s24fx-flat{opacity:.6}',
     '.s24fx-note{margin-top:20px;margin-bottom:24px;padding:12px 14px;border-inline-start:3px solid var(--sy-green,#77bd1d);background:rgba(128,128,128,.08);border-radius:6px;font-size:13.5px;line-height:1.8}',
@@ -339,8 +340,80 @@
   var SOURCES = {
     sptoday: { name: 'موقع الليرة اليوم', url: 'https://sp-today.com/' },
     manual:  { name: 'رصد سوريا 24',      url: '' },
-    cb:      { name: 'مصرف سوريا المركزي', url: 'https://cb.gov.sy/' }
+    cb:      { name: 'مصرف سوريا المركزي', url: 'https://cb.gov.sy/' },
+    un:      { name: 'خزينة الأمم المتحدة', url: 'https://treasury.un.org/operationalrates/OperationalRates.php' }
   };
+
+  /* مصادر المقارنة: يختفي صف المصدر وحده إذا غابت قيمته أو تجاوز عمرها هذا الحد (بالأيام) */
+  var CMP_MAX_DAYS = { cb: 14, un: 45 };
+
+  function ageDays(dateStr) {
+    var t = Date.parse(dateStr);
+    return isFinite(t) ? (Date.now() - t) / 86400000 : null;
+  }
+
+  /* السعر الرسمي صالح للعرض؟ بلا تاريخ = إدخال يدوي قديم من اللوحة، يبقى كما كان */
+  function liveOfficial(off) {
+    if (!off || !num(off.sell)) return null;
+    var a = ageDays(off.date);
+    return (off.date && (a == null || a > CMP_MAX_DAYS.cb)) ? null : off;
+  }
+
+  function arDate(dateStr) {
+    var t = Date.parse(dateStr);
+    if (!isFinite(t)) return '';
+    try { return new Date(t).toLocaleDateString('ar-SY', { day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+    catch (e) { return String(dateStr); }
+  }
+
+  /* الفرق عن سعر مبيع السوق بالنسبة المئوية */
+  function gapCell(v, ref) {
+    v = num(v); ref = num(ref);
+    if (v == null || ref == null) return '—';
+    var g = (v - ref) / ref * 100;
+    if (Math.abs(g) < 0.05) return '<span class="s24fx-flat">مثل السوق</span>';
+    return (g < 0 ? 'أقل بـ ' : 'أعلى بـ ') + fmt(Math.abs(g), 1) + '%';
+  }
+
+  /* صندوق المقارنة: كل صف يُبنى وحده، وأي خلل فيه يُسقطه دون غيره */
+  function compareBox(d, u) {
+    var rows = [];
+    function add(fn) { try { var r = fn(); if (r) rows.push(r); } catch (e) {} }
+    var ref = u && u.sell;
+
+    add(function () {
+      if (!u) return null;
+      return '<tr><td>السوق — ' + sourceHtml((d.source && d.source.market) || 'manual') + '</td>' +
+             '<td>' + priceCell(u.buy) + '</td><td>' + priceCell(u.sell) + '</td>' +
+             '<td><span class="s24fx-flat">المرجع</span></td><td>' + (damascusTime(d.updated) || '—') + '</td></tr>';
+    });
+    add(function () {
+      var off = liveOfficial(d.official && d.official.USD);
+      if (!off) return null;
+      return '<tr><td>السعر الرسمي — ' + sourceHtml('cb') + (off.src === 'manual' ? ' <small>إدخال يدوي</small>' : '') + '</td>' +
+             '<td>' + priceCell(off.buy) + '</td><td>' + priceCell(off.sell) + '</td>' +
+             '<td>' + gapCell(off.sell, ref) + '</td><td>' + (off.date ? 'نشرة ' + arDate(off.date) : '—') + '</td></tr>';
+    });
+    add(function () {
+      var un = d.compare && d.compare.un;
+      if (!un || !num(un.rate)) return null;
+      var a = ageDays(un.date);
+      if (a == null || a > CMP_MAX_DAYS.un) return null;
+      return '<tr><td>السعر التشغيلي — ' + sourceHtml('un') + '</td>' +
+             '<td colspan="2">' + priceCell(un.rate) + '</td>' +
+             '<td>' + gapCell(un.rate, ref) + '</td><td>يسري من ' + arDate(un.date) + '</td></tr>';
+    });
+
+    if (rows.length < 2) return null;   // مصدر واحد لا يكفي للمقارنة: يختفي الصندوق كله
+    var wrap = el('div');
+    wrap.appendChild(el('h2', 's24fx-h', 'الدولار في المصادر المختلفة'));
+    var sc = el('div', 's24fx-scroll');
+    sc.appendChild(el('table', 's24fx-table',
+      '<thead><tr><th>المصدر</th><th>شراء</th><th>مبيع</th><th>الفرق عن السوق</th><th>التاريخ</th></tr></thead><tbody>' +
+      rows.join('') + '</tbody>'));
+    wrap.appendChild(sc);
+    return wrap;
+  }
 
   function sourceHtml(id) {
     var s = SOURCES[id];
@@ -433,7 +506,7 @@
       /* ---- العملات ---- */
       var m = d.market || {};
       var u = usd(d);
-      var off = d.official && d.official.USD;
+      var off = liveOfficial(d.official && d.official.USD);
       var hero = el('div', 's24fx-hero');
       if (u) {
         hero.appendChild(el('div', 's24fx-card is-main',
@@ -462,21 +535,8 @@
         pCur.appendChild(sc);
       }
 
-      /* النشرة الرسمية إن وُجدت */
-      var offRows = '';
-      CURRENCIES.forEach(function (c) {
-        var r = d.official && d.official[c.code];
-        if (!r || (!num(r.buy) && !num(r.sell))) return;
-        offRows += '<tr><td><span class="s24fx-code">' + c.code + '</span>' + c.name + '</td>' +
-                   '<td>' + priceCell(r.buy) + '</td><td>' + priceCell(r.sell) + '</td></tr>';
-      });
-      if (offRows) {
-        pCur.appendChild(el('h2', 's24fx-h', 'النشرة الرسمية — مصرف سوريا المركزي'));
-        var sc2 = el('div', 's24fx-scroll');
-        sc2.appendChild(el('table', 's24fx-table',
-          '<thead><tr><th>العملة</th><th>شراء</th><th>مبيع</th></tr></thead><tbody>' + offRows + '</tbody>'));
-        pCur.appendChild(sc2);
-      }
+      /* المقارنة بين المصادر (السوق، المصرف المركزي، الأمم المتحدة) — معزولة عن بقية الصفحة */
+      try { var cmp = compareBox(d, u); if (cmp) pCur.appendChild(cmp); } catch (e) {}
 
       /* ---- الذهب ---- */
       var g = d.gold || {};
@@ -511,7 +571,8 @@
       note.innerHTML =
         '<p>الأسعار بالليرة السورية الجديدة، وتحت كل سعر ما يعادله بالليرة القديمة (الليرة الجديدة = 100 ليرة قديمة).</p>' +
         '<p>السعر الرسمي الموحّد يصدر في النشرة الرسمية لـ' + sourceHtml('cb') +
-        '، وهو المرجع المعتمد للمصارف ومؤسسات الصرافة المرخّصة.</p>' +
+        '، وهو المرجع المعتمد للمصارف ومؤسسات الصرافة المرخّصة. وسعر الأمم المتحدة التشغيلي من ' + sourceHtml('un') +
+        '، تعتمده منظماتها في حساباتها.</p>' +
         '<p>أسعار السوق تقريبية وللاستئناس، وقد تختلف بين المحافظات ومحال الصرافة. مصدرها: ' + sourceHtml(src) +
         (goldSrc !== src ? '، والذهب: ' + sourceHtml(goldSrc) : '') + '.</p>';
     }).catch(function () {
