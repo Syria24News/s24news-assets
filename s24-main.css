@@ -5703,10 +5703,27 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 .video-js.s24-skin.s24-live .s24-seek,
 .video-js.s24-skin.s24-live .vjs-seek-to-live-control { display: none !important; }
 .video-js.s24-skin .s24-live-badge { display: none; }
-.video-js.s24-skin.s24-live .s24-live-badge { display: flex; align-items: center; justify-content: center; gap: .5em; width: auto; padding: 0 .7em; margin-inline-start: auto; cursor: pointer; font-family: var(--font-main); font-size: 1.2em; font-weight: 600; color: #fff; }
+.video-js.s24-skin.s24-live .s24-live-badge { display: flex; align-items: center; justify-content: center; gap: .5em; width: auto; padding: 0 .7em; margin-inline-start: auto; cursor: pointer; font-family: var(--font-main); font-size: 13px; font-weight: 600; color: #fff; }
 .video-js.s24-skin .s24-live-dot { width: .6em; height: .6em; border-radius: 50%; background: #9aa3a0; flex: none; }
 .video-js.s24-skin.is-at-live-edge .s24-live-dot { background: var(--color-red); box-shadow: 0 0 6px rgba(231, 20, 20, 0.9); }
 .video-js.s24-skin .s24-live-badge:hover .s24-live-txt, .video-js.s24-skin .s24-live-badge:focus-visible .s24-live-txt { color: #77bd1d; }
+/* 11 ديسمبر 2026 (بموافقة حسان، على طريقة يوتيوب): الوقت «1:25 / 4:10» بجانب الصوت في الفيديو المسجّل وفيديو المقالات،
+   وفي البث الحي تحلّ مكانه شارة «● مباشر». خط الموقع، والأرقام بعرض ثابت كي لا يهتز الوقت وهو يعدّ */
+.video-js.s24-skin:not(.s24-live):not(.vjs-live) .vjs-current-time,
+.video-js.s24-skin:not(.s24-live):not(.vjs-live) .vjs-time-divider,
+.video-js.s24-skin:not(.s24-live):not(.vjs-live) .vjs-duration { display: flex !important; align-items: center; }
+.video-js.s24-skin .vjs-current-time, .video-js.s24-skin .vjs-time-divider, .video-js.s24-skin .vjs-duration { width: auto; min-width: 0; height: 100%; line-height: 1; padding: 0; direction: ltr; unicode-bidi: isolate; font-family: var(--font-main); font-size: 13px; font-variant-numeric: tabular-nums; color: #fff; }
+.video-js.s24-skin .vjs-current-time { padding-left: .5em; }
+.video-js.s24-skin .vjs-time-divider { padding: 0 .35em; opacity: .7; }
+.video-js.s24-skin .vjs-duration { padding-right: .7em; opacity: .85; }
+/* شريط الصوت مفتوح دائماً بجانب أيقونته على الكمبيوتر (كان يظهر عند مرور الفأرة فقط) */
+@media (hover: hover) and (min-width: 769px) {
+  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal { width: 9em !important; transition: none; }
+  .video-js.s24-skin .vjs-volume-panel .vjs-volume-control.vjs-volume-horizontal { width: 5em !important; height: 100%; margin: 0 !important; opacity: 1 !important; visibility: visible !important; transition: none; }
+}
+@media (max-width: 768.98px) {
+  .video-js.s24-skin .vjs-current-time, .video-js.s24-skin .vjs-time-divider, .video-js.s24-skin .vjs-duration, .video-js.s24-skin.s24-live .s24-live-badge { font-size: 12px; }
+}
 
 /* ===== مشغّل فيديو المقالات (.s24-vp، live-player.js 2.23 — 9 ديسمبر 2026) =====
    الغلاف يحلّ مكان إطار يوتيوب بالمقاسات نفسها: 75% (حتى 750px) على الكمبيوتر، 100% على الموبايل،
