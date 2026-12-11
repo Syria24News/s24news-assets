@@ -427,7 +427,7 @@ document.addEventListener("DOMContentLoaded", function() {
                         var link = entry.link.find(l => l.rel === 'alternate').href;
                         var cleanTitle = entry.title.$t.replace(/^[^:]*:\s*/, '');
                         var videoInfo = extractVideoInfo(entry);
-                        groupPosts.push({ title: cleanTitle, img: img, link: link, views: null, video: videoInfo });
+                        groupPosts.push({ title: cleanTitle, img: img, link: link, views: null, video: videoInfo, published: entry.published && entry.published.$t });
                     });
                 }
                 groupPosts = applyStoryPins(label, groupPosts, function (p) { return p.link; });
@@ -499,12 +499,34 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 
+    // وقت نسبي قصير: «الآن» أو «قبل 12 د» أو «قبل 3 س» (القصص كلها خلال 24 ساعة)
+    function storyTimeAgo(dateStr) {
+        var t = new Date(dateStr).getTime();
+        if (!dateStr || isNaN(t)) return '';
+        var min = Math.floor((Date.now() - t) / 60000);
+        if (min < 1) return 'الآن';
+        if (min < 60) return 'قبل ' + min + ' د';
+        return 'قبل ' + Math.floor(min / 60) + ' س';
+    }
+    // يُنشأ عنصر الوقت بجانب اسم القسم مرة واحدة (لا يحتاج تعديلاً في القالب). يظهر على الكمبيوتر فقط (CSS)
+    function ensureTimeEl(afterEl, cls) {
+        var el = afterEl.nextElementSibling;
+        if (el && el.classList.contains(cls)) return el;
+        el = document.createElement('span');
+        el.className = cls;
+        afterEl.insertAdjacentElement('afterend', el);
+        return el;
+    }
+    var storyTimeEl = ensureTimeEl(catEl, 'story-time');
+
     function renderPeekCard(card, iconEl2, catEl2, imageEl, titleEl2, viewsEl, groupData) {
         if (groupData && groupData.posts.length > 0) {
             card.style.opacity = '1';
             card.style.pointerEvents = 'auto';
             iconEl2.src = groupData.sectionIcon;
             catEl2.innerText = groupData.sectionName;
+            var newest = groupData.posts.reduce(function (a, b) { return new Date(b.published) > new Date(a.published) ? b : a; });
+            ensureTimeEl(catEl2, 'rt-peek-time').textContent = storyTimeAgo(newest.published);
             imageEl.style.backgroundImage = `url(${groupData.posts[0].img})`;
             titleEl2.innerText = groupData.posts[0].title;
             if (viewsEl) fetchPeekViewsCount(groupData.posts[0].link, viewsEl);
@@ -571,6 +593,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
     function finalizeSlideUI(p) {
         titleEl.innerText = p.title;
+        storyTimeEl.textContent = storyTimeAgo(p.published);
         btnEl.href = p.link;
         updateFooterBar();
         updateNavArrows();
