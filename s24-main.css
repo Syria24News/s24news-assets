@@ -5768,7 +5768,7 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 }
 /* زر المشاركة: أول المجموعة اليمنى، قبل ملء الشاشة */
 .video-js.s24-skin .s24-share { display: none; }
-.video-js.s24-skin.s24-live .s24-share { display: flex; align-items: center; justify-content: center; width: 3em; cursor: pointer; }
+.video-js.s24-skin.s24-live .s24-share { display: flex; align-items: center; justify-content: center; width: 3em; min-width: 40px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .video-js.s24-skin .s24-share svg { width: 1.6em; height: 1.6em; fill: #fff; }
 .video-js.s24-skin .s24-share:hover svg, .video-js.s24-skin .s24-share:focus-visible svg { fill: #77bd1d; }
 .video-js.s24-skin .s24-share:focus-visible { outline: 2px solid #77bd1d; outline-offset: -2px; }
@@ -5792,10 +5792,15 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 .video-js .s24-share-link .s24-share-cp { height: 40px; margin: 0; padding: 0 16px; border: 0; border-radius: 0 6px 6px 0; background: #77bd1d; color: #fff; font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer; box-shadow: none; }
 .video-js .s24-share-link .s24-share-cp:hover, .video-js .s24-share-link .s24-share-cp:focus-visible { background: #6aa818; outline: none; }
 @media (max-width: 560px) {
-    .video-js .s24-share-box .s24-share-ttl { font-size: 15px; }
-    .video-js .s24-share-box .s24-share-sub { display: none; }
-    .video-js .s24-share-nets { gap: 10px; margin-bottom: 12px; }
-    .video-js .s24-share-nets a { width: 40px; height: 40px; }
+    /* 2.29: الهاتف — الشاشة قصيرة (نحو 200px)، فتُضغط النافذة لتتسع كلها */
+    .video-js .s24-share-ov { padding: 8px 12px; overflow-y: auto; }
+    .video-js .s24-share-ov .s24-share-x { top: 6px; right: 6px; width: 30px; height: 30px; line-height: 30px; font-size: 15px; }
+    .video-js .s24-share-box .s24-share-ttl { margin-bottom: 8px; font-size: 14px; }
+    .video-js .s24-share-box .s24-share-sub, .video-js .s24-share-lbl { display: none; }
+    .video-js .s24-share-nets { gap: 10px; margin-bottom: 10px; }
+    .video-js .s24-share-nets a { width: 38px; height: 38px; }
+    .video-js .s24-share-nets svg { width: 19px; height: 19px; }
+    .video-js .s24-share-link input, .video-js .s24-share-link .s24-share-cp { height: 36px; font-size: 13px; }
 }
 /* زر الصوت الدائري أعلى يسار الصورة: حين يعمل البث مكتوماً */
 .video-js .s24-unmute { display: none; }
