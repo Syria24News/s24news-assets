@@ -2,6 +2,9 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
+   الإصدار 2.28 — 11 ديسمبر 2026: زر المشاركة في مشغّل صفحة البث وحده (rt-live-page-player) ويختفي حين يصير عائماً. على
+                الكمبيوتر يفتح نافذة فوق الفيديو: عنوان، وأزرار دائرية (واتساب، تيليغرام، فيسبوك، إكس)، وخانة «رابط مباشر» بزر نسخ،
+                وتُغلق بـ ✕ أو Esc أو الضغط خارجها. على الهاتف قائمة المشاركة في الجهاز كما كانت. حُذف من المشغّلات الصغيرة
    الإصدار 2.27 — 11 ديسمبر 2026: شريط البث الحي بنمط الجزيرة (الترتيب فقط، بألوان الموقع) — شريط أسود ثابت وفوقه خط أخضر
                 رفيع (رمادي عند الإيقاف أو بعيداً عن اللحظة الحالية)، «● مباشر» بجانب الصوت يساراً، وزر مشاركة وملء الشاشة
                 يميناً، وشريط الصوت يظهر عند المرور، وزر صوت دائري أعلى يسار الصورة حين يعمل البث مكتوماً. للبث الحي وحده
@@ -610,6 +613,8 @@ window.S24Live = (function () {
             if (on) { box.style.minHeight = box.offsetHeight + 'px'; lift(true); place(); }   // حجز المكان فلا تقفز الصفحة
             else { box.style.minHeight = ''; lift(false); host.style.removeProperty('left'); host.style.removeProperty('top'); }
             host.classList.toggle('s24-float', on);
+            var sp = window.videojs && videojs.getPlayer && videojs.getPlayer('rt-live-page-player');   // 2.28: لا نافذة مشاركة في العائم
+            if (on && sp && sp.s24CloseShare) sp.s24CloseShare();
             bar.classList.toggle('on', on);
         }
         function check() {
@@ -1424,57 +1429,73 @@ function s24Skin(player, vod) {
         else if (d > 0) player.currentTime(d);
         if (player.paused()) { var pr = player.play(); if (pr && pr.catch) pr.catch(function () {}); }
     });
-    s24LiveShare(player, bar, at === undefined ? undefined : at + 1);
+    if (player.id() === 'rt-live-page-player') s24LiveShare(player, bar, at === undefined ? undefined : at + 1);   // 2.28: صفحة البث وحدها
     s24UnmuteBtn(player);
 }
 
-// 2.27: زر المشاركة في شريط البث الحي — قائمة المشاركة في الجهاز إن وُجدت (الهاتف)، وإلا قائمة صغيرة فوق الزر.
-// الرابط دائماً صفحة البث /p/live.html أياً كان المشغّل
+// 2.28: زر المشاركة — في مشغّل صفحة البث وحده (لا في الجانبي ولا المرافق ولا الحدث الكبير، ويُخفى في العائم).
+// الهاتف: قائمة المشاركة في الجهاز. الكمبيوتر: نافذة فوق الفيديو. الرابط دائماً صفحة البث /p/live.html
 function s24LiveShare(player, bar, at) {
     var btn = bar.addChild('button', { name: 's24Share' }, at);
     btn.addClass('s24-share');
     btn.controlText('مشاركة البث');
     btn.el().insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.2 1l-7-4a3 3 0 0 0 0-2l7-4A3 3 0 1 0 15 5l-7 4a3 3 0 1 0 0 6l7 4a3 3 0 1 0 3-3z"/></svg>');
-    var url = location.origin + '/p/live.html', title = 'البث المباشر — سوريا 24', menu = null;
+    var url = location.origin + '/p/live.html', title = 'البث المباشر — سوريا 24', ov = null;
+    var ico = {
+        wa: 'M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.8-1.3A9.5 9.5 0 1 0 12 2.5zm0 1.8a7.7 7.7 0 1 1-3.9 14.3l-.3-.2-2.8.8.8-2.7-.2-.3A7.7 7.7 0 0 1 12 4.3zm-3 3.6c-.2 0-.5 0-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4.9 2.9.8 3.4.7.5-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4l-.5-.3-1.8-.9c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2.1-1.3-.8-.7-1.3-1.5-1.4-1.8-.2-.3 0-.4.1-.5l.4-.5.3-.4v-.5l-.8-2c-.2-.5-.4-.5-.6-.5H9z',
+        tg: 'M21.4 3.6 2.9 10.8c-1.2.5-1.2 1.2 0 1.6l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.8-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.5-1.4zM9 14l9.2-5.8c.4-.3.8-.1.5.2l-7.6 6.9-.3 3.2L9 14z',
+        fb: 'M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.6c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v1.9H8v3.2h2.6V21H14v-9.3h2.6l.4-3.2H14z',
+        x: 'M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.2-8.3L2 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z'
+    };
     function track(how) { try { if (window.gtag) gtag('event', 's24_live_share', { method: how }); } catch (e) {} }
-    function close() { if (menu) { menu.remove(); menu = null; document.removeEventListener('click', outside, true); } }
-    function outside(e) { if (menu && !menu.contains(e.target) && !btn.el().contains(e.target)) close(); }
+    function key(e) { if (e.key === 'Escape') close(); }
+    function close() { if (ov) { ov.remove(); ov = null; document.removeEventListener('keydown', key); } }
     btn.on('click', function () {
-        if (menu) { close(); return; }
+        if (ov) { close(); return; }
         if (navigator.share && matchMedia('(hover: none)').matches) {
             navigator.share({ title: title, url: url }).then(function () { track('native'); }, function () {});
             return;
         }
         var u = encodeURIComponent(url), t = encodeURIComponent(title);
-        var items = [
-            ['واتساب', 'https://api.whatsapp.com/send?text=' + t + '%20' + u],
-            ['تيليغرام', 'https://t.me/share/url?url=' + u + '&text=' + t],
-            ['فيسبوك', 'https://www.facebook.com/sharer/sharer.php?u=' + u],
-            ['إكس', 'https://twitter.com/intent/tweet?url=' + u + '&text=' + t]
+        var nets = [
+            ['wa', 'واتساب', 'https://api.whatsapp.com/send?text=' + t + '%20' + u],
+            ['tg', 'تيليغرام', 'https://t.me/share/url?url=' + u + '&text=' + t],
+            ['fb', 'فيسبوك', 'https://www.facebook.com/sharer/sharer.php?u=' + u],
+            ['x', 'إكس', 'https://twitter.com/intent/tweet?url=' + u + '&text=' + t]
         ];
-        menu = document.createElement('div');
-        menu.className = 's24-share-menu';
-        menu.setAttribute('role', 'menu');
-        menu.innerHTML = items.map(function (it) {
-            return '<a role="menuitem" href="' + it[1] + '" target="_blank" rel="noopener" data-m="' + it[0] + '">' + it[0] + '</a>';
-        }).join('') + '<button type="button" role="menuitem" data-m="copy">نسخ الرابط</button>';
-        menu.addEventListener('click', function (e) {
-            var a = e.target.closest('[data-m]');
-            if (!a) return;
-            if (a.dataset.m === 'copy') {
-                e.preventDefault();
-                var done = function () { a.textContent = 'نُسخ الرابط'; track('copy'); setTimeout(close, 900); };
-                if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { prompt('انسخ الرابط', url); close(); });
-                else { prompt('انسخ الرابط', url); close(); }
+        ov = document.createElement('div');
+        ov.className = 's24-share-ov';
+        ov.setAttribute('role', 'dialog');
+        ov.setAttribute('aria-label', 'مشاركة البث');
+        ov.innerHTML = '<button type="button" class="s24-share-x" aria-label="إغلاق">✕</button><div class="s24-share-box">' +
+            '<p class="s24-share-ttl">شارك: ' + title + '</p><p class="s24-share-sub">تابع البث الحي لسوريا 24 على مدار الساعة</p>' +
+            '<div class="s24-share-nets">' + nets.map(function (n) {
+                return '<a href="' + n[2] + '" target="_blank" rel="noopener" data-m="' + n[1] + '" title="' + n[1] + '" aria-label="' + n[1] + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ico[n[0]] + '"/></svg></a>';
+            }).join('') + '</div><div class="s24-share-lbl">رابط مباشر</div>' +
+            '<div class="s24-share-link"><input type="text" readonly aria-label="رابط البث"><button type="button" class="s24-share-cp">نسخ</button></div></div>';
+        var inp = ov.querySelector('input'), cp = ov.querySelector('.s24-share-cp');
+        inp.value = url;
+        inp.addEventListener('focus', function () { inp.select(); });
+        ov.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (e.target === ov || e.target.closest('.s24-share-x')) { close(); return; }
+            if (e.target.closest('.s24-share-cp')) {
+                var done = function () { cp.textContent = 'نُسخ ✓'; track('copy'); setTimeout(function () { if (cp.isConnected) cp.textContent = 'نسخ'; }, 1500); };
+                inp.select();
+                if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { try { document.execCommand('copy'); done(); } catch (er) {} });
+                else { try { document.execCommand('copy'); done(); } catch (er) {} }
                 return;
             }
-            track(a.dataset.m);
-            setTimeout(close, 0);
+            var a = e.target.closest('a[data-m]');
+            if (a) track(a.dataset.m);
         });
-        player.el().appendChild(menu);
-        setTimeout(function () { document.addEventListener('click', outside, true); }, 0);
+        ov.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') close(); });
+        player.el().appendChild(ov);
+        document.addEventListener('keydown', key);
+        ov.querySelector('.s24-share-x').focus();
     });
     player.on('dispose', close);
+    player.s24CloseShare = close;
 }
 
 // 2.27: زر صوت دائري أعلى يسار الصورة — يظهر في البث الحي حين يعمل مكتوماً (التشغيل التلقائي)، ويختفي بعد تشغيل الصوت
