@@ -5358,7 +5358,7 @@ a.s24-cov-link:hover .s24-cov-title { color: #77bd1d; }
     .s24-follow-btns button:hover, .s24-follow-btns button:focus-visible { color: #77bd1d; }
     .s24-follow-btns button[hidden] { display: none; }
     /* شريط الصوت في الشريط السفلي تحت الفيديو (3 نوفمبر 2026): أفقي ثابت كمشغّل صفحة البث */
-    .s24-follow-vol { display: inline-flex; align-items: center; gap: 4px; }
+    .s24-follow-vol { display: inline-flex; align-items: center; gap: 4px; flex-direction: row-reverse; }
     .s24-follow-vol button { display: inline-flex; background: none; border: 0; color: #fff; cursor: pointer; padding: 2px 3px; border-radius: 6px; }
     .s24-follow-vol button:hover, .s24-follow-vol button:focus-visible { color: #77bd1d; }
     .s24-follow-vol svg path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -5674,7 +5674,7 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 /* محاذاة الأزرار عمودياً (3 نوفمبر 2026): الشريط 3.6em بدل 3em الافتراضي، فكانت أيقونات التشغيل والصوت
    وشريط مستوى الصوت أعلى قليلاً من شريط التقدم و«مباشر» — صفحة البث والمشغّل الجانبي */
 .video-js.s24-skin .vjs-control-bar .vjs-button > .vjs-icon-placeholder::before { display: flex; align-items: center; justify-content: center; }
-.video-js.s24-skin .vjs-volume-panel { display: flex; align-items: center; }
+.video-js.s24-skin .vjs-volume-panel { display: flex; align-items: center; flex-direction: row-reverse; }   /* 11 ديسمبر 2026: الأيقونة يسار شريط الصوت (الصفحة RTL) */
 .video-js.s24-skin .vjs-volume-control.vjs-volume-horizontal { display: flex; align-items: center; height: 100%; }
 .video-js.s24-skin .vjs-volume-bar.vjs-slider-horizontal { margin: 0 .45em; }
 /* شكل ثابت مهما بلّغ يوتيوب عن المدة (9 نوفمبر 2026): عند المدة اللانهائية يضيف VideoJS كتابة LIVE فتأخذ نصف الشريط ويبقى فارغاً */
@@ -5697,6 +5697,16 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
     .video-js.s24-skin .vjs-volume-level:before { width: 14px !important; height: 14px !important; right: -7px !important; }
     .video-js.s24-skin .s24-seek { touch-action: manipulation; }
 }
+/* البث الحي بلا تقديم ولا تأخير (live-player.js 2.25 — 11 ديسمبر 2026): الصنف s24-live يضعه المشغّل حين يكون
+   المصدر بثاً حياً فعلاً؛ الفيديو المسجّل (في خانة البث أو في المقالات) يبقى بشريط التقدم وزرّي ±10 */
+.video-js.s24-skin.s24-live .vjs-progress-control,
+.video-js.s24-skin.s24-live .s24-seek,
+.video-js.s24-skin.s24-live .vjs-seek-to-live-control { display: none !important; }
+.video-js.s24-skin .s24-live-badge { display: none; }
+.video-js.s24-skin.s24-live .s24-live-badge { display: flex; align-items: center; justify-content: center; gap: .5em; width: auto; padding: 0 .7em; margin-inline-start: auto; cursor: pointer; font-family: var(--font-main); font-size: 1.2em; font-weight: 600; color: #fff; }
+.video-js.s24-skin .s24-live-dot { width: .6em; height: .6em; border-radius: 50%; background: #9aa3a0; flex: none; }
+.video-js.s24-skin.is-at-live-edge .s24-live-dot { background: var(--color-red); box-shadow: 0 0 6px rgba(231, 20, 20, 0.9); }
+.video-js.s24-skin .s24-live-badge:hover .s24-live-txt, .video-js.s24-skin .s24-live-badge:focus-visible .s24-live-txt { color: #77bd1d; }
 
 /* ===== مشغّل فيديو المقالات (.s24-vp، live-player.js 2.23 — 9 ديسمبر 2026) =====
    الغلاف يحلّ مكان إطار يوتيوب بالمقاسات نفسها: 75% (حتى 750px) على الكمبيوتر، 100% على الموبايل،
