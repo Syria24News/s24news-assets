@@ -5716,11 +5716,6 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 .video-js.s24-skin .vjs-current-time { padding-left: .5em; }
 .video-js.s24-skin .vjs-time-divider { padding: 0 .35em; opacity: .7; }
 .video-js.s24-skin .vjs-duration { padding-right: .7em; opacity: .85; }
-/* شريط الصوت مفتوح دائماً بجانب أيقونته على الكمبيوتر (كان يظهر عند مرور الفأرة فقط) */
-@media (hover: hover) and (min-width: 769px) {
-  .video-js.s24-skin:not(.s24-live) .vjs-volume-panel.vjs-volume-panel-horizontal { width: 9em !important; transition: none; }
-  .video-js.s24-skin:not(.s24-live) .vjs-volume-panel .vjs-volume-control.vjs-volume-horizontal { width: 5em !important; height: 100%; margin: 0 !important; opacity: 1 !important; visibility: visible !important; transition: none; }
-}
 @media (max-width: 768.98px) {
   .video-js.s24-skin .vjs-current-time, .video-js.s24-skin .vjs-time-divider, .video-js.s24-skin .vjs-duration, .video-js.s24-skin.s24-live .s24-live-badge { font-size: 12px; }
 }
@@ -5730,13 +5725,11 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 /* خط رفيع فوق الشريط: أخضر عند اللحظة الحالية، رمادي عند الإيقاف أو بعيداً عنها. لا يُسحب (البث بلا تقديم) */
 .video-js.s24-skin.s24-live .vjs-control-bar::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 3px; background: rgba(255,255,255,0.35); pointer-events: none; }
 .video-js.s24-skin.s24-live.is-at-live-edge .vjs-control-bar::before { background: #77bd1d; }
-/* شريط الصوت يظهر عند المرور على أيقونته (الكمبيوتر) */
+/* شريط الصوت يظهر عند المرور على أيقونته ويختفي بعدها — في كل المشغّلات (11 ديسمبر 2026: أُلغي «الظاهر دائماً») */
 @media (hover: hover) and (min-width: 769px) {
-  .video-js.s24-skin.s24-live .vjs-volume-panel.vjs-volume-panel-horizontal { width: 3em; transition: width .15s; }
-  .video-js.s24-skin.s24-live .vjs-volume-panel.vjs-volume-panel-horizontal:hover,
-  .video-js.s24-skin.s24-live .vjs-volume-panel.vjs-volume-panel-horizontal:focus-within,
-  .video-js.s24-skin.s24-live .vjs-volume-panel.vjs-volume-panel-horizontal.vjs-hover { width: 9em; }
-  .video-js.s24-skin.s24-live .vjs-volume-panel:focus-within .vjs-volume-control.vjs-volume-horizontal { visibility: visible; opacity: 1; position: relative; width: 5em; margin: 0; }
+  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal { width: 3em; transition: width .15s; }
+  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal:hover,
+  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal.vjs-hover { width: 9em; }
 }
 /* زر المشاركة: أول المجموعة اليمنى، قبل ملء الشاشة */
 .video-js.s24-skin .s24-share { display: none; }
