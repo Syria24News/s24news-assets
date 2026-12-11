@@ -5703,7 +5703,9 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 .video-js.s24-skin.s24-live .s24-seek,
 .video-js.s24-skin.s24-live .vjs-seek-to-live-control { display: none !important; }
 .video-js.s24-skin .s24-live-badge { display: none; }
-.video-js.s24-skin.s24-live .s24-live-badge { display: flex; align-items: center; justify-content: center; gap: .5em; width: auto; padding: 0 .7em; cursor: pointer; font-family: var(--font-main); font-size: 13px; font-weight: 600; color: #fff; }
+.video-js.s24-skin.s24-live .vjs-custom-control-spacer { flex: none; }
+/* 2.28: «● مباشر» ثابت على الحافة اليمنى مع ملء الشاشة (ومعهما المشاركة في صفحة البث) فلا يتحرك حين يُفتح شريط الصوت */
+.video-js.s24-skin.s24-live .s24-live-badge { display: flex; align-items: center; justify-content: center; gap: .5em; width: auto; padding: 0 .7em; margin-inline-start: auto; cursor: pointer; font-family: var(--font-main); font-size: 13px; font-weight: 600; color: #fff; }
 .video-js.s24-skin .s24-live-dot { width: .6em; height: .6em; border-radius: 50%; background: #9aa3a0; flex: none; }
 .video-js.s24-skin.is-at-live-edge .s24-live-dot { background: var(--color-red); box-shadow: 0 0 6px rgba(231, 20, 20, 0.9); }
 .video-js.s24-skin .s24-live-badge:hover .s24-live-txt, .video-js.s24-skin .s24-live-badge:focus-visible .s24-live-txt { color: #77bd1d; }
@@ -5733,7 +5735,7 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 }
 /* زر المشاركة: أول المجموعة اليمنى، قبل ملء الشاشة */
 .video-js.s24-skin .s24-share { display: none; }
-.video-js.s24-skin.s24-live .s24-share { display: flex; align-items: center; justify-content: center; width: 3em; margin-inline-start: auto; cursor: pointer; }
+.video-js.s24-skin.s24-live .s24-share { display: flex; align-items: center; justify-content: center; width: 3em; cursor: pointer; }
 .video-js.s24-skin .s24-share svg { width: 1.6em; height: 1.6em; fill: #fff; }
 .video-js.s24-skin .s24-share:hover svg, .video-js.s24-skin .s24-share:focus-visible svg { fill: #77bd1d; }
 .video-js.s24-skin .s24-share:focus-visible { outline: 2px solid #77bd1d; outline-offset: -2px; }
