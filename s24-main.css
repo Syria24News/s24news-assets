@@ -5674,7 +5674,7 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 /* محاذاة الأزرار عمودياً (3 نوفمبر 2026): الشريط 3.6em بدل 3em الافتراضي، فكانت أيقونات التشغيل والصوت
    وشريط مستوى الصوت أعلى قليلاً من شريط التقدم و«مباشر» — صفحة البث والمشغّل الجانبي */
 .video-js.s24-skin .vjs-control-bar .vjs-button > .vjs-icon-placeholder::before { display: flex; align-items: center; justify-content: center; }
-.video-js.s24-skin .vjs-volume-panel { display: flex; align-items: center; flex-direction: row-reverse; }   /* 11 ديسمبر 2026: الأيقونة يسار شريط الصوت (الصفحة RTL) */
+.video-js.s24-skin .vjs-volume-panel { display: flex; align-items: center; }   /* 11 ديسمبر 2026: شريط VideoJS يسير من اليسار إلى اليمين كيوتيوب، فالأيقونة يسار شريط الصوت بلا عكس */
 .video-js.s24-skin .vjs-volume-control.vjs-volume-horizontal { display: flex; align-items: center; height: 100%; }
 .video-js.s24-skin .vjs-volume-bar.vjs-slider-horizontal { margin: 0 .45em; }
 /* شكل ثابت مهما بلّغ يوتيوب عن المدة (9 نوفمبر 2026): عند المدة اللانهائية يضيف VideoJS كتابة LIVE فتأخذ نصف الشريط ويبقى فارغاً */
