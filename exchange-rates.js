@@ -17,7 +17,6 @@
   var ROTATE_MS = 6000;               // مدة ظهور الدولار أو الطقس قبل التبديل
   var CACHE_MIN = 30;                 // مدة الاحتفاظ بالنسخة المحلية بالدقائق
   var STALE_H   = 72;                 // بعدها يُخفى السعر من الشريط وتظهر ملاحظة في الصفحة (أسعار قديمة جداً)
-  var BAR_UNIT  = 'new';              // 'new' = الليرة الجديدة (142.50) | 'old' = القديمة (14,250)
 
   /* ترتيب العملات وأسماؤها — الرمز يظهر شارةً بدل الأعلام (ويندوز لا يرسم أعلام الإيموجي) */
   var CURRENCIES = [
@@ -57,9 +56,8 @@
     });
   }
 
-  /* الليرة الجديدة بخانتين، والقديمة (×100) بلا كسور */
+  /* الليرة الجديدة بخانتين (والأسعار الكبيرة كالذهب بلا كسور) */
   function fmtNew(v) { return fmt(v, v != null && v < 1000 ? 2 : 0); }
-  function fmtOld(v) { return v == null ? '—' : fmt(Math.round(v * 100), 0); }
 
   /* وقت آخر تحديث بتوقيت دمشق — يُستخدم في الصفحة فقط، لا في الشريط
      (prayer-times.js يبحث في الشريط عن أي نص بصيغة ساعة ليلتصق به) */
@@ -202,7 +200,7 @@
        (prayer-times.js يبحث في الشريط عن أي نص بصيغة ساعة ليلتصق به) */
     function fxHtml(data) {
       var m = usd(data);
-      var v = BAR_UNIT === 'old' ? fmtOld(m.sell) : fmtNew(m.sell);
+      var v = fmtNew(m.sell);
       var chg = parseFloat(m.chg), arrow = '';
       if (isFinite(chg) && chg > 0) arrow = '<b class="up">▲</b>';
       else if (isFinite(chg) && chg < 0) arrow = '<b class="down">▼</b>';
@@ -362,7 +360,7 @@
   function arDate(dateStr) {
     var t = Date.parse(dateStr);
     if (!isFinite(t)) return '';
-    try { return new Date(t).toLocaleDateString('ar-SY', { day: 'numeric', month: 'long', timeZone: 'UTC' }); }
+    try { return new Date(t).toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', timeZone: 'UTC' }); }
     catch (e) { return String(dateStr); }
   }
 
@@ -428,11 +426,11 @@
     return '<span class="' + cls + '">' + (v > 0 ? '▲ ' : '▼ ') + fmt(Math.abs(v), 2) + '%</span>';
   }
 
-  /* خلية السعر: الليرة الجديدة، وتحتها المكافئ بالقديمة */
+  /* خلية السعر: بالليرة الجديدة وحدها */
   function priceCell(v) {
     v = num(v);
     if (v == null) return '—';
-    return fmtNew(v) + '<small>' + fmtOld(v) + ' قديمة</small>';
+    return fmtNew(v);
   }
 
   function initPage() {
@@ -510,13 +508,13 @@
       var hero = el('div', 's24fx-hero');
       if (u) {
         hero.appendChild(el('div', 's24fx-card is-main',
-          '<em>الدولار — سعر المبيع في السوق</em><strong>' + fmtNew(u.sell) + '</strong><small>' + fmtOld(u.sell) + ' ليرة قديمة</small>'));
+          '<em>الدولار — سعر المبيع في السوق</em><strong>' + fmtNew(u.sell) + '</strong><small>ليرة سورية</small>'));
         hero.appendChild(el('div', 's24fx-card',
-          '<em>الدولار — سعر الشراء في السوق</em><strong>' + fmtNew(u.buy) + '</strong><small>' + fmtOld(u.buy) + ' ليرة قديمة</small>'));
+          '<em>الدولار — سعر الشراء في السوق</em><strong>' + fmtNew(u.buy) + '</strong><small>ليرة سورية</small>'));
       }
       if (off && num(off.sell)) {
         hero.appendChild(el('div', 's24fx-card',
-          '<em>الدولار — السعر الرسمي (المصرف المركزي)</em><strong>' + fmtNew(off.sell) + '</strong><small>' + fmtOld(off.sell) + ' ليرة قديمة</small>'));
+          '<em>الدولار — السعر الرسمي (المصرف المركزي)</em><strong>' + fmtNew(off.sell) + '</strong><small>ليرة سورية</small>'));
       }
       pCur.appendChild(hero);
 
@@ -549,7 +547,7 @@
       var gHero = el('div', 's24fx-hero');
       if (g['21'] && num(g['21'].sell)) {
         gHero.appendChild(el('div', 's24fx-card is-main',
-          '<em>غرام الذهب عيار 21 — مبيع</em><strong>' + fmtNew(g['21'].sell) + '</strong><small>' + fmtOld(g['21'].sell) + ' ليرة قديمة</small>'));
+          '<em>غرام الذهب عيار 21 — مبيع</em><strong>' + fmtNew(g['21'].sell) + '</strong><small>ليرة سورية</small>'));
       }
       if (num(d.ounceUsd)) {
         gHero.appendChild(el('div', 's24fx-card',
@@ -569,7 +567,7 @@
       /* ---- الملاحظة الثابتة: المصرف المركزي ومصدر السوق ---- */
       var goldSrc = (d.source && d.source.gold) || src;
       note.innerHTML =
-        '<p>الأسعار بالليرة السورية الجديدة، وتحت كل سعر ما يعادله بالليرة القديمة (الليرة الجديدة = 100 ليرة قديمة).</p>' +
+        '<p>جميع الأسعار بالليرة السورية الجديدة.</p>' +
         '<p>السعر الرسمي الموحّد يصدر في النشرة الرسمية لـ' + sourceHtml('cb') +
         '، وهو المرجع المعتمد للمصارف ومؤسسات الصرافة المرخّصة. وسعر الأمم المتحدة التشغيلي من ' + sourceHtml('un') +
         '، تعتمده منظماتها في حساباتها.</p>' +
