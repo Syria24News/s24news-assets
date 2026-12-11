@@ -2,6 +2,10 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
+   الإصدار 2.26 — 11 ديسمبر 2026: «وضع الحدث الكبير» (S24Event، آخر الملف) — مفتاح في تبويب «البث» في لوحة 24 (الحقل event
+                في live_stream/current) يحوّل الرئيسية إلى شاشة فيديو واحدة: خلفية داكنة وشعار القناة علامةً مائية، والفيديو
+                في المنتصف بتوهج أخضر وفوقه «● مباشر» والعنوان، وشريط علوي خافت فيه الشعار و«دخول الموقع». يُطفأ وحده عند
+                الموعد المحدد، ولا يُحذف شيء من الصفحة (طبقة فوقها فقط). المعاينة قبل التشغيل: /?s24event=preview
    الإصدار 2.25 — 11 ديسمبر 2026: البث الحي بلا تقديم ولا تأخير — في المشغّلات الثلاثة (صفحة البث ومعها العائم، والجانبي،
                 والمرافق) يختفي شريط التقدم وزرّا ±10 ثوانٍ حين يكون المصدر بثاً حياً فعلاً (القناة دائماً، والفيديو برقم
                 إن قال يوتيوب إنه حي)، وتظهر شارة «● مباشر» بجانب ملء الشاشة: النقطة حمراء عند حافة البث ورمادية بعد
@@ -142,6 +146,7 @@ window.S24Live = (function () {
         state.onAir = d.onAir !== false;
         state.channelId = d.channelId || '';
         state.title = d.title || '';
+        state.event = d.event && typeof d.event === 'object' ? d.event : null;   // 2.26: وضع الحدث الكبير
         if (d.videoId) window.LIVE_CONFIG.videoId = d.videoId;
         if (d.poster) window.LIVE_CONFIG.posterImage = d.poster;
 
@@ -853,6 +858,7 @@ window.S24Live = (function () {
 
     function showFollow(saved, vjsOK) {
         if (follow || !desk.matches || document.getElementById('s24-follow')) return;
+        if (window.S24Event && S24Event.isOn()) return;   // 2.26: شاشة الحدث الكبير ظاهرة — لا مشغّل ثانٍ خلفها
         var src = resolveSource(saved);
         if (!src) { ss(FOLLOW, null); return; }
         if (!src.main || saved.main !== src.main) ss(FOLLOW, JSON.stringify(src));
@@ -1221,11 +1227,14 @@ window.S24Live = (function () {
         if (isLivePage) { ensureSplit(); renderMore(); initFloat(); recordOnLeave(); }
         initFollow();
         var wantsFollow = !isLivePage && desk.matches && !!ss(FOLLOW) && !ss(FOLLOW_OFF);
-        var needed = isLivePage || wantsFollow || document.getElementById('miniLiveWidget') || document.querySelector('.live-tv-widget');
+        // 2.26: الرئيسية تقرأ المستند دائماً (وضع الحدث الكبير)، و?s24event=preview يجلبه طازجاً للمعاينة
+        var isHome = location.pathname === '/', preview = isHome && /[?&]s24event=preview\b/.test(location.search);
+        var needed = isLivePage || isHome || wantsFollow || document.getElementById('miniLiveWidget') || document.querySelector('.live-tv-widget');
         if (!needed || !window.S24Feed) { ready = Promise.resolve(); return; }
         ready = window.S24Feed.get('live_stream/current', {
             key: 's24_live_v1',
-            ttl: isLivePage ? 60 * 1000 : 15 * 60 * 1000
+            ttl: isLivePage ? 60 * 1000 : 15 * 60 * 1000,
+            force: preview
         }).then(apply, function () {});
     }
 
@@ -1970,4 +1979,195 @@ function closeMiniLive() {
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
+})();
+
+/* ============================================================
+   وضع الحدث الكبير (2.26 — 11 ديسمبر 2026، بطلب حسان؛ صُمّم في محادثة «Hero video homepage redesign»)
+   الحقل event في live_stream/current (يكتبه تبويب «البث» في لوحة 24):
+     { on: true|false, kind: 'main'|'video'|'channel', id, title, until: وقت الإطفاء بالملّي ثانية (0 = بلا إطفاء), startedAt }
+   حين يكون مُشغّلاً: الرئيسية وحدها (/) تُغطّى بطبقة تملأ الشاشة — خلفية داكنة وشعار القناة علامةً مائية، والفيديو
+   في المنتصف بتوهج أخضر، وفوقه «● مباشر» (للبث الحي وحده) والعنوان، وشريط علوي خافت فيه الشعار و«دخول الموقع».
+   - لا يُحذف شيء من الصفحة ولا يتأثر السيو: الطبقة فوقها، وتُزال بـ«دخول الموقع» (ولا تعود في الجلسة نفسها لهذا الحدث).
+   - يوتيوب والمكتبات لا تُحمَّل إلا عند الضغط على زر التشغيل (المتصفحات تمنع التشغيل التلقائي بالصوت).
+   - يُطفأ وحده عند until حتى للصفحة المفتوحة. المصغّر في الموبايل يُغلق، والمرافق لا يظهر ما دامت الطبقة ظاهرة.
+   - المعاينة: /?s24event=preview تعرض الإعدادات المحفوظة طازجة ولو كان المفتاح مُطفأً (بلا كاش).
+   ============================================================ */
+window.S24Event = (function () {
+    var LOGO = 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgeuurJSEqv95Xbqa7rYRACLNXO6YFHA1YhWsH_3pb57sA_g01cDkD44MGxWQNDTJNeO4Ol2tRAOOBMVWPKoahUXss3sbQMmHQu3GzRmE3FpAK7r6NDzRx3joLDgGgkduyZU0vmx1AoZinzDhehul5DDuR_9J30CnAAS9hyE1AekqBKk2nynpp2UlqZT7Hf/s16000/logo24sn.png';
+    var SKIP = 's24_ev_skip';
+    var root = null, player = null, src = null, ev = null, offT = 0, lastFocus = null;
+
+    function isHome() { return location.pathname === '/'; }
+    function isPreview() { return isHome() && /[?&]s24event=preview\b/.test(location.search); }
+    function esc(s) {
+        return window.S24Util ? S24Util.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, '');
+    }
+    // بصمة الحدث: «دخول الموقع» يخفيه في الجلسة لهذا الحدث فقط، وحدث جديد يظهر من جديد
+    function sig(e) { return String(e.startedAt || '') + '|' + (e.kind || '') + '|' + (e.id || ''); }
+    function skipped(e) { try { return sessionStorage.getItem(SKIP) === sig(e); } catch (x) { return false; } }
+    function isActive(e) {
+        if (isPreview()) return true;
+        if (!e || e.on !== true) return false;
+        var u = Number(e.until) || 0;
+        return !u || Date.now() < u;
+    }
+    // مصدر الحدث: رابط خاص به، وإلا البث الرئيسي (null = البث الرئيسي متوقف من اللوحة)
+    function resolve(e, st) {
+        if (e.kind === 'video' && /^[\w-]{11}$/.test(e.id || '')) return { kind: 'video', id: e.id };
+        if (e.kind === 'channel' && /^UC[\w-]{22}$/.test(e.id || '')) return { kind: 'channel', id: e.id };
+        if (st.onAir === false && !isPreview()) return null;
+        return st.mode === 'channel' && st.channelId ? { kind: 'channel', id: st.channelId }
+            : { kind: 'video', id: window.LIVE_CONFIG.videoId };
+    }
+
+    function show(e, st) {
+        if (root || !isHome()) return;
+        src = resolve(e, st);
+        if (!src) return;
+        ev = e;
+        var title = e.title || st.title || 'البث المباشر';
+        root = document.createElement('div');
+        root.id = 's24-event';
+        root.className = 's24-event';
+        root.setAttribute('role', 'dialog');
+        root.setAttribute('aria-modal', 'true');
+        root.setAttribute('aria-label', title);
+        root.innerHTML =
+            '<div class="s24-ev-wm" aria-hidden="true"><span><img src="' + LOGO + '" alt=""></span></div>' +
+            '<div class="s24-ev-top">' +
+                '<span class="s24-ev-logo"><img src="' + LOGO + '" alt="سوريا 24"></span>' +
+                (isPreview() ? '<span class="s24-ev-prev">معاينة' + (e.on === true ? '' : ': الحدث غير مُشغّل') + '</span>' : '') +
+                '<button type="button" class="s24-ev-enter">دخول الموقع</button>' +
+            '</div>' +
+            '<div class="s24-ev-stage">' +
+                '<div class="s24-ev-head">' +
+                    '<span class="s24-ev-badge"' + (src.kind === 'channel' ? '' : ' hidden') + '><span class="s24-ev-dot" aria-hidden="true"></span>مباشر</span>' +
+                    '<h2 class="s24-ev-title">' + esc(title) + '</h2>' +
+                '</div>' +
+                '<div class="s24-ev-frame">' +
+                    '<div class="s24-ev-box"></div>' +
+                    '<button type="button" class="s24-ev-cover" aria-label="تشغيل: ' + esc(title) + '"><img alt="" decoding="async"><span class="s24-ev-play" aria-hidden="true"></span></button>' +
+                '</div>' +
+            '</div>';
+        document.body.appendChild(root);
+        document.documentElement.classList.add('s24-event-on');
+
+        // الغلاف: صورة اللوحة للبث الرئيسي، وإلا أعلى دقة من يوتيوب (وإن لم توجد فالعادية)
+        var img = root.querySelector('.s24-ev-cover img');
+        var poster = (e.kind !== 'video' && e.kind !== 'channel' && window.LIVE_CONFIG.posterImage) || '';
+        if (!poster && src.kind === 'video') {
+            poster = 'https://i.ytimg.com/vi/' + src.id + '/maxresdefault.jpg';
+            img.onerror = function () { img.onerror = function () { img.style.visibility = 'hidden'; }; img.src = 'https://i.ytimg.com/vi/' + src.id + '/hqdefault.jpg'; };
+        }
+        if (poster) img.src = poster; else img.style.visibility = 'hidden';
+
+        root.querySelector('.s24-ev-cover').addEventListener('click', start);
+        root.querySelector('.s24-ev-cover').addEventListener('pointerenter', function () { loadVideoLibs(); }, { once: true });
+        root.querySelector('.s24-ev-enter').addEventListener('click', function () { close(true); });
+
+        // مشغّل واحد في الصفحة: الحدث يوقف غيره، والمصغّر في الموبايل يُغلق (كان سيبدأ صامتاً خلف الطبقة)
+        S24Live.register('event', root, pauseMe);
+        S24Live.claim('event');
+        if (typeof window.closeMiniLive === 'function') window.closeMiniLive();
+
+        // الإطفاء الآلي للصفحة المفتوحة أيضاً (حتى 24 ساعة؛ بعدها تكفي القراءة التالية)
+        var left = (Number(e.until) || 0) - Date.now();
+        if (!isPreview() && left > 0 && left < 864e5) offT = setTimeout(function () { close(false); }, left);
+
+        lastFocus = document.activeElement;
+        try { root.querySelector('.s24-ev-cover').focus({ preventScroll: true }); } catch (x) {}
+        try { if (window.gtag) window.gtag('event', 's24_big_event', { ev_action: 'show', ev_title: title }); } catch (x) {}
+    }
+
+    function pauseMe() {
+        if (player && !player.isDisposed()) { try { player.pause(); } catch (x) {} return; }
+        var f = root && root.querySelector('.s24-ev-box iframe');
+        if (f) S24Live.ytCmd(f, 'pauseVideo');
+    }
+    function playing() { if (root) { root.classList.remove('is-loading'); root.classList.add('is-playing'); } }
+    function syncBadge() {
+        var b = root && root.querySelector('.s24-ev-badge');
+        if (b && player && !player.isDisposed()) b.hidden = !player.hasClass('s24-live');
+    }
+
+    function start() {
+        if (!root || root.classList.contains('is-playing')) return;
+        // ضغطة ثانية والمشغّل جاهز (منع المتصفح التشغيل التلقائي): تشغيل مباشر
+        if (player && !player.isDisposed()) { var pr = player.play(); if (pr && pr.catch) pr.catch(function () {}); return; }
+        if (root.classList.contains('is-loading')) return;
+        root.classList.add('is-loading');
+        loadVideoLibs();
+        var t0 = Date.now();
+        (function wait() {
+            if (!root) return;
+            if (s24VjsReady()) return build();
+            if (Date.now() - t0 > 10000) return frame();   // المكتبات لم تصل: إطار يوتيوب كما هو
+            setTimeout(wait, 150);
+        })();
+    }
+
+    function build() {
+        var box = root.querySelector('.s24-ev-box');
+        var s = s24VjsSource(src.kind, src.id);
+        box.innerHTML = '<video id="s24-ev-player" class="video-js vjs-default-skin" controls autoplay preload="auto" playsinline disablePictureInPicture></video>';
+        player = videojs('s24-ev-player', {
+            techOrder: ['youtube'],
+            sources: [{ type: 'video/youtube', src: s.src }],
+            youtube: s24YtOpts({ iv_load_policy: 3, modestbranding: 1, rel: 0, autoplay: 1, playsinline: 1 }, s),
+            controlBar: { pictureInPictureToggle: false, liveDisplay: true },
+            liveui: true,
+            language: 'ar'
+        });
+        s24HideUntilPlaying(player);
+        if (src.kind === 'channel') s24ChannelGuard(player, frame);
+        s24WatchDown(player);
+        player.on('error', playing);   // رسالة «البث متوقف» من s24WatchDown تظهر بدل الغلاف
+        player.on('play', function () { S24Live.claim('event'); });
+        player.on(['playing', 'durationchange'], function () { setTimeout(syncBadge, 2100); });   // s24LiveMode يحسم بعد ثانيتين
+        player.ready(function () {
+            s24Skin(player);
+            var pr = player.play();
+            if (pr && pr.catch) pr.catch(function () {});
+            player.on('playing', playing);
+        });
+    }
+
+    function frame() {
+        if (!root) return;
+        if (player) { try { if (!player.isDisposed()) player.dispose(); } catch (x) {} player = null; }
+        var box = root.querySelector('.s24-ev-box');
+        var base = src.kind === 'channel'
+            ? 'https://www.youtube.com/embed/live_stream?channel=' + encodeURIComponent(src.id) + '&'
+            : 'https://www.youtube.com/embed/' + encodeURIComponent(src.id) + '?';
+        box.innerHTML = '<iframe src="' + base + 'autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=' +
+            encodeURIComponent(location.origin) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen frameborder="0" title="البث المباشر"></iframe>';
+        var f = box.querySelector('iframe');
+        f.addEventListener('load', playing);
+        S24Live.ytWatch(f, 'event');
+    }
+
+    // user = ضغط «دخول الموقع» (يُحفظ فلا يعود في الجلسة)، وإلا انتهى وقته
+    function close(user) {
+        if (!root) return;
+        clearTimeout(offT);
+        if (user && ev && !isPreview()) { try { sessionStorage.setItem(SKIP, sig(ev)); } catch (x) {} }
+        if (player) { try { if (!player.isDisposed()) player.dispose(); } catch (x) {} player = null; }
+        S24Live.unregister('event');
+        root.remove();
+        root = null;
+        document.documentElement.classList.remove('s24-event-on');
+        if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (x) {} }
+        try { if (window.gtag && user) window.gtag('event', 's24_big_event', { ev_action: 'enter_site' }); } catch (x) {}
+    }
+
+    // تصل إعدادات اللوحة مع كل جلب لـ live_stream/current (S24Live.apply)
+    document.addEventListener('s24:live-config', function (e) {
+        var st = e.detail || {};
+        var evt = st.event || (isPreview() ? { kind: 'main' } : null);
+        if (!evt) { if (root) close(false); return; }
+        if (isActive(evt) && (isPreview() || !skipped(evt))) show(evt, st);
+        else if (root) close(false);
+    });
+
+    return { isOn: function () { return !!root; }, close: close };
 })();
