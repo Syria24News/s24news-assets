@@ -2,6 +2,11 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
+   الإصدار 2.25 — 11 ديسمبر 2026: البث الحي بلا تقديم ولا تأخير — في المشغّلات الثلاثة (صفحة البث ومعها العائم، والجانبي،
+                والمرافق) يختفي شريط التقدم وزرّا ±10 ثوانٍ حين يكون المصدر بثاً حياً فعلاً (القناة دائماً، والفيديو برقم
+                إن قال يوتيوب إنه حي)، وتظهر شارة «● مباشر» بجانب ملء الشاشة: النقطة حمراء عند حافة البث ورمادية بعد
+                الإيقاف، والضغط عليها يعيد إلى اللحظة الحالية. الفيديو المسجّل في خانة البث وفيديو المقالات بأدواتهما كما هي.
+                وأيقونة الصوت يسار شريطه في كل المشغّلات (s24-main.css)
    الإصدار 2.24 — 9 ديسمبر 2026: زرّا ±10 ثوانٍ يتراكمان عند الضغط المتتالي (كانت الضغطة الثانية تضيع على الموبايل)،
                 ومؤشرا التقدم والصوت دائرتان على الشريط نفسه (s24-main.css)
 
@@ -1337,18 +1342,38 @@ function s24LiveEdge(player) {
     player.s24EdgeOn = true;
     player.on('timeupdate', function () {
         var d = player.duration(), isLive = false;
-        if (d === Infinity) isLive = !player.paused();   // يوتيوب بلّغ بمدة لا نهائية: لا يمكن حساب الموضع
+        if (!player.hasClass('s24-live')) isLive = false;   // 2.25: النقطة الحمراء للبث الحي وحده، لا لآخر الفيديو المسجّل
+        else if (d === Infinity) isLive = !player.paused();   // يوتيوب بلّغ بمدة لا نهائية: لا يمكن حساب الموضع
         else if (player.liveTracker && player.liveTracker.atLiveEdge()) isLive = true;
         else if (d > 0 && (d - player.currentTime()) < 20) isLive = true;
         player.toggleClass('is-at-live-edge', isLive);
     });
+    player.on('pause', function () { player.removeClass('is-at-live-edge'); });   // 2.25: رمادية فور الإيقاف
+}
+
+// 2.25: هل المصدر بث حي فعلاً؟ القناة (live_stream) دائماً حية، والفيديو برقم يُسأل عنه يوتيوب نفسه.
+// إن لم يُجب يوتيوب يُعامَل كفيديو مسجّل فتبقى أدوات التقديم (لا يخسر الفيديو المسجّل شيئاً)
+function s24IsLive(player) {
+    if (/live_stream/.test(player.currentSrc() || '')) return true;
+    if (player.duration() === Infinity) return true;
+    try {
+        var yt = player.tech(true).ytPlayer, vd = yt && yt.getVideoData && yt.getVideoData();
+        if (vd && vd.isLive) return true;
+    } catch (e) {}
+    return false;
+}
+// الصنف s24-live يُخفي شريط التقدم وزرّي ±10 ويُظهر شارة «● مباشر» (s24-main.css)
+function s24LiveMode(player) {
+    function check() { if (!player.isDisposed()) player.toggleClass('s24-live', s24IsLive(player)); }
+    player.on(['loadedmetadata', 'durationchange', 'playing'], check);
+    player.one('playing', function () { setTimeout(check, 2000); });   // بيانات يوتيوب قد تتأخر قليلاً
 }
 
 // ===== مظهر المشغّل (s24-skin): زرّا رجوع/تقديم 10 ثوانٍ وتعريب «مباشر» =====
 // vod (2.23): فيديو مسجّل (فيديو المقالة) — بلا النقطة الحمراء، فهي للبث المباشر وحده
 function s24Skin(player, vod) {
     player.addClass('s24-skin');
-    if (!vod) s24LiveEdge(player);
+    if (!vod) { s24LiveMode(player); s24LiveEdge(player); }
     if (window.videojs && videojs.addLanguage) videojs.addLanguage('ar', { 'LIVE': 'مباشر', 'Play': 'تشغيل', 'Pause': 'إيقاف', 'Mute': 'كتم', 'Unmute': 'صوت', 'Fullscreen': 'ملء الشاشة', 'Non-Fullscreen': 'خروج من ملء الشاشة' });
     var bar = player.getChild('controlBar');
     if (!bar || bar.getChild('s24Back')) return;
@@ -1371,6 +1396,19 @@ function s24Skin(player, vod) {
             player.currentTime(t);
             if (player.paused() && player.hasStarted()) player.trigger('timeupdate');
         });
+    });
+    if (vod) return;
+    // 2.25: شارة «● مباشر» بجانب ملء الشاشة — تظهر في البث الحي وحده (الصنف s24-live)، والضغط يعيد إلى اللحظة الحالية
+    var fs = bar.getChild('FullscreenToggle'), at = fs ? bar.children().indexOf(fs) : undefined;
+    var live = bar.addChild('button', { name: 's24LiveBadge' }, at);
+    live.addClass('s24-live-badge');
+    live.controlText('العودة إلى البث المباشر');
+    live.el().insertAdjacentHTML('afterbegin', '<span class="s24-live-dot" aria-hidden="true"></span><span class="s24-live-txt" aria-hidden="true">مباشر</span>');
+    live.on('click', function () {
+        var d = player.duration();
+        if (d === Infinity && player.liveTracker) player.liveTracker.seekToLiveEdge();
+        else if (d > 0) player.currentTime(d);
+        if (player.paused()) { var pr = player.play(); if (pr && pr.catch) pr.catch(function () {}); }
     });
 }
 
