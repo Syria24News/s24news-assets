@@ -2,6 +2,8 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
+   الإصدار 2.30 — 11 ديسمبر 2026: زر المشاركة على الشاشات الكبيرة وحدها (1024px فأكثر مع فأرة)؛ حُذف من الهاتف والتابلت والشاشات
+                الصغيرة بطلب حسان بعد أن لم يعمل على الهاتف، وحُذفت معه قائمة المشاركة في الجهاز
    الإصدار 2.29 — 11 ديسمبر 2026: زر المشاركة على الهاتف — إن لم تتوفر قائمة المشاركة في الجهاز أو رفضها المتصفح تُفتح نافذة
                 المشاركة نفسها (بحجم يناسب الهاتف) بدل أن يبدو الزر معطّلاً
    الإصدار 2.28 — 11 ديسمبر 2026: زر المشاركة في مشغّل صفحة البث وحده (rt-live-page-player) ويختفي حين يصير عائماً. على
@@ -1436,7 +1438,7 @@ function s24Skin(player, vod) {
 }
 
 // 2.28: زر المشاركة — في مشغّل صفحة البث وحده (لا في الجانبي ولا المرافق ولا الحدث الكبير، ويُخفى في العائم).
-// الهاتف: قائمة المشاركة في الجهاز. الكمبيوتر: نافذة فوق الفيديو. الرابط دائماً صفحة البث /p/live.html
+// 2.30: على الشاشات الكبيرة وحدها، ويفتح نافذة فوق الفيديو. الرابط دائماً صفحة البث /p/live.html
 function s24LiveShare(player, bar, at) {
     var btn = bar.addChild('button', { name: 's24Share' }, at);
     btn.addClass('s24-share');
@@ -1454,18 +1456,7 @@ function s24LiveShare(player, bar, at) {
     function close() { if (ov) { ov.remove(); ov = null; document.removeEventListener('keydown', key); } }
     btn.on('click', function () {
         if (ov) { close(); return; }
-        // 2.29: الهاتف — قائمة المشاركة في الجهاز أولاً؛ إن لم تتوفر أو رفضها المتصفح تُفتح النافذة نفسها
-        // (كانت الرفضات تُبتلع بصمت فيبدو الزر معطّلاً). إلغاء القارئ للقائمة (AbortError) لا يفتح شيئاً
-        var data = { title: title, url: url };
-        if (navigator.share && matchMedia('(hover: none)').matches && (!navigator.canShare || navigator.canShare(data))) {
-            try {
-                navigator.share(data).then(function () { track('native'); }, function (err) {
-                    if (!(err && err.name === 'AbortError')) open();
-                });
-            } catch (e) { open(); }
-            return;
-        }
-        open();
+        open();   // 2.30: الكمبيوتر وحده — الزر مخفي على الهاتف والشاشات الصغيرة (s24-main.css)
     });
     function open() {
         if (ov) return;

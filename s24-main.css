@@ -5772,6 +5772,8 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 .video-js.s24-skin .s24-share svg { width: 1.6em; height: 1.6em; fill: #fff; }
 .video-js.s24-skin .s24-share:hover svg, .video-js.s24-skin .s24-share:focus-visible svg { fill: #77bd1d; }
 .video-js.s24-skin .s24-share:focus-visible { outline: 2px solid #77bd1d; outline-offset: -2px; }
+/* 2.30: زر المشاركة على الشاشات الكبيرة وحدها — لا على الهاتف ولا التابلت ولا الشاشات الصغيرة */
+@media (max-width: 1023px), (hover: none) { .video-js.s24-skin .s24-share, .video-js .s24-share-ov { display: none !important; } }
 /* 2.28: زر المشاركة لا يظهر في المشغّل العائم */
 #main-video-placeholder.s24-float .video-js .s24-share, #main-video-placeholder.s24-float .s24-share-ov { display: none; }
 /* 2.28: نافذة المشاركة فوق الفيديو (صفحة البث، الكمبيوتر) — كل الخصائص مثبّتة كي لا يتسرّب تنسيق القالب */
