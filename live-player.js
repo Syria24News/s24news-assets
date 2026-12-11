@@ -2,6 +2,8 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
+   الإصدار 2.29 — 11 ديسمبر 2026: زر المشاركة على الهاتف — إن لم تتوفر قائمة المشاركة في الجهاز أو رفضها المتصفح تُفتح نافذة
+                المشاركة نفسها (بحجم يناسب الهاتف) بدل أن يبدو الزر معطّلاً
    الإصدار 2.28 — 11 ديسمبر 2026: زر المشاركة في مشغّل صفحة البث وحده (rt-live-page-player) ويختفي حين يصير عائماً. على
                 الكمبيوتر يفتح نافذة فوق الفيديو: عنوان، وأزرار دائرية (واتساب، تيليغرام، فيسبوك، إكس)، وخانة «رابط مباشر» بزر نسخ،
                 وتُغلق بـ ✕ أو Esc أو الضغط خارجها. على الهاتف قائمة المشاركة في الجهاز كما كانت. حُذف من المشغّلات الصغيرة
@@ -1452,10 +1454,21 @@ function s24LiveShare(player, bar, at) {
     function close() { if (ov) { ov.remove(); ov = null; document.removeEventListener('keydown', key); } }
     btn.on('click', function () {
         if (ov) { close(); return; }
-        if (navigator.share && matchMedia('(hover: none)').matches) {
-            navigator.share({ title: title, url: url }).then(function () { track('native'); }, function () {});
+        // 2.29: الهاتف — قائمة المشاركة في الجهاز أولاً؛ إن لم تتوفر أو رفضها المتصفح تُفتح النافذة نفسها
+        // (كانت الرفضات تُبتلع بصمت فيبدو الزر معطّلاً). إلغاء القارئ للقائمة (AbortError) لا يفتح شيئاً
+        var data = { title: title, url: url };
+        if (navigator.share && matchMedia('(hover: none)').matches && (!navigator.canShare || navigator.canShare(data))) {
+            try {
+                navigator.share(data).then(function () { track('native'); }, function (err) {
+                    if (!(err && err.name === 'AbortError')) open();
+                });
+            } catch (e) { open(); }
             return;
         }
+        open();
+    });
+    function open() {
+        if (ov) return;
         var u = encodeURIComponent(url), t = encodeURIComponent(title);
         var nets = [
             ['wa', 'واتساب', 'https://api.whatsapp.com/send?text=' + t + '%20' + u],
@@ -1493,7 +1506,7 @@ function s24LiveShare(player, bar, at) {
         player.el().appendChild(ov);
         document.addEventListener('keydown', key);
         ov.querySelector('.s24-share-x').focus();
-    });
+    }
     player.on('dispose', close);
     player.s24CloseShare = close;
 }
