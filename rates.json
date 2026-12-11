@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updated": "2026-12-11T11:11:43.175Z",
+  "updated": "2026-12-11T16:06:44.350Z",
   "source": {
     "market": "sptoday",
     "gold": "sptoday"
@@ -40,8 +40,8 @@
   "official": {},
   "gold": {
     "14": {
-      "buy": 10835,
-      "sell": 10990
+      "buy": 10719,
+      "sell": 10874
     },
     "18": {
       "buy": 13950,
@@ -56,5 +56,5 @@
       "sell": 19150
     }
   },
-  "ounceUsd": 3733.66
+  "ounceUsd": 3693.56
 }
