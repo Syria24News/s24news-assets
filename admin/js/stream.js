@@ -1,5 +1,8 @@
 /* ============================================================
    S24News — وحدة البث المباشر في لوحة التحكم (admin/js/stream.js)
+   الإصدار 1.7 — 11 ديسمبر 2026: «وضع الحدث الكبير» (live-player.js 2.26) — صندوق تحت النموذج: مصدر الحدث (البث الرئيسي
+                أو رابط آخر) وعنوانه ومدة الإطفاء الآلي، و«تشغيل الحدث» / «إيقاف الحدث» يُحفظان فوراً بعد التأكيد في الحقل
+                event وحده (merge). «حفظ» البث الرئيسي يحتفظ بالحقل event كما هو (كان setDoc الكامل سيحذفه)
    الإصدار 1.6 — 17 نوفمبر 2026: زر «★ اجعلها الرئيسية» بجانب كل قناة في الشريط — يجعلها البث الرئيسي
                 (صفحة البث + الجانبي + المصغّر) بضغطة وتأكيد، ويُحفظ فوراً بكتابة حقول البث الرئيسي وحدها (merge)
                 فلا يمسّ تعديلات الشريط غير المحفوظة؛ الغلاف لا يتغيّر؛ شارة «الرئيسية» على القناة المطابقة؛
@@ -23,6 +26,7 @@
      poster     صورة غلاف اختيارية (فارغ = الغلاف الحالي في الموقع)
      recent     آخر 8 أرقام مستخدمة [{ id, title, at }]
      channels   قنوات الشريط [{ name, kind 'video'|'channel', id, logo }] — حتى 10
+     event      وضع الحدث الكبير { on, kind 'main'|'video'|'channel', id, title, until (ملّي ثانية، 0 = بلا إطفاء), startedAt }
 
    مستند ثانٍ للقراءة فقط هنا: live_stream/health (يكتبه StreamWatch.gs بحساب الخدمة)
      checkedAt  وقت آخر فحص · down عدد المنقطعة · error خطأ الفحص · units وحدات يوتيوب
@@ -118,6 +122,10 @@ const MARKUP = `
       #stView .st-dot.warn{background:#e0a100}
       #stView .st-main{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:var(--brand,#77bd1d);color:var(--brand-ink,#fff);font-size:11px;font-weight:700;vertical-align:middle}
       #stView .st-rec.is-main{border:1px solid var(--brand,#77bd1d)}
+      #stView .st-ev{padding:16px;margin-bottom:14px;display:flex;flex-direction:column;gap:14px;border:1px solid rgba(119,189,29,.45)}
+      #stView .st-ev-state{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+      #stView .st-ev-on{color:#E71414;font-weight:700}
+      #stView .st-ev select{min-width:160px}
       #stView code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;background:rgba(119,189,29,.14);padding:1px 6px;border-radius:4px;font-size:.92em}
     </style>
 
@@ -135,6 +143,7 @@ const MARKUP = `
         <li>«آخر الأرقام المستخدمة» تعيد بثاً سابقاً بضغطة، وتحتفظ بآخر 8 أرقام فقط (يُحذف الأقدم تلقائياً). «استخدام» يضع الرقم وعنوانه في النموذج أعلاه، ولا يتغيّر شيء في الموقع حتى «حفظ». «حذف» يزيل رقماً منتهياً من القائمة فوراً بعد رسالة التأكيد، ولا يظهر بجانب الرقم الحالي. القائمة لا تؤثر في الموقع.</li>
         <li><b>مراقبة المحطات:</b> اللوحة المركزية تفحص البث الرئيسي وقنوات الشريط كل 3 ساعات تقريباً، وتعرض النتيجة في صندوق أعلى هذا التبويب: الأحمر يعني أن البث انقطع (انتهى، أو حُذف، أو مُنع عرضه، أو لا بث في القناة)، فضع رقماً جديداً واحفظ. النقطة بجانب كل قناة في الشريط تعرض حالتها. للفحص فوراً: مركز الحصص في اللوحة المركزية ← «مراقبة البث» ← «فحص الآن».</li>
         <li><b>«★ اجعلها الرئيسية»:</b> بجانب كل قناة في الشريط. يجعلها البث الرئيسي في صفحة البث والمشغّل الجانبي في الرئيسية والمصغّر في الموبايل، ويُحفظ فوراً بعد رسالة التأكيد (لا يحتاج «حفظ»)، ويجعل الحالة «على الهواء». الغلاف لا يتغيّر. القناة الرئيسية تحمل شارة «الرئيسية» وتبقى في الشريط بمكانها.</li>
+        <li><b>وضع الحدث الكبير:</b> في صندوقه تحت النموذج. يحوّل الصفحة الرئيسية كلها إلى شاشة فيديو واحدة (خلفية داكنة، وشعار القناة علامةً مائية، وزر «دخول الموقع» لمن يريد الأخبار). اختر المصدر: «البث الرئيسي» (ما هو محفوظ أعلاه) أو «رابط آخر» (رابط فيديو أو بث من يوتيوب أو معرّف قناة <code>UC...</code>)، واكتب العنوان الظاهر فوق الفيديو، واختر متى يُطفأ وحده. جرّب الشكل أولاً بـ«معاينة»، ثم «تشغيل الحدث». يصل إلى الزوار خلال 15 دقيقة على الأكثر، ويختفي عند موعد الإطفاء فوراً. «إيقاف الحدث» يختفي خلال 15 دقيقة.</li>
         <li><b>قنوات الشريط:</b> تظهر تحت الشاشة في صفحة البث ويختار منها الزائر. الصق رابط بث القناة (أو معرّفها <code>UC...</code>) واسمها، ثم «إضافة» ثم «حفظ». القناة بمعرّف <code>UC</code> تحتاج رابط شعار، وإلا ظهر الحرف الأول من اسمها. جرّب كل قناة بعد إضافتها، فبعض القنوات تمنع عرض بثها خارج يوتيوب. «تعديل» يملأ الحقول بالقناة لتغيير رابطها أو اسمها أو شعارها دون حذفها، ثم «حفظ التعديل» ثم «حفظ».</li>
       </ol>
     </details>
@@ -198,6 +207,47 @@ const MARKUP = `
         <button class="btn btn-primary" id="stSave" type="button">حفظ</button>
         <span class="hint" id="stMsg"></span>
       </div>
+    </div>
+
+    <div class="card st-ev" id="stEv">
+      <div class="st-ev-state"><b>وضع الحدث الكبير</b><span id="stEvState" class="hint"></span></div>
+      <div class="field"><span>مصدر الحدث</span>
+        <div class="st-chips">
+          <label class="st-chip"><input type="radio" name="stEvSrc" value="main"><span>البث الرئيسي</span></label>
+          <label class="st-chip"><input type="radio" name="stEvSrc" value="link"><span>رابط آخر</span></label>
+        </div>
+      </div>
+      <div class="st-row" id="stEvLinkBox" hidden>
+        <label class="field"><span>رابط الفيديو أو البث من يوتيوب، أو معرّف القناة</span>
+          <input class="input" id="stEvLink" dir="ltr" placeholder="youtube.com/watch?v=... أو UC...">
+        </label>
+      </div>
+      <div class="st-preview" id="stEvPreview"></div>
+      <div class="st-row">
+        <label class="field"><span>العنوان فوق الفيديو</span>
+          <input class="input" id="stEvTitle" maxlength="${TITLE_MAX}" placeholder="مثال: جلسة مجلس الشعب الافتتاحية">
+          <small class="hint">فارغ = عنوان البث الرئيسي، وإلا «البث المباشر».</small>
+        </label>
+        <label class="field"><span>يُطفأ وحده بعد</span>
+          <select class="input" id="stEvHours">
+            <option value="1">ساعة</option>
+            <option value="2" selected>ساعتين</option>
+            <option value="3">3 ساعات</option>
+            <option value="6">6 ساعات</option>
+            <option value="12">12 ساعة</option>
+            <option value="24">يوم كامل</option>
+            <option value="0">لا يُطفأ وحده</option>
+          </select>
+        </label>
+      </div>
+      <div class="st-row" style="align-items:center">
+        <button class="btn btn-primary" id="stEvOn" type="button">تشغيل الحدث</button>
+        <button class="btn" id="stEvOff" type="button">إيقاف الحدث</button>
+        <button class="btn" id="stEvSaveOnly" type="button">حفظ دون تشغيل</button>
+        <a class="btn" href="${SITE}/?s24event=preview" target="_blank" rel="noopener">معاينة</a>
+        <span class="hint" id="stEvMsg"></span>
+      </div>
+      <small class="hint">«معاينة» تعرض في الرئيسية آخر إعدادات محفوظة لك وحدك، ولو كان الحدث غير مُشغّل. احفظ أولاً بـ«حفظ دون تشغيل» إن غيّرت شيئاً.</small>
     </div>
 
     <div class="card toolbar">
@@ -266,6 +316,7 @@ export default {
       recentList = Array.isArray(data.recent) ? data.recent.slice() : [];
       renderChannels();
       syncMode();
+      fillEvent();
     }
 
     function syncMode() {
@@ -450,6 +501,98 @@ export default {
         lines.join('') + '</div>';
     }
 
+    /* ============ وضع الحدث الكبير (1.7) ============ */
+    const evOf = () => (data.event && typeof data.event === 'object' ? data.event : {});
+    const evLive = (e) => e.on === true && (!e.until || Date.now() < e.until);
+    const hhmm = (ms) => new Date(ms).toLocaleString('ar-SY-u-nu-latn', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
+
+    function fillEvent() {
+      const e = evOf();
+      const link = e.kind === 'video' ? 'https://www.youtube.com/watch?v=' + e.id : e.kind === 'channel' ? e.id : '';
+      setRadio('stEvSrc', link ? 'link' : 'main');
+      $('stEvLink').value = link || '';
+      $('stEvTitle').value = e.title || '';
+      if (e.hours != null) $('stEvHours').value = String(e.hours);
+      syncEvSrc();
+      renderEvent();
+    }
+    function syncEvSrc() {
+      const link = radio('stEvSrc') === 'link';
+      $('stEvLinkBox').hidden = !link;
+      const box = $('stEvPreview');
+      if (!link) {
+        box.innerHTML = '<span class="hint">يعرض ' + (data.mode === 'channel' ? 'بث قناتك' : 'الفيديو المحفوظ أعلاه') + ' كما في صفحة البث.</span>';
+        return;
+      }
+      const raw = $('stEvLink').value.trim();
+      const vid = parseVideoId(raw), cid = vid ? '' : parseChannelId(raw);
+      box.innerHTML = !raw ? '' : vid
+        ? '<img src="' + thumb(vid) + '" alt="" loading="lazy"><div><span class="st-ok">الرقم:</span> <code>' + esc(vid) + '</code></div>'
+        : cid ? '<span class="st-ok">معرّف قناة:</span> <code>' + esc(cid) + '</code>'
+        : '<span class="st-bad">لم أجد رقم فيديو ولا معرّف قناة (UC...) في هذا الرابط.</span>';
+    }
+    function renderEvent() {
+      const e = evOf();
+      $('stEvState').innerHTML = evLive(e)
+        ? '<span class="st-ev-on">● يعمل الآن</span>' + (e.until ? ' · يُطفأ ' + esc(hhmm(e.until)) : ' · بلا إطفاء آلي')
+        : e.on === true ? 'انتهى وقته وأُطفئ وحده' : 'غير مُشغّل';
+      $('stEvOff').disabled = !evLive(e);
+    }
+    // يقرأ النموذج؛ null = خطأ كُتب في الرسالة
+    function readEvent() {
+      const msg = $('stEvMsg');
+      const title = clean($('stEvTitle').value, TITLE_MAX);
+      const hours = Number($('stEvHours').value) || 0;
+      let kind = 'main', id = '';
+      if (radio('stEvSrc') === 'link') {
+        const raw = $('stEvLink').value.trim();
+        const vid = parseVideoId(raw), cid = vid ? '' : parseChannelId(raw);
+        if (!vid && !cid) { msg.textContent = 'الصق رابط فيديو أو بث صحيحاً، أو معرّف قناة يبدأ بـ UC.'; return null; }
+        kind = vid ? 'video' : 'channel'; id = vid || cid;
+      }
+      return { kind, id, title, hours };
+    }
+    async function saveEvent(turnOn, btn) {
+      const msg = $('stEvMsg');
+      const f = readEvent();
+      if (!f) return;
+      const cur = evOf();
+      let ev;
+      if (turnOn === true) {
+        if (f.kind === 'main' && data.onAir === false) { msg.textContent = 'البث الرئيسي «متوقف» أعلاه: شغّله أولاً، أو اختر «رابط آخر».'; return; }
+        if (f.kind === 'main' && !data.mode) { msg.textContent = 'لا بث رئيسياً محفوظاً بعد: احفظ البث أعلاه أولاً، أو اختر «رابط آخر».'; return; }
+        const now = Date.now();
+        const until = f.hours ? now + f.hours * 3600000 : 0;
+        if (!confirm('تشغيل وضع الحدث الكبير؟\n\nتتحول الصفحة الرئيسية كلها إلى شاشة الفيديو ' +
+          (until ? 'حتى ' + hhmm(until) : 'بلا إطفاء آلي') + '، وتصل إلى الزوار خلال 15 دقيقة على الأكثر.')) return;
+        ev = { on: true, kind: f.kind, id: f.id, title: f.title, hours: f.hours, until, startedAt: now };
+      } else if (turnOn === false) {
+        if (!confirm('إيقاف وضع الحدث الكبير؟\n\nتعود الرئيسية كما كانت خلال 15 دقيقة على الأكثر.')) return;
+        ev = Object.assign({}, cur, { on: false });
+      } else {
+        // حفظ دون تشغيل: الإعدادات للمعاينة، والحالة كما هي (إن كان يعمل يبقى يعمل بالإعدادات الجديدة)
+        ev = Object.assign({}, cur, { kind: f.kind, id: f.id, title: f.title, hours: f.hours, on: cur.on === true && evLive(cur) });
+        if (!('until' in ev)) ev.until = 0;
+        if (!('startedAt' in ev)) ev.startedAt = 0;
+      }
+      if (btn) btn.disabled = true;
+      try {
+        const r = await commit(setDoc(streamRef(), { event: ev, updatedAt: serverTimestamp() }, { merge: true }));
+        data = Object.assign({}, data, { event: ev });
+        renderEvent();
+        msg.textContent = r.queued ? 'حُفظ على الجهاز، ويُرسل عند عودة الاتصال.'
+          : turnOn === true ? 'الحدث يعمل. يظهر للزوار خلال 15 دقيقة على الأكثر.'
+          : turnOn === false ? 'أُوقف الحدث. تعود الرئيسية خلال 15 دقيقة على الأكثر.'
+          : 'حُفظت الإعدادات. «معاينة» تعرضها الآن.';
+        toast(turnOn === true ? 'وضع الحدث الكبير يعمل' : turnOn === false ? 'أُوقف وضع الحدث الكبير' : 'حُفظت إعدادات الحدث');
+      } catch (e) {
+        toast('تعذّر الحفظ: ' + errText(e), true);
+      } finally {
+        if (btn) btn.disabled = false;
+        renderEvent();
+      }
+    }
+
     /* ============ العرض ============ */
     function kpi(label, value) {
       return '<div class="card kpi"><div class="label">' + label + '</div><div class="value">' + esc(String(value)) + '</div></div>';
@@ -461,7 +604,9 @@ export default {
       $('stKpis').innerHTML =
         kpi('الحالة', !exists ? 'لم يُضبط بعد' : (data.onAir === false ? 'متوقف' : 'على الهواء')) +
         kpi('المصدر', !exists ? '—' : (data.mode === 'channel' ? 'قناتي' : 'فيديو محدد')) +
-        kpi('آخر تعديل', data.updatedAt ? fmtDate(data.updatedAt) : '—');
+        kpi('آخر تعديل', data.updatedAt ? fmtDate(data.updatedAt) : '—') +
+        kpi('الحدث الكبير', evLive(evOf()) ? 'يعمل' : 'مُطفأ');
+      renderEvent();
       $('stInfo').textContent = !exists
         ? 'لم يُحفظ شيء بعد: الموقع يعمل الآن بالرقم المكتوب في القالب.'
         : 'آخر تحميل: ' + fmtDate(loadedAt);
@@ -504,6 +649,7 @@ export default {
       }
 
       const payload = { mode, onAir, videoId, channelId, title, poster, recent, channels, updatedAt: serverTimestamp() };
+      if (data.event) payload.event = data.event;   // 1.7: setDoc الكامل كان سيحذف إعدادات الحدث الكبير
       const btn = $('stSave');
       btn.disabled = true; msg.textContent = 'جارٍ الحفظ…';
       try {
@@ -551,6 +697,11 @@ export default {
     ['stVideo', 'stChannel'].forEach((id) => $(id).addEventListener('input', () => { dirty = true; preview(); }));
     ['stTitle', 'stPoster'].forEach((id) => $(id).addEventListener('input', () => { dirty = true; }));
     $('stSave').addEventListener('click', save);
+    root.addEventListener('change', (e) => { if (e.target.name === 'stEvSrc') syncEvSrc(); });
+    $('stEvLink').addEventListener('input', syncEvSrc);
+    $('stEvOn').addEventListener('click', (e) => saveEvent(true, e.currentTarget));
+    $('stEvOff').addEventListener('click', (e) => saveEvent(false, e.currentTarget));
+    $('stEvSaveOnly').addEventListener('click', (e) => saveEvent(null, e.currentTarget));
     $('stChAdd').addEventListener('click', addChannel);
     $('stChCancel').addEventListener('click', () => { endEdit(); renderChannels(); $('stMsg').textContent = ''; });
     $('stChList').addEventListener('click', (e) => {

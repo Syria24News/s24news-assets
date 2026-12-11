@@ -5804,3 +5804,46 @@ body.item-page .post-body .s24-vp.s24-vp .video-js video {
 @container (max-width: 414px) { .story-empty-btn-pre { display: none; } }
 @container (max-width: 352px) { .story-empty-motto { display: none; } }
 @container (max-width: 280px) { .story-empty-in { padding: 0 10px; gap: 8px; } .story-empty-name { font-size: 16px; } }
+
+/* ===== وضع الحدث الكبير (live-player.js 2.26، S24Event) — 11 ديسمبر 2026 =====
+   طبقة تملأ الشاشة فوق الرئيسية: خلفية داكنة بلمسة خضراء، شعار القناة علامةً مائية، الفيديو في المنتصف بتوهج أخضر */
+html.s24-event-on, html.s24-event-on body { overflow: hidden !important; }
+.s24-event { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; direction: rtl; color: #fff; font-family: var(--font-main); background: radial-gradient(ellipse at 50% 42%, #14230f 0%, #0b120a 52%, #050705 100%); animation: s24EvIn .35s ease; }
+@keyframes s24EvIn { from { opacity: 0; } to { opacity: 1; } }
+.s24-ev-wm { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.s24-ev-wm span { width: min(72vmin, 640px); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: var(--sy-green, #77bd1d); opacity: .07; }
+.s24-ev-wm img { width: 86%; height: auto; }
+.s24-ev-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 10px 18px; background: linear-gradient(to bottom, rgba(0,0,0,.6), rgba(0,0,0,0)); opacity: .4; transition: opacity .25s ease; }
+.s24-event:hover .s24-ev-top, .s24-ev-top:focus-within { opacity: 1; }
+@media (hover: none) { .s24-ev-top { opacity: .9; } }
+.s24-ev-logo { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; background: var(--sy-green, #77bd1d); }
+.s24-ev-logo img { width: 88%; height: auto; }
+.s24-ev-prev { padding: 3px 10px; border-radius: 999px; background: #e0a100; color: #111; font-size: 12px; font-weight: 700; }
+.s24-ev-enter { margin-inline-start: auto; padding: 7px 18px; border: 1px solid rgba(255,255,255,.4); border-radius: 999px; background: rgba(255,255,255,.08); color: #fff; font-family: var(--font-main); font-size: 14px; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s; }
+.s24-ev-enter:hover, .s24-ev-enter:focus-visible { background: var(--sy-green, #77bd1d); border-color: var(--sy-green, #77bd1d); outline: none; }
+.s24-ev-stage { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 4px 18px 32px; }
+.s24-ev-head, .s24-ev-frame { width: min(100%, calc((100vh - 190px) * 16 / 9), 1280px); }
+.s24-ev-head { display: flex; align-items: center; gap: 12px; }
+.s24-ev-badge { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border-radius: 6px; background: var(--color-red, #E71414); font-size: 14px; font-weight: 700; }
+.s24-ev-badge[hidden] { display: none; }
+.s24-ev-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: s24EvDot 1.4s ease-in-out infinite; }
+@keyframes s24EvDot { 50% { opacity: .35; } }
+.s24-ev-title { margin: 0; color: #fff; font-family: var(--font-title, var(--font-main)); font-size: clamp(18px, 2.3vw, 30px); font-weight: 700; line-height: 1.45; }
+.s24-ev-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 12px; background: #000; box-shadow: 0 0 0 1px rgba(119,189,29,.4), 0 0 52px rgba(119,189,29,.3), 0 22px 60px rgba(0,0,0,.65); }
+.s24-ev-box, .s24-ev-box iframe, .s24-ev-box .video-js { position: absolute; inset: 0; width: 100% !important; height: 100% !important; border: 0; }
+.s24-ev-cover { position: absolute; inset: 0; z-index: 1; display: block; width: 100%; margin: 0; padding: 0; border: 0; background: #000; cursor: pointer; }
+.s24-ev-cover img { width: 100%; height: 100%; object-fit: cover; opacity: .88; }
+.s24-ev-play { position: absolute; top: 50%; left: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; background: var(--sy-green, #77bd1d); box-shadow: 0 0 0 9px rgba(119,189,29,.25), 0 8px 26px rgba(0,0,0,.5); transition: transform .2s ease; }
+.s24-ev-play::before { content: ''; position: absolute; top: 50%; left: 55%; transform: translate(-50%, -50%); border-style: solid; border-width: 16px 0 16px 26px; border-color: transparent transparent transparent #fff; }
+.s24-ev-cover:hover .s24-ev-play, .s24-ev-cover:focus-visible .s24-ev-play { transform: scale(1.08); }
+.s24-ev-cover:focus-visible { outline: 3px solid var(--sy-green, #77bd1d); outline-offset: -3px; }
+.s24-event.is-loading .s24-ev-play { animation: s24EvDot 1s ease-in-out infinite; }
+.s24-event.is-playing .s24-ev-cover { display: none; }
+@media (max-width: 768.98px) {
+  .s24-ev-top { padding: 8px 12px; }
+  .s24-ev-stage { justify-content: flex-start; padding: 7vh 0 24px; }
+  .s24-ev-head { width: 100%; padding-inline: 14px; }
+  .s24-ev-frame { width: 100%; border-radius: 0; }
+  .s24-ev-play { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
+  .s24-ev-play::before { border-width: 12px 0 12px 20px; }
+}
