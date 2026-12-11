@@ -2,6 +2,10 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
+   الإصدار 2.27 — 11 ديسمبر 2026: شريط البث الحي بنمط الجزيرة (الترتيب فقط، بألوان الموقع) — شريط أسود ثابت وفوقه خط أخضر
+                رفيع (رمادي عند الإيقاف أو بعيداً عن اللحظة الحالية)، «● مباشر» بجانب الصوت يساراً، وزر مشاركة وملء الشاشة
+                يميناً، وشريط الصوت يظهر عند المرور، وزر صوت دائري أعلى يسار الصورة حين يعمل البث مكتوماً. للبث الحي وحده
+                (الصنف s24-live)؛ الفيديو المسجّل وفيديو المقالات كما هما. لا قائمة جودة: يوتيوب لا يسمح للمواقع باختيارها
    الإصدار 2.26 — 11 ديسمبر 2026: «وضع الحدث الكبير» (S24Event، آخر الملف) — مفتاح في تبويب «البث» في لوحة 24 (الحقل event
                 في live_stream/current) يحوّل الرئيسية إلى شاشة فيديو واحدة: خلفية داكنة وشعار القناة علامةً مائية، والفيديو
                 في المنتصف بتوهج أخضر وفوقه «● مباشر» والعنوان، وشريط علوي خافت فيه الشعار و«دخول الموقع». يُطفأ وحده عند
@@ -1407,8 +1411,9 @@ function s24Skin(player, vod) {
         });
     });
     if (vod) return;
-    // 2.25: شارة «● مباشر» بجانب ملء الشاشة — تظهر في البث الحي وحده (الصنف s24-live)، والضغط يعيد إلى اللحظة الحالية
-    var fs = bar.getChild('FullscreenToggle'), at = fs ? bar.children().indexOf(fs) : undefined;
+    // 2.25: شارة «● مباشر» — تظهر في البث الحي وحده (الصنف s24-live)، والضغط يعيد إلى اللحظة الحالية
+    // 2.27: مكانها بجانب الصوت يساراً (كان بجانب ملء الشاشة)
+    var vpn = bar.getChild('VolumePanel'), at = vpn ? bar.children().indexOf(vpn) + 1 : undefined;
     var live = bar.addChild('button', { name: 's24LiveBadge' }, at);
     live.addClass('s24-live-badge');
     live.controlText('العودة إلى البث المباشر');
@@ -1419,6 +1424,81 @@ function s24Skin(player, vod) {
         else if (d > 0) player.currentTime(d);
         if (player.paused()) { var pr = player.play(); if (pr && pr.catch) pr.catch(function () {}); }
     });
+    s24LiveShare(player, bar, at === undefined ? undefined : at + 1);
+    s24UnmuteBtn(player);
+}
+
+// 2.27: زر المشاركة في شريط البث الحي — قائمة المشاركة في الجهاز إن وُجدت (الهاتف)، وإلا قائمة صغيرة فوق الزر.
+// الرابط دائماً صفحة البث /p/live.html أياً كان المشغّل
+function s24LiveShare(player, bar, at) {
+    var btn = bar.addChild('button', { name: 's24Share' }, at);
+    btn.addClass('s24-share');
+    btn.controlText('مشاركة البث');
+    btn.el().insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.2 1l-7-4a3 3 0 0 0 0-2l7-4A3 3 0 1 0 15 5l-7 4a3 3 0 1 0 0 6l7 4a3 3 0 1 0 3-3z"/></svg>');
+    var url = location.origin + '/p/live.html', title = 'البث المباشر — سوريا 24', menu = null;
+    function track(how) { try { if (window.gtag) gtag('event', 's24_live_share', { method: how }); } catch (e) {} }
+    function close() { if (menu) { menu.remove(); menu = null; document.removeEventListener('click', outside, true); } }
+    function outside(e) { if (menu && !menu.contains(e.target) && !btn.el().contains(e.target)) close(); }
+    btn.on('click', function () {
+        if (menu) { close(); return; }
+        if (navigator.share && matchMedia('(hover: none)').matches) {
+            navigator.share({ title: title, url: url }).then(function () { track('native'); }, function () {});
+            return;
+        }
+        var u = encodeURIComponent(url), t = encodeURIComponent(title);
+        var items = [
+            ['واتساب', 'https://api.whatsapp.com/send?text=' + t + '%20' + u],
+            ['تيليغرام', 'https://t.me/share/url?url=' + u + '&text=' + t],
+            ['فيسبوك', 'https://www.facebook.com/sharer/sharer.php?u=' + u],
+            ['إكس', 'https://twitter.com/intent/tweet?url=' + u + '&text=' + t]
+        ];
+        menu = document.createElement('div');
+        menu.className = 's24-share-menu';
+        menu.setAttribute('role', 'menu');
+        menu.innerHTML = items.map(function (it) {
+            return '<a role="menuitem" href="' + it[1] + '" target="_blank" rel="noopener" data-m="' + it[0] + '">' + it[0] + '</a>';
+        }).join('') + '<button type="button" role="menuitem" data-m="copy">نسخ الرابط</button>';
+        menu.addEventListener('click', function (e) {
+            var a = e.target.closest('[data-m]');
+            if (!a) return;
+            if (a.dataset.m === 'copy') {
+                e.preventDefault();
+                var done = function () { a.textContent = 'نُسخ الرابط'; track('copy'); setTimeout(close, 900); };
+                if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { prompt('انسخ الرابط', url); close(); });
+                else { prompt('انسخ الرابط', url); close(); }
+                return;
+            }
+            track(a.dataset.m);
+            setTimeout(close, 0);
+        });
+        player.el().appendChild(menu);
+        setTimeout(function () { document.addEventListener('click', outside, true); }, 0);
+    });
+    player.on('dispose', close);
+}
+
+// 2.27: زر صوت دائري أعلى يسار الصورة — يظهر في البث الحي حين يعمل مكتوماً (التشغيل التلقائي)، ويختفي بعد تشغيل الصوت
+function s24UnmuteBtn(player) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 's24-unmute';
+    b.title = 'تشغيل الصوت';
+    b.setAttribute('aria-label', 'تشغيل الصوت');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z"/></svg>';
+    player.el().appendChild(b);
+    function sync() {
+        if (player.isDisposed()) return;
+        player.toggleClass('s24-muted', !!(player.muted() || player.volume() === 0));
+    }
+    b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        player.muted(false);
+        if (player.volume() === 0) player.volume(1);
+        if (player.paused()) { var pr = player.play(); if (pr && pr.catch) pr.catch(function () {}); }
+        sync();
+    });
+    player.on(['volumechange', 'playing', 'loadedmetadata'], sync);
+    sync();
 }
 
 // دوال التشغيل

@@ -5703,7 +5703,7 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 .video-js.s24-skin.s24-live .s24-seek,
 .video-js.s24-skin.s24-live .vjs-seek-to-live-control { display: none !important; }
 .video-js.s24-skin .s24-live-badge { display: none; }
-.video-js.s24-skin.s24-live .s24-live-badge { display: flex; align-items: center; justify-content: center; gap: .5em; width: auto; padding: 0 .7em; margin-inline-start: auto; cursor: pointer; font-family: var(--font-main); font-size: 13px; font-weight: 600; color: #fff; }
+.video-js.s24-skin.s24-live .s24-live-badge { display: flex; align-items: center; justify-content: center; gap: .5em; width: auto; padding: 0 .7em; cursor: pointer; font-family: var(--font-main); font-size: 13px; font-weight: 600; color: #fff; }
 .video-js.s24-skin .s24-live-dot { width: .6em; height: .6em; border-radius: 50%; background: #9aa3a0; flex: none; }
 .video-js.s24-skin.is-at-live-edge .s24-live-dot { background: var(--color-red); box-shadow: 0 0 6px rgba(231, 20, 20, 0.9); }
 .video-js.s24-skin .s24-live-badge:hover .s24-live-txt, .video-js.s24-skin .s24-live-badge:focus-visible .s24-live-txt { color: #77bd1d; }
@@ -5718,11 +5718,43 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 .video-js.s24-skin .vjs-duration { padding-right: .7em; opacity: .85; }
 /* شريط الصوت مفتوح دائماً بجانب أيقونته على الكمبيوتر (كان يظهر عند مرور الفأرة فقط) */
 @media (hover: hover) and (min-width: 769px) {
-  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal { width: 9em !important; transition: none; }
-  .video-js.s24-skin .vjs-volume-panel .vjs-volume-control.vjs-volume-horizontal { width: 5em !important; height: 100%; margin: 0 !important; opacity: 1 !important; visibility: visible !important; transition: none; }
+  .video-js.s24-skin:not(.s24-live) .vjs-volume-panel.vjs-volume-panel-horizontal { width: 9em !important; transition: none; }
+  .video-js.s24-skin:not(.s24-live) .vjs-volume-panel .vjs-volume-control.vjs-volume-horizontal { width: 5em !important; height: 100%; margin: 0 !important; opacity: 1 !important; visibility: visible !important; transition: none; }
 }
 @media (max-width: 768.98px) {
   .video-js.s24-skin .vjs-current-time, .video-js.s24-skin .vjs-time-divider, .video-js.s24-skin .vjs-duration, .video-js.s24-skin.s24-live .s24-live-badge { font-size: 12px; }
+}
+
+/* ===== 11 ديسمبر 2026 (live-player 2.27): شريط البث الحي بنمط الجزيرة، بألوان الموقع — للصنف s24-live وحده ===== */
+.video-js.s24-skin.s24-live .vjs-control-bar { background: #000; }
+/* خط رفيع فوق الشريط: أخضر عند اللحظة الحالية، رمادي عند الإيقاف أو بعيداً عنها. لا يُسحب (البث بلا تقديم) */
+.video-js.s24-skin.s24-live .vjs-control-bar::before { content: ""; position: absolute; left: 0; right: 0; top: -3px; height: 3px; background: rgba(255,255,255,0.35); pointer-events: none; }
+.video-js.s24-skin.s24-live.is-at-live-edge .vjs-control-bar::before { background: #77bd1d; }
+/* شريط الصوت يظهر عند المرور على أيقونته (الكمبيوتر) */
+@media (hover: hover) and (min-width: 769px) {
+  .video-js.s24-skin.s24-live .vjs-volume-panel.vjs-volume-panel-horizontal { width: 3em; transition: width .15s; }
+  .video-js.s24-skin.s24-live .vjs-volume-panel.vjs-volume-panel-horizontal:hover,
+  .video-js.s24-skin.s24-live .vjs-volume-panel.vjs-volume-panel-horizontal:focus-within,
+  .video-js.s24-skin.s24-live .vjs-volume-panel.vjs-volume-panel-horizontal.vjs-hover { width: 9em; }
+  .video-js.s24-skin.s24-live .vjs-volume-panel:focus-within .vjs-volume-control.vjs-volume-horizontal { visibility: visible; opacity: 1; position: relative; width: 5em; margin: 0; }
+}
+/* زر المشاركة: أول المجموعة اليمنى، قبل ملء الشاشة */
+.video-js.s24-skin .s24-share { display: none; }
+.video-js.s24-skin.s24-live .s24-share { display: flex; align-items: center; justify-content: center; width: 3em; margin-inline-start: auto; cursor: pointer; }
+.video-js.s24-skin .s24-share svg { width: 1.6em; height: 1.6em; fill: #fff; }
+.video-js.s24-skin .s24-share:hover svg, .video-js.s24-skin .s24-share:focus-visible svg { fill: #77bd1d; }
+.video-js .s24-share-menu { position: absolute; right: 3.5em; bottom: 4.2em; z-index: 5; direction: rtl; display: grid; gap: 2px; min-width: 150px; padding: 6px; border-radius: 10px; background: rgba(14,18,15,0.96); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+.video-js .s24-share-menu a, .video-js .s24-share-menu button { display: block; padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: #fff; font-family: var(--font-main); font-size: 14px; line-height: 1.4; text-align: right; text-decoration: none; cursor: pointer; }
+.video-js .s24-share-menu a:hover, .video-js .s24-share-menu button:hover,
+.video-js .s24-share-menu a:focus-visible, .video-js .s24-share-menu button:focus-visible { background: rgba(119,189,29,0.22); outline: none; }
+/* زر الصوت الدائري أعلى يسار الصورة: حين يعمل البث مكتوماً */
+.video-js .s24-unmute { display: none; }
+.video-js.s24-skin.s24-live.s24-muted.vjs-has-started .s24-unmute { display: flex; align-items: center; justify-content: center; position: absolute; left: 12px; top: 12px; z-index: 3; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,0.55); color: #fff; cursor: pointer; }
+.video-js .s24-unmute svg { width: 20px; height: 20px; fill: currentColor; }
+.video-js .s24-unmute:hover, .video-js .s24-unmute:focus-visible { background: rgba(0,0,0,0.75); color: #77bd1d; outline: none; }
+@media (max-width: 768.98px) {
+  .video-js.s24-skin.s24-live.s24-muted.vjs-has-started .s24-unmute { left: 8px; top: 8px; width: 34px; height: 34px; }
+  .video-js .s24-unmute svg { width: 18px; height: 18px; }
 }
 
 /* ===== مشغّل فيديو المقالات (.s24-vp، live-player.js 2.23 — 9 ديسمبر 2026) =====
