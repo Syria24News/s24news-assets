@@ -310,7 +310,7 @@
     '.s24fx-tabs button:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(119,189,29,.35)}',
     '.s24fx-meta{font-size:14px;opacity:.8;margin-bottom:14px}',
     '.s24fx-meta b{font-weight:600}',
-    '.s24fx-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:22px}',
+    '.s24fx-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:22px}',
     '.s24fx-card{padding:14px 12px;border:1px solid rgba(128,128,128,.25);border-radius:8px}',
     '.s24fx-card em{display:block;font-style:normal;font-size:13px;opacity:.75;margin-bottom:4px}',
     '.s24fx-card strong{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;font-family:var(--font-title,inherit)}',
