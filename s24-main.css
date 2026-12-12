@@ -5948,5 +5948,6 @@ html.s24-event-on, html.s24-event-on body { overflow: hidden !important; }
 #sy-video-grid .sy-v-title { line-height: 1.6; }
 @media (max-width: 600px) {
   #sy-video-grid { grid-template-columns: minmax(0, 1fr); margin: 0 8px 10px; }
-  .sy-videoclub-wrapper { padding: 0 0 15px; }
+  /* ‏#Blog1 لأن قاعدة القالب (padding:15px) تأتي بعد هذا الملف فتغلب القاعدة المساوية لها */
+  #Blog1 .sy-videoclub-wrapper { padding: 0 0 15px; }
 }
