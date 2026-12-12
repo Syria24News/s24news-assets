@@ -3878,11 +3878,6 @@ body.item-page .post-body > .s24-cover-injected:has(~ div[dir="rtl"] .s24-galler
 body.item-page .post-body .separator.s24-cover-injected[style*="display: none"] {
     display: none !important;
 }
-/* 12. مسافة 25px تحت صورة الغلاف في المقالة — كانت تُكتب سطرياً بسكربت في القالب
-   (حُذف 12 ديسمبر 2026 لأن إخفاء الغلاف فيه مكرر مع s24DetectArticleType) */
-body.item-page .post-body .s24-cover-injected {
-    margin: 0 0 25px;
-}
 /* --- نهاية S24News Swiper Gallery System --- */
 
 
