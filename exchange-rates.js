@@ -325,6 +325,12 @@
     '.s24fx-table td:first-child,.s24fx-table th:first-child{text-align:right;white-space:nowrap}',
     '.s24fx-table td small{display:block;font-size:12px;opacity:.6}',
     '.s24fx-table td a{color:inherit}',
+    /* جدول المقارنة: يلتف المصدر والعناوين والتاريخ بدل أن يدفع الجدول إلى التمرير الجانبي في الوسط الضيق */
+    '.s24fx-cmp th,.s24fx-cmp td{padding:9px 6px}',
+    '.s24fx-cmp th,.s24fx-cmp td:first-child{white-space:normal;line-height:1.45}',
+    '.s24fx-cmp .s24fx-k{display:block;font-size:12.5px;opacity:.7}',
+    '.s24fx-cmp .s24fx-gap{white-space:nowrap}',
+    '.s24fx-cmp td:last-child{font-size:13px;line-height:1.5}',
     '.s24fx-code{display:inline-block;min-width:42px;margin-inline-end:8px;padding:1px 6px;border-radius:4px;font-size:12px;font-weight:700;text-align:center;letter-spacing:.04em;background:rgba(128,128,128,.14)}',
     '.s24fx-up{color:#2e9e3f}.s24fx-down{color:#d93025}.s24fx-flat{opacity:.6}',
     '.s24fx-note{margin-top:20px;margin-bottom:24px;padding:12px 14px;border-inline-start:3px solid var(--sy-green,#77bd1d);background:rgba(128,128,128,.08);border-radius:6px;font-size:13.5px;line-height:1.8}',
@@ -381,36 +387,41 @@
 
     add(function () {
       if (!u) return null;
-      return '<tr><td>السوق — ' + sourceHtml((d.source && d.source.market) || 'manual') + '</td>' +
+      return '<tr><td>' + srcCell('السوق', sourceHtml((d.source && d.source.market) || 'manual')) + '</td>' +
              '<td>' + priceCell(u.buy) + '</td><td>' + priceCell(u.sell) + '</td>' +
-             '<td><span class="s24fx-flat">المرجع</span></td><td>' + (damascusTime(d.updated) || '—') + '</td></tr>';
+             '<td class="s24fx-gap"><span class="s24fx-flat">المرجع</span></td><td>' + (damascusTime(d.updated) || '—') + '</td></tr>';
     });
     add(function () {
       var off = liveOfficial(d.official && d.official.USD);
       if (!off) return null;
-      return '<tr><td>السعر الرسمي — ' + sourceHtml('cb') + (off.src === 'manual' ? ' <small>إدخال يدوي</small>' : '') + '</td>' +
+      return '<tr><td>' + srcCell('السعر الرسمي', sourceHtml('cb')) + (off.src === 'manual' ? ' <small>إدخال يدوي</small>' : '') + '</td>' +
              '<td>' + priceCell(off.buy) + '</td><td>' + priceCell(off.sell) + '</td>' +
-             '<td>' + gapCell(off.sell, ref) + '</td><td>' + (off.date ? 'نشرة ' + arDate(off.date) : '—') + '</td></tr>';
+             '<td class="s24fx-gap">' + gapCell(off.sell, ref) + '</td><td>' + (off.date ? 'نشرة ' + arDate(off.date) : '—') + '</td></tr>';
     });
     add(function () {
       var un = d.compare && d.compare.un;
       if (!un || !num(un.rate)) return null;
       var a = ageDays(un.date);
       if (a == null || a > CMP_MAX_DAYS.un) return null;
-      return '<tr><td>السعر التشغيلي — ' + sourceHtml('un') + '</td>' +
+      return '<tr><td>' + srcCell('السعر التشغيلي', sourceHtml('un')) + '</td>' +
              '<td colspan="2">' + priceCell(un.rate) + '</td>' +
-             '<td>' + gapCell(un.rate, ref) + '</td><td>يسري من ' + arDate(un.date) + '</td></tr>';
+             '<td class="s24fx-gap">' + gapCell(un.rate, ref) + '</td><td>يسري من ' + arDate(un.date) + '</td></tr>';
     });
 
     if (rows.length < 2) return null;   // مصدر واحد لا يكفي للمقارنة: يختفي الصندوق كله
     var wrap = el('div');
     wrap.appendChild(el('h2', 's24fx-h', 'الدولار في المصادر المختلفة'));
     var sc = el('div', 's24fx-scroll');
-    sc.appendChild(el('table', 's24fx-table',
+    sc.appendChild(el('table', 's24fx-table s24fx-cmp',
       '<thead><tr><th>المصدر</th><th>شراء</th><th>مبيع</th><th>الفرق عن السوق</th><th>التاريخ</th></tr></thead><tbody>' +
       rows.join('') + '</tbody>'));
     wrap.appendChild(sc);
     return wrap;
+  }
+
+  /* خلية المصدر في جدول المقارنة: نوع السعر سطراً صغيراً، واسم المصدر تحته */
+  function srcCell(kind, html) {
+    return '<span class="s24fx-k">' + kind + '</span>' + html;
   }
 
   function sourceHtml(id) {
