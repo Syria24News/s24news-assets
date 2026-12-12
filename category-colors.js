@@ -19,6 +19,7 @@
    [18 أكتوبر 2026] أسماء الأكواز (*X) وألوانها تأتي من القاموس الموحد
    window.S24_TAGS في config.js. التسميتان «صرف العملات والذهب» و«العملات والذهب»
    (كلتاهما مستخدمة في القالب) تأخذان اللون الذهبي --sy-gold، وأُضيف *U و*DF إلى المستوى 5.
+   [12 ديسمبر 2026] حُذف تحديث اسم القسم ورابطه في مسار التنقل (#bc-category-*): المسار حُذف من الموقع.
    ============================================================ */
 
 /* ===================== 1) قائمة الأقسام الثمانية ===================== */
@@ -517,14 +518,6 @@ document.addEventListener("DOMContentLoaded", function() {
             const originalText = labelTextEl.innerText.trim();
             const translatedText = labelTranslations[originalText] || originalText;
             labelTextEl.innerText = translatedText;
-            }
-
-            const bcName = document.getElementById('bc-category-name');
-            const bcLink = document.getElementById('bc-category-link');
-            if (bcName && bcLink) {
-                const labelTextEl = selectedLabel.querySelector('.sy-label-text');
-                if (labelTextEl) bcName.innerText = labelTextEl.innerText.trim();
-                bcLink.href = selectedLabel.getAttribute('href');
             }
         }
     }
