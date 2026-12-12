@@ -6053,9 +6053,57 @@ html.s24-event-on, html.s24-event-on body { overflow: hidden !important; }
 }
 
 /* ============================================================
+   صفحة الشورتس /p/shorts.html — التنسيق الأساسي (shorts.js)
+   نُقل من <style> داخل القالب (شرط: الرابط يحوي shorts) في 12 ديسمبر 2026.
+   كل القواعد مقيّدة بأصناف .s24-shorts-* فلا تمسّ بقية الصفحات.
+   ============================================================ */
+.s24-shorts-wrapper { position: fixed; inset: 0; z-index: 2147483000; background: #0d0d0d; display: flex; align-items: center; justify-content: center; }
+.s24-shorts-rail { position: relative; inline-size: 100%; block-size: 100%; max-block-size: 100vh; max-block-size: 100dvh; overflow-y: scroll; scroll-snap-type: y mandatory; scroll-behavior: smooth; overscroll-behavior: contain; scrollbar-width: none; -ms-overflow-style: none; }
+.s24-shorts-rail::-webkit-scrollbar { display: none; }
+.s24-shorts-item { block-size: 100vh; block-size: 100dvh; display: flex; align-items: center; justify-content: center; scroll-snap-align: start; scroll-snap-stop: always; position: relative; padding-block: 1rem; }
+.s24-shorts-player { position: relative; inline-size: min(92vw, 26rem); block-size: min(100%, 88dvh); aspect-ratio: 9 / 16; border-radius: .8125rem; overflow: hidden; background: #000; box-shadow: 0 1.25rem 3rem rgba(0,0,0,.5); }
+.s24-shorts-media { position: absolute; inset: 0; }
+.s24-shorts-media video, .s24-shorts-media iframe, .s24-shorts-poster { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; border: 0; }
+.s24-shorts-poster { transition: opacity .25s ease-in-out; z-index: 1; }
+.s24-shorts-player--active .s24-shorts-poster { opacity: 0; pointer-events: none; }
+.s24-shorts-tap-area { position: absolute; inset: 0; z-index: 5; cursor: pointer; }
+.s24-shorts-overlay { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: space-between; padding: 1.25rem; background-image: linear-gradient(180deg, rgba(0,0,0,.45) 0%, transparent 30%, transparent 55%, rgba(0,0,0,.75) 100%); pointer-events: none; }
+.s24-shorts-overlay > * { pointer-events: auto; }
+.s24-shorts-block { display: flex; gap: .5rem; }
+.s24-shorts-block--top { align-items: center; justify-content: flex-start; }
+.s24-shorts-block--bottom { align-items: flex-end; justify-content: space-between; gap: .75rem; }
+.s24-shorts-title { margin: 0; flex: 1 1 auto; min-inline-size: 0; }
+.s24-shorts-title a { color: #fff; text-decoration: none; font-size: .95rem; font-weight: 700; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.s24-shorts-block--right { position: absolute; inset-block-end: 4.5rem; inset-inline-start: 1rem; z-index: 11; display: flex; flex-direction: column; align-items: center; row-gap: 1rem; pointer-events: auto; }
+.s24-shorts-block--right .rt-icon-group { flex-direction: column; color: #fff; font-size: .75rem; gap: 2px; }
+.s24-shorts-block--right .rt-icon-group svg { width: 24px; height: 24px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
+.s24-shorts-views { font-weight: 700; }
+.s24-shorts-btn { background: transparent; border: 0; padding: 0; margin: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #fff; outline: none; transition: opacity .3s ease-in-out; }
+.s24-shorts-btn svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
+.s24-shorts-btn:hover { opacity: .8; }
+.s24-shorts-center-play { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%); inline-size: 4.5rem; block-size: 4.5rem; border-radius: 50%; background: var(--sy-green); display: none; align-items: center; justify-content: center; z-index: 6; pointer-events: none; box-shadow: 0 .5rem 1.5rem rgba(0,0,0,.4); }
+.s24-shorts-center-play svg { width: 28px; height: 28px; fill: #fff; margin-inline-start: 3px; }
+.s24-shorts-item--paused .s24-shorts-center-play { display: flex; }
+.s24-shorts-nav { position: fixed; inset-inline-end: calc(50% - min(92vw, 26rem) / 2 - 3.5rem); z-index: 2147483001; inline-size: 2.75rem; block-size: 2.75rem; border-radius: 50%; background: rgba(255,255,255,.12); backdrop-filter: blur(6px); border: 0; cursor: pointer; color: #fff; display: none; align-items: center; justify-content: center; transition: background-color .2s ease, opacity .3s ease-in-out; }
+.s24-shorts-nav:hover { background: rgba(255,255,255,.22); }
+.s24-shorts-nav:disabled { opacity: .3; pointer-events: none; }
+.s24-shorts-nav--prev { inset-block-start: calc(50% - 3rem); }
+.s24-shorts-nav--next { inset-block-start: calc(50% + 1.25rem); }
+@media (min-width: 720px) { .s24-shorts-nav { display: flex; } }
+.s24-shorts-close { position: fixed; inset-block-start: 1.25rem; inset-inline-end: 1.25rem; z-index: 2147483002; inline-size: 2.5rem; block-size: 2.5rem; border-radius: 50%; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; color: #fff; text-decoration: none; transition: background-color .2s ease; }
+.s24-shorts-close:hover { background: rgba(255,255,255,.22); }
+.s24-shorts-loading { color: rgba(255,255,255,.7); font-weight: 700; text-align: center; padding-block: 2rem; }
+.s24-shorts-sentinel { block-size: 1px; }
+@media (max-width: 719px) {
+.s24-shorts-player { inline-size: 100vw; block-size: 100dvh; border-radius: 0; }
+.s24-shorts-item { padding-block: 0; }
+.s24-shorts-block--right { inset-block-end: 5.5rem; }
+}
+
+/* ============================================================
    صفحة الشورتس /p/shorts.html — إصلاحات (12 ديسمبر 2026)
    ============================================================ */
-/* 1) صندوق المشغّل 9:16 فعلاً: القالب يحدد العرض والارتفاع معاً فتُهمَل نسبة الأبعاد،
+/* 1) صندوق المشغّل 9:16 فعلاً: التنسيق الأساسي أعلاه يحدد العرض والارتفاع معاً فتُهمَل نسبة الأبعاد،
       فيصبح الصندوق أعرض في الشاشات القصيرة وأنحف في الطويلة */
 .s24-shorts-wrapper .s24-shorts-player {
     inline-size: min(92vw, 26rem, calc(88dvh * 9 / 16));
