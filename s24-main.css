@@ -326,6 +326,21 @@ a {
   color: #fff;
 }
 
+/* البحث 2.0 (12 ديسمبر 2026): «عرض كافة النتائج» ظاهر دائماً أسفل القائمة، وتمييز النتيجة المختارة بالأسهم */
+.ajax-view-all {
+  position: sticky;
+  bottom: 0;
+}
+
+.ajax-result-item.is-active {
+  background-color: var(--hover-bg, #f9f9f9);
+}
+
+.ajax-view-all.is-active {
+  background-color: var(--sy-green);
+  color: #fff;
+}
+
 .ajax-loading,
 .ajax-no-result {
   padding: 20px;
