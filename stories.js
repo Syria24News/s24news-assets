@@ -281,6 +281,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 if (!metadata.latestEntry && !metadata.fetchFailed) return;
                 var a = document.createElement('a');
                 a.setAttribute('href', '/search/label/' + encodeURIComponent(metadata.label)); // رابط كامل: كان نسبياً فيفتح صفحة غير موجودة في تبويب جديد
+                a.setAttribute('data-label', metadata.label); // اسم القسم لجلب القصص (الرابط صار كاملاً)
                 a.className = 'story-item';
                 
                 var img = document.createElement('img');
@@ -412,7 +413,7 @@ document.addEventListener("DOMContentLoaded", function() {
         if (groupDataCache[groupIndex] && (Date.now() - groupDataCache[groupIndex].fetchedAt) < GROUP_CACHE_TTL_MS) { callback(groupDataCache[groupIndex]); return; }
 
         var targetLink = storyItemsArray[groupIndex];
-        var label = targetLink.getAttribute('href');
+        var label = targetLink.getAttribute('data-label');
         var sectionName = targetLink.querySelector('.story-caption').innerText;
         var sectionIcon = targetLink.querySelector('img').src;
 
