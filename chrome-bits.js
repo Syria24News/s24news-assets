@@ -34,15 +34,32 @@
                     show = false; // نزول = قراءة: لا يغطي النص ولا الفيديو
                 }
 
+                // لا يغطي أي مشغّل فيديو (أزرار المشغّل في الزاوية اليسرى نفسها، والمشغّل العائم أسفل اليسار)
+                if (show && overPlayer()) show = false;
+
                 progressWrap.classList.toggle('active-progress', show);
                 if (Math.abs(dy) > 8) lastY = y; // هامش 8px لتجاهل اهتزاز الإصبع
                 ticking = false;
+            }
+
+            // هل يقع السهم فوق مشغّل ظاهر؟ (الموضع لا يتأثر بإخفاء السهم، فالحساب صحيح وهو مخفي)
+            var PLAYERS = 'video, .video-js, iframe[src*="youtube"], .s24-follow, .s24-float, #miniLiveWidget';
+            function overPlayer() {
+                var a = progressWrap.getBoundingClientRect();
+                var list = document.querySelectorAll(PLAYERS);
+                for (var i = 0; i < list.length; i++) {
+                    var r = list[i].getBoundingClientRect();
+                    if (r.width && r.height && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top) return true;
+                }
+                return false;
             }
 
             // passive + requestAnimationFrame: حساب واحد لكل إطار بدل كل حدث تمرير
             window.addEventListener('scroll', function() {
                 if (!ticking) { ticking = true; requestAnimationFrame(updateBackToTop); }
             }, { passive: true });
+            // المشغّل العائم يظهر ويُسحب دون تمرير: فحص خفيف كل ثانية
+            setInterval(function () { if (!ticking) { ticking = true; requestAnimationFrame(updateBackToTop); } }, 1000);
         }
     });
 
