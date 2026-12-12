@@ -155,3 +155,11 @@ document.addEventListener("DOMContentLoaded", function() {
         });
     }
 });
+
+/* ===================== النص البديل للشعار (12 ديسمبر 2026) =====================
+   الشعار في القالب نصه البديل «Logo»: شعار الهيدر يأخذ اسم الموقع، والشعار الصغير بجانب عنوان «شريط الأخبار» زخرفي فيُترك فارغاً */
+document.addEventListener("DOMContentLoaded", function() {
+    document.querySelectorAll('img[alt="Logo"]').forEach(function(img) {
+        img.alt = img.closest('header, a[href="/"]') ? 'سوريا 24 - Syria24 News' : '';
+    });
+});
