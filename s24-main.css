@@ -6103,8 +6103,18 @@ html.s24-event-on, html.s24-event-on body { overflow: hidden !important; }
 body.sidebar-toggled .s24n-cookie-container { visibility: hidden !important; }
 
 /* نافذة ملفات الارتباط على الكمبيوتر (12 ديسمبر 2026): في الزاوية السفلية اليسرى فوق العمود الأيسر،
-   بدل وسط الشاشة حيث كانت تغطي صورة المقال وعناوينه. العرض بعرض العمود الأيسر عند 1024 */
+   بدل وسط الشاشة حيث كانت تغطي صورة المقال وعناوينه. العرض بعرض العمود الأيسر عند 1024، وترتفع 80px فوق سهم العودة للأعلى */
 @media (min-width: 1024px) {
-    .s24n-cookie-container { left: 20px !important; width: 280px !important; transform: translateY(20px) !important; }
+    .s24n-cookie-container { left: 20px !important; bottom: 80px !important; width: 280px !important; transform: translateY(20px) !important; }
     .s24n-cookie-container.show { transform: translateY(0) !important; }
 }
+
+/* مربع البحث: العدسة ثابتة في الطرف الأيسر من المربع، فنحجز لها مكانها في اليسار مهما تغيّر اتجاه الكتابة
+   (حتى لو قلبه Ctrl+Shift في ويندوز)، وكل كلمة بحث تأخذ اتجاه أول حرف فيها:
+   العربية تبدأ من اليمين، والإنجليزية من اليسار ونقطتها في آخرها — 12 ديسمبر 2026 */
+html[dir="rtl"] .search-form__input {
+    padding-left: 2.8rem !important;
+    padding-right: .938rem !important;
+    unicode-bidi: plaintext;
+}
+.sy-inline-search input { unicode-bidi: plaintext; }
