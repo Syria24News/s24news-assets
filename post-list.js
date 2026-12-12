@@ -71,6 +71,13 @@ document.addEventListener("DOMContentLoaded", function() {
 
         function isGlossaryPost(post) {
             if (post.innerHTML.indexOf('s24-glossary-marker') > -1) return true;
+            // سكربت القالب الذي يخفي مقالة الموسوعة لا يعمل في المقالات المجلوبة بـ DOMParser،
+            // فنقرؤه هنا: يكشف كل مقالات الموسوعة، لا الـ107 الأحدث فقط من الخلاصة (12 ديسمبر 2026)
+            var scripts = post.querySelectorAll('script');
+            for (var i = 0; i < scripts.length; i++) {
+                var code = scripts[i].textContent;
+                if (/closest\(\s*['"]\.post-outer['"]\s*\)/.test(code) && /display\s*=\s*['"]none['"]/.test(code)) return true;
+            }
             var linkEl = post.querySelector('h3.post-title a, .post-title a');
             var href = linkEl ? linkEl.href.split('?')[0] : '';
             return href && s24GlossaryUrls.has(href);
