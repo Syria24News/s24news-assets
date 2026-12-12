@@ -6118,3 +6118,721 @@ html[dir="rtl"] .search-form__input {
     unicode-bidi: plaintext;
 }
 .sy-inline-search input { unicode-bidi: plaintext; }
+
+
+/* =====================================================================
+   CSS منقول من داخل القالب (12 ديسمبر 2026)
+   كان مكتوباً داخل القالب بعد هذا الملف، فوُضع هنا في آخره بالترتيب نفسه
+   حتى تبقى النتيجة على الصفحة كما هي تماماً.
+   ===================================================================== */
+
+/* --- من القالب، الأسطر 1955-2080: صندوق التغطيات الحية في الرئيسية --- */
+.live-coverage-wrapper {
+  margin: 20px 0;
+  direction: rtl;
+}
+
+.live-unified-card {
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--border-color, #e0e0e0);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+}
+
+.live-card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-color, #e0e0e0);
+  background: var(--bg-card, #fff);
+}
+
+.live-pro-signal {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.live-pro-signal svg {
+  width: 100%;
+  height: 100%;
+}
+
+.bc-dot {
+  fill: #E71414;
+}
+
+.bc-arc {
+  fill: none;
+  stroke: #E71414;
+  stroke-width: 2;
+}
+
+.bc-arc-1 {
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.bc-arc-2 {
+  animation: pulse 2s ease-in-out 0.4s infinite;
+}
+
+.bc-arc-3 {
+  animation: pulse 2s ease-in-out 0.8s infinite;
+}
+
+@keyframes pulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.3; }
+  100% { opacity: 1; }
+}
+
+.live-card-title {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--text-main, #000);
+  font-family: var(--font-title, sans-serif);
+}
+
+.live-card-body {
+  padding: 0;
+}
+
+.live-event-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border-color, #e0e0e0);
+  text-decoration: none;
+  color: var(--text-main, #000);
+  transition: background-color 0.2s;
+}
+
+.live-event-row:last-child {
+  border-bottom: none;
+}
+
+.live-event-row:hover {
+  background-color: rgba(119, 189, 29, 0.05);
+  box-shadow: inset -3px 0 0 #77bd1d; /* خط أخضر على اليمين دون تحريك النص */
+}
+
+.live-event-text {
+  font-size: 16px;
+  line-height: 1.5;
+  flex: 1;
+  font-weight: 500;
+  color: var(--text-main, #000);
+}
+
+.live-event-arrow {
+  font-size: 12px;
+  color: #77bd1d;
+  margin-left: 8px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .live-card-header {
+    padding: 12px 16px;
+  }
+
+  .live-event-row {
+    padding: 10px 16px;
+  }
+
+  .live-event-text {
+    font-size: 15px;
+  }
+
+  .live-card-title {
+    font-size: 16px;
+  }
+}
+
+/* --- من القالب، الأسطر 2388-2544: شريط فيديوهات S24News Play في الرئيسية (كان داخل أداة HTML501) --- */
+    .rt-play-container { 
+        width: 100%; 
+        margin: 0 auto 30px auto; 
+        padding: 0; 
+        box-sizing: border-box; 
+        overflow: hidden;
+    }
+    
+    .play-slider__wrapper { 
+        background-color: var(--bg-card); 
+        border: 1px solid var(--border-color); 
+        border-radius: 8px; 
+        padding: 20px; 
+        position: relative; 
+        direction: rtl; 
+        box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        /* إضافة هامة: إخفاء الزوائد من الحاوية الأب */
+        overflow: hidden;
+    }
+
+    .play-slider__header { 
+        margin-bottom: 20px; 
+        border-bottom: 1px solid var(--border-color); 
+        padding-bottom: 15px; 
+        display: block; 
+    }
+    .play-slider__main-title { font-size: 22px; font-weight: 900; color: var(--text-main); margin: 0; }
+    
+    .play-slider__controls {
+        align-items: center;
+        display: flex;
+        flex-direction: row; 
+        justify-content: space-between; 
+        width: 100%; 
+        box-sizing: border-box; 
+        padding-inline: 5px; 
+        margin-top: 20px;
+        direction: ltr;
+    }
+
+    .play-slider__button {
+        background-color: transparent;
+        border: 1px solid var(--border-color);
+        border-radius: 50%;
+        cursor: pointer;
+        min-block-size: 2.375rem;
+        min-inline-size: 2.375rem;
+        outline: none;
+        padding: 0;
+        transition: all .3s ease-in-out;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .play-slider__button svg { width: 24px; height: 24px; fill: var(--text-main); }
+    .play-slider__button:hover { background-color: var(--sy-green); border-color: var(--sy-green); }
+    .play-slider__button:hover svg { fill: #fff; }
+
+    .play-slider__dots {
+        align-items: center;
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin: 0 10px;
+        row-gap: .5rem;
+        flex-grow: 1; 
+        max-width: 60%; 
+        direction: rtl; 
+    }
+
+    .play-slider__dot-button {
+        background-color: #e0e0e0;
+        border: 0;
+        border-radius: 50%;
+        cursor: pointer;
+        width: 10px;
+        height: 10px;
+        outline: none;
+        padding: 0;
+        transition: all .3s ease-in-out;
+        margin: 0 4px;
+        flex-shrink: 0;
+    }
+    .play-slider__dot-button.active {
+        background-color: var(--sy-green);
+        transform: scale(1.3);
+    }
+
+    /* --- 🔴 بداية التعديل الجذري (تقنية الوسادة) 🔴 --- */
+    .play-slider__track-container { 
+        display: flex; 
+        overflow-x: hidden; 
+        
+        /* الاتجاه يسار ليمين للحفاظ على عمل الجافاسكربت */
+        direction: ltr; 
+        
+        /* 1. زيادة العرض بنسبة 1% لضمان عدم وجود قص */
+        width: 101%;
+        
+        /* 2. سحب العنصر لليسار قليلاً لتعويض الزيادة */
+        margin-left: -0.5%;
+        
+        /* 3. إضافة حشوة داخلية (padding) من اليمين واليسار */
+        /* ملاحظة: الـ padding-right هنا يحمي الجهة اليسرى في الشاشة بسبب القلب */
+        padding-right: 5px; 
+        padding-left: 5px;
+        padding-bottom: 10px; 
+
+        /* القلب الأفقي لعكس اتجاه العرض */
+        transform: scaleX(-1); 
+    }
+    /* --- نهاية التعديل --- */
+    
+    .rt-video-card { 
+        width: calc((100% - 30px) / 3);
+        min-width: calc((100% - 30px) / 3);
+        max-width: calc((100% - 30px) / 3);
+        flex-shrink: 0; 
+        cursor: pointer; 
+        text-decoration: none; 
+        margin-right: 15px; 
+        /* إعادة قلب البطاقة لتظهر بشكل صحيح */
+        transform: scaleX(-1); 
+    }
+    .rt-video-card:last-child { margin-right: 0; }
+
+    .rt-video-thumb-box { position: relative; width: 100%; height: 146px; border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
+    .rt-video-thumb-box img { width: 100%; height: 100%; object-fit: cover; transition: none; }
+    .rt-play-overlay { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; transition: none; }
+    .rt-play-icon-svg { width: 40px; height: 40px; fill: #fff; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.5)); transition: none; }
+    .rt-video-card:hover .rt-video-thumb-box img { transform: none; }
+    .rt-video-card:hover .rt-play-overlay { background: rgba(255,255,255,0.1); }
+    .rt-video-card:hover .rt-play-icon-svg { transform: none; fill: var(--sy-green); }
+    .rt-video-title { font-size: 15px; font-weight: bold; color: var(--text-main); line-height: 1.4; margin: 0; text-align: right; direction: rtl; }
+    
+    @media (max-width: 950px) { 
+        .rt-video-card {
+            width: calc((100% - 15px) / 2);
+            min-width: calc((100% - 15px) / 2);
+            max-width: calc((100% - 15px) / 2);
+        }
+    }
+
+    @media (max-width: 600px) { 
+        .rt-play-container { padding: 0; }
+        .play-slider__wrapper { padding: 15px 10px; }
+        .rt-video-card { 
+            width: 100%; 
+            min-width: 100%; 
+            max-width: 100%; 
+            margin-right: 15px; 
+        }
+        .rt-video-thumb-box { height: 180px; }
+    }
+
+/* --- من القالب، الأسطر 6415-6526: سهم العودة للأعلى --- */
+/* ================================================= */
+/* ⬆️ زر الصعود للأعلى (Progress Arrow) - متوافق مع المتغيرات */
+/* ================================================= */
+
+/* 1. التصميم الأساسي للحاوية */
+.progress-wrap {
+    position: fixed;
+    /* الوضع الافتراضي */
+    left: 20px;
+    bottom: 20px;
+    
+    /* الأبعاد */
+    width: 48px;
+    height: 48px;
+    
+    /* 🟢 المظهر (باستخدام متغيرات القالب) */
+    /* الخلفية: شفافة بالكامل - يظهر السهم فقط بدون دائرة ملوّنة خلفه */
+    background-color: transparent; 
+    
+    /* الحدود: تستخدم متغير الحدود الخفيف الموحد */
+    border: 1px solid var(--sy-border-light);
+    
+    /* الانحناء: نستخدم المتغير الخاص بانحناء البطاقات لتوحيد الشكل */
+    border-radius: var(--sy-card-radius); 
+    
+    /* الظل: نستخدم ظلاً ناعماً لرفعه عن الخلفية */
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    
+    /* المحاذاة الداخلية */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    
+    /* إعدادات الحركة والظهور */
+    z-index: 9999;
+    cursor: pointer;
+    opacity: 0;             /* مخفي افتراضياً */
+    visibility: hidden;
+    transform: translateY(20px);
+    transition: all 0.3s ease-in-out;
+}
+
+/* 2. كلاس التفعيل (يضاف عبر الجافاسكربت عند التمرير) */
+.progress-wrap.active-progress {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+/* 3. تأثير التحويم (Hover) */
+.progress-wrap:hover {
+    transform: translateY(-5px);
+    
+    /* 🟢 تغيير الخلفية عند المرور باستخدام متغير الهوفر */
+    background-color: var(--hover-bg); 
+    
+    /* تلوين الحدود باللون الأخضر الأساسي عند المرور */
+    border-color: var(--sy-green);
+    
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+}
+
+/* 4. تنسيق السهم الداخلي (SVG) */
+.progress-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+.progress-arrow svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    
+    /* 🟢 لون السهم: الأخضر الأساسي */
+    stroke: var(--sy-green); 
+    
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 0.3s ease;
+}
+
+/* ========================================= */
+/* 📱 قواعد التجاوب (Media Queries) */
+/* ========================================= */
+
+@media only screen and (min-width:1580px) {
+ .progress-wrap {left: calc((100% - 1552px) / 2 + 20px) !important;}
+}
+
+
+/* ========================================= */
+/* 🚫 قواعد المنع (Logic) */
+/* ========================================= */
+
+/* إخفاء الزر تماماً عند فتح القائمة الجانبية في الموبايل */
+body.sidebar-toggled .progress-wrap {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+/* ملاحظة: لم نعد بحاجة لكتابة كود خاص بالوضع الليلي هنا 
+   لأننا استخدمنا var(--bg-card) و var(--sy-border-light)
+   وهي تتغير تلقائياً في قسم :root و [data-theme="dark"]
+*/
+
+/* --- من القالب، الأسطر 6650-6751: صندوق ملفات الارتباط (الكوكيز) --- */
+/* 1. الحاوية الأساسية (تعتمد على المتغيرات) */
+.s24n-cookie-container {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    
+    width: 320px;
+    max-width: 90%;
+    
+    /* الخلفية تتغير تلقائياً حسب الوضع (فاتح/داكن) */
+    background-color: var(--bg-card, #ffffff);
+    
+    /* الإطار يستخدم اللون الأخضر الأساسي للموقع */
+    border: 2px solid var(--sy-green, #77bd1d);
+    border-radius: 10px;
+    
+    padding: 20px;
+    text-align: right;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+    z-index: 9999999;
+    
+    font-family: inherit;
+    display: none;
+    opacity: 0;
+    transition: all 0.4s ease-out;
+}
+
+.s24n-cookie-container.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* 2. العنوان */
+.s24n-cookie-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    
+    /* لون النص الرئيسي (أسود في الفاتح، أبيض في الداكن) */
+    color: var(--text-main, #000000);
+}
+
+/* 3. النص والرابط */
+.s24n-cookie-text {
+    font-size: 12px;
+    /* لون النص الثانوي */
+    color: var(--text-sec, #555555);
+    line-height: 1.6;
+    margin-bottom: 15px;
+    font-weight: 600;
+}
+
+.s24n-cookie-text a {
+    color: var(--sy-green, #77bd1d);
+    text-decoration: none;
+    font-weight: bold;
+}
+.s24n-cookie-text a:hover {
+    text-decoration: underline;
+}
+
+/* 4. زر الموافقة */
+.s24n-cookie-btn {
+    width: 100%;
+    /* خلفية الزر خضراء دائماً */
+    background-color: var(--sy-green, #77bd1d);
+    
+    /* النص أبيض دائماً لضمان التباين */
+    color: #ffffff;
+    
+    border: none;
+    padding: 10px 0;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: opacity 0.3s;
+}
+
+.s24n-cookie-btn:hover {
+    opacity: 0.9; /* تأثير بسيط عند المرور */
+}
+
+/* ========================================= */
+/* 🌑 دعم الوضع الليلي (Dark Mode) - تلقائي */
+/* ========================================= */
+/* ملاحظة: بفضل استخدام المتغيرات (var) أعلاه، 
+   لم نعد بحاجة لكتابة كود خاص هنا لتغيير الألوان!
+   
+   المتغيرات التالية ستتغير قيمتها تلقائياً عندما يتحول القالب للوضع الليلي:
+   --bg-card      : سيتحول من الأبيض للأسود الغامق
+   --text-main    : سيتحول من الأسود للأبيض
+   --text-sec     : سيتحول للرمادي الفاتح
+*/
+
+/* تحسين بسيط للظل في الوضع الليلي */
+[data-theme="dark"] .s24n-cookie-container {
+    box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+}
+
+/* --- من القالب، الأسطر 6765-6978: شريط تقدم القراءة وشريط أدوات المقال وتنسيق الطباعة --- */
+/* 1. شريط تقدم القراءة (أعلى الشاشة) */
+#s24-progress-container {
+    position: fixed; top: 0; left: 0; width: 100%; height: 4px;
+    background: transparent; z-index: 999999; pointer-events: none;
+}
+#s24-progress-bar {
+    height: 100%; width: 0%; background: var(--sy-green, #77bd1d);
+    box-shadow: 0 0 10px var(--sy-green, #77bd1d); transition: width 0.1s;
+}
+
+/* 2. شريط أدوات المقال المدمج */
+.sy-article-tools {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+    background-color: var(--bg-card, #ffffff); border: 1px solid var(--border-color, #eeeeee);
+    border-radius: var(--sy-card-radius, 8px); padding: 10px 15px; 
+    margin: 15px 10px 25px 10px !important; /* 🟢 السر هنا: 20 بكسل يمين ويسار لمنع الالتصاق */
+    box-shadow: 0 2px 10px rgba(0,0,0,0.02); direction: rtl; gap: 10px;
+    box-sizing: border-box; /* لضمان بقائه داخل الشاشة تماماً */
+}  
+.sy-tools-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap;}
+
+/* --- 🟢 كبسولة الصوت والسرعة (النسخة النهائية والشاملة) 🟢 --- */
+.sy-audio-capsule {
+    display: inline-flex; 
+    align-items: center; 
+    background: #f9f9f9; 
+    border: 1px solid #ddd; 
+    border-radius: 5px; /* نفس انحناء باقي أزرار الموقع */
+    color: #333;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+/* تلوين الإطار الخارجي للكبسولة بالأخضر عند مرور الماوس */
+.sy-audio-capsule:hover {
+    border-color: var(--sy-green);
+}
+
+.sy-audio-capsule button {
+    background: transparent;
+    border: none;
+    color: inherit;
+    padding: 10px 7px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    font-weight: bold;
+    font-size: 13px;
+    outline: none;
+    transition: color 0.2s;
+}
+
+/* 🟢 التعديل الجديد: تثبيت عرض النص لمنع انزياح الأزرار المجاورة (مثل زر الطباعة) */
+#tts-speed-text {
+    display: inline-block;
+    min-width: 34px; /* مساحة محجوزة وثابتة تكفي لكلمة 1.5x */
+    text-align: center; /* توسيط النص داخل المساحة المحجوزة */
+}
+
+.sy-audio-capsule button svg {
+    width: 18px; 
+    height: 18px; 
+    fill: currentColor;
+}
+
+/* تلوين الأيقونة والنص الداخلي عند المرور على الزر نفسه */
+.sy-audio-capsule button:hover {
+    color: var(--sy-green);
+}
+
+/* الخط الفاصل بين زر الاستماع والسرعة */
+.sy-capsule-divider {
+    width: 1px;
+    height: 18px;
+    background-color: currentColor;
+    opacity: 0.2; 
+}
+
+/* حالة التشغيل (الكبسولة تصبح حمراء بالكامل) */
+.sy-audio-capsule.active-tts {
+    border-color: #E71414 !important;
+    color: #E71414 !important;
+}
+
+/* ========================================= */
+/* 🌑 الوضع الليلي (Dark Mode) */
+/* ========================================= */
+[data-theme="dark"] .sy-audio-capsule {
+    background-color: #000000;
+    border: 1px solid #ffffff;
+    color: #ffffff;
+}
+
+[data-theme="dark"] .sy-audio-capsule:hover {
+    border-color: var(--sy-green);
+}
+
+[data-theme="dark"] .sy-audio-capsule.active-tts {
+    border-color: #E71414 !important;
+    color: #E71414 !important;
+}  
+  
+  
+/* تصميم الأزرار (مطابق لزر الرئيسية + الشكل المستطيل) */
+.sy-tool-btn {
+    display: flex; align-items: center; gap: 6px; 
+    background: #f9f9f9; /* لون مشابه لزر الرئيسية */
+    border: 1px solid #ddd; 
+    color: #333;
+    padding: 10px 7px; 
+    border-radius: 5px; /* الشكل القديم */
+    font-family: var(--font-main);
+    font-size: 13px; font-weight: bold; cursor: pointer; 
+    transition: all 0.3s ease; outline: none;
+}
+
+/* --- 🟢 تعديل ظهور الأيقونات والنصوص --- */
+
+/* 1. إظهار الأيقونات لزري الاستماع والطباعة فقط */
+#btn-read-aloud svg, #btn-print-article svg { 
+    display: block !important; 
+    width: 18px; 
+    height: 18px; 
+    fill: currentColor;
+}
+
+/* 2. إخفاء الكلمات (النصوص) لزري الاستماع والطباعة */
+#btn-read-aloud span { 
+    display: none !important; 
+}
+
+/* 3. إخفاء الأيقونات لأزرار الخط (لتبقى A+ و A- و A فقط) */
+#btn-font-plus svg, #btn-font-minus svg { 
+    display: none !important; 
+}
+
+/* 4. تعديل الحشوة الداخلية لزري الاستماع والطباعة لتكون مربعة ومتناسقة */
+#btn-read-aloud, #btn-print-article {
+    padding: 10px 7px !important;
+}
+
+/* هوفر الأزرار - بدون حركة وتكبير */
+.sy-tool-btn:hover {
+    background: #f9f9f9; /* ثبات لون الخلفية */
+    color: var(--sy-green); 
+    border-color: var(--sy-green);
+    transform: none !important; /* منع الحركة */
+    box-shadow: none !important; /* منع الظل */
+}
+
+/* 🌑 دعم الوضع الليلي (Dark Mode) للأزرار */
+[data-theme="dark"] .sy-tool-btn {
+    background-color: #000000;
+    color: #ffffff;
+    border: 1px solid #ffffff;
+}
+[data-theme="dark"] .sy-tool-btn:hover {
+    background-color: #000000;
+    color: var(--sy-green);
+    border-color: var(--sy-green);
+}  
+
+
+/* تصميم وقت القراءة */
+.s24-read-time {
+    font-size: 13px; font-weight: bold; color: var(--text-sec);
+    display: flex; align-items: center; gap: 4px; padding-right: 5px;
+}
+.s24-read-time svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;}
+
+/* تجاوب الشاشات الصغيرة (الموبايل) */
+@media (max-width: 600px) { 
+    .sy-tool-btn span.hide-mobile { display: none; } 
+    .sy-tool-btn { padding: 8px; } 
+    .s24-read-time span.hide-mobile { display: none; }
+}
+@media (min-width: 601px) {
+    .s24-read-time span.show-mobile-only { display: none; }
+}
+
+/* 3. تنسيق الطباعة النظيف الصارم */
+@media print {
+  
+  .print-only-header {
+        display: block !important;
+        width: 100% !important;
+    }
+  
+    header, .top-date-bar, .main-layout__column, 
+    .post-share-buttons, .rt-footer, .comments, #comments, .sy-related-posts-container,
+    .s24-ad, #s24-progress-container,
+    .sy-article-tools, .stories-container, 
+    .breaking-news-container, .sy-static-box, .important-sections, 
+    .live-coverage-wrapper, #mobile-search-overlay,
+    .custom-home-btn-wrapper, .custom-home-btn, .blog-pager, #blog-pager, 
+    .home-link, #load-more-container, #load-more-btn, .post-feeds,
+    .s24n-cookie-container, #live-return-container, .progress-wrap, #progress-wrap { 
+        display: none !important; 
+        visibility: hidden !important;
+        opacity: 0 !important;
+        height: 0 !important;
+        width: 0 !important;
+        overflow: hidden !important;
+    }
+    
+    body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+    .main-layout { display: block !important; width: 100% !important; }
+    .post-body { font-size: 16pt !important; line-height: 1.8 !important; }
+    a { text-decoration: none !important; color: #000 !important; }
+}
