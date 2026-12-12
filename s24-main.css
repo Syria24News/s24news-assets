@@ -4141,6 +4141,10 @@ body.item-page .post-body .separator.s24-cover-injected[style*="display: none"] 
 /* 4. تصميم الكبسولات (Unified Buttons)        */
 .sy-mosaic-item, .sy-related-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: auto; min-width: 0; gap: 0px; position: relative; overflow: hidden; outline: none; background-color: var(--bg-card); border: 1px solid currentColor; color: var(--color-grey-65); border-radius: .25rem; padding: 4px 10px; font-size: 14px; font-weight: 400; text-decoration: none; white-space: nowrap; line-height: 1.125rem; transition: color .3s ease-in-out, border-color .3s ease-in-out, background-color .3s ease-in-out; box-shadow: none !important; }
 .sy-mosaic-icon { font-size: 18px; line-height: 1; margin: 0; display: flex; }
+/* مسافة بين أيقونة الزر ونصه، والعنوان الفرعي تحت اسم الزر */
+.sy-mosaic-icon:not(:empty) { margin-inline-end: 5px; }
+.sy-mosaic-item:has(> small) { display: inline-grid; grid-template-columns: auto auto; justify-content: center; align-items: center; row-gap: 2px; line-height: 1.3; padding-block: 6px; }
+.sy-mosaic-item > small { grid-column: 1 / -1; font-size: 11px !important; text-align: center; }
 
 /* 5. تفاعلات الماوس (Hover Effects)           */
 .sy-mosaic-item:hover { background-color: var(--bg-body) !important; border-color: var(--mosaic-color) !important; color: var(--mosaic-color) !important; box-shadow: none !important; transform: none !important; }
