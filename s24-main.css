@@ -5939,3 +5939,14 @@ html.s24-event-on, html.s24-event-on body { overflow: hidden !important; }
   .s24-ev-play { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
   .s24-ev-play::before { border-width: 12px 0 12px 20px; }
 }
+
+/* ===== صفحة الفيديوهات /p/video-club.html [12 ديسمبر] =====
+   عمودان بين 601 و1399px بدل ثلاثة حتى لا تنقص العناوين إلى كلمات قليلة في العمود الأوسط الضيق؛ ثلاثة من 1400px؛ عمود واحد على الهاتف كما كان.
+   ارتفاع سطر العنوان 1.6 حتى لا يطل جزء من السطر الثالث تحت السطرين. على الهاتف: فراغ أقل تحت اللافتة، والبطاقات أقرب إلى حافتي الشاشة مثل اللافتة. */
+#sy-video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 1400px) { #sy-video-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+#sy-video-grid .sy-v-title { line-height: 1.6; }
+@media (max-width: 600px) {
+  #sy-video-grid { grid-template-columns: minmax(0, 1fr); margin: 0 8px 10px; }
+  .sy-videoclub-wrapper { padding: 0 0 15px; }
+}
