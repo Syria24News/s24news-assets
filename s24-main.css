@@ -6063,3 +6063,34 @@ html.s24-event-on, html.s24-event-on body { overflow: hidden !important; }
   }
   .s24-reels .s24-reels-views svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); }
 }
+
+/* ============================================================
+   صفحة الشورتس /p/shorts.html — إصلاحات (12 ديسمبر 2026)
+   ============================================================ */
+/* 1) صندوق المشغّل 9:16 فعلاً: القالب يحدد العرض والارتفاع معاً فتُهمَل نسبة الأبعاد،
+      فيصبح الصندوق أعرض في الشاشات القصيرة وأنحف في الطويلة */
+.s24-shorts-wrapper .s24-shorts-player {
+    inline-size: min(92vw, 26rem, calc(88dvh * 9 / 16));
+    block-size: auto;
+    aspect-ratio: 9 / 16;
+}
+.s24-shorts-wrapper .s24-shorts-nav {
+    inset-inline-end: calc(50% - 3.5rem - (0.5 * min(92vw, 26rem, calc(88dvh * 9 / 16))));
+}
+@media (max-width: 719px) {
+    .s24-shorts-wrapper .s24-shorts-player {
+        inline-size: 100vw;
+        block-size: 100dvh;
+        aspect-ratio: auto;
+    }
+}
+/* 2) فيديو بلوجر: رفع العنوان فوق شريط أزرار المشغّل (تشغيل، صوت، تقديم) كي لا يغطيه */
+.s24-shorts-item--blogger .s24-shorts-block--bottom {
+    margin-block-end: 2.75rem;
+}
+.s24-shorts-item--blogger .s24-shorts-block--right {
+    inset-block-end: 7.25rem;
+}
+@media (max-width: 719px) {
+    .s24-shorts-item--blogger .s24-shorts-block--right { inset-block-end: 8.25rem; }
+}

@@ -150,7 +150,7 @@ var mediaHtml;
 
 
         var item = document.createElement('div');
-        item.className = 's24-shorts-item';
+        item.className = 's24-shorts-item' + (video.type === 'blogger' ? ' s24-shorts-item--blogger' : '');
         if (postId) item.setAttribute('data-post-id', postId);
 
         item.innerHTML =
@@ -202,6 +202,12 @@ var mediaHtml;
         // فإبقاء زر لا يعمل أسوأ من عدم وجوده إطلاقاً
         if (frame && !isYoutube && muteBtn) {
             muteBtn.style.display = 'none';
+        }
+        // 🟢 إصلاح (12 ديسمبر 2026): طبقة اللمس كانت تغطي مشغّل بلوجر فلا يصل الضغط إلى زر التشغيل داخله،
+        // ولا واجهة برمجية له نشغّله بها، فتُزال الطبقة ويتحكم الزائر بالمشغّل مباشرة
+        if (frame && !isYoutube && tapArea) {
+            tapArea.parentNode.removeChild(tapArea);
+            tapArea = null;
         }
 
         function togglePlay() {
@@ -270,6 +276,11 @@ var mediaHtml;
             // 🟢 إصلاح: إيقاف فيديو يوتيوب فعلياً عند الابتعاد عنه بدل بقائه يعمل بالخلفية بصوت محتمل
             if (isYoutube && item.s24YtPlayer && typeof item.s24YtPlayer.pauseVideo === 'function') {
                 item.s24YtPlayer.pauseVideo();
+            }
+            // 🟢 إصلاح (12 ديسمبر 2026): لا طريقة لإيقاف مشغّل بلوجر برمجياً، فيُفرَّغ مصدره عند الابتعاد
+            // كي لا يبقى صوته يعمل في الخلفية، ويُعاد تحميله عند العودة إليه
+            if (frame && !isYoutube && frame.getAttribute('src')) {
+                frame.removeAttribute('src');
             }
         };
     }
