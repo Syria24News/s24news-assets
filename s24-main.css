@@ -4681,50 +4681,6 @@ body.item-page .post-body .twitter-tweet-rendered {
 }
 
 
-/* أ-2) طيّ التغريدات الطويلة: تحديد ارتفاع أقصى + تعتيم تدريجي + زر "عرض التغريدة كاملة" */
-/* يُضاف تلقائياً بالجافاسكربت فقط عندما يتجاوز ارتفاع التغريدة الفعلي الحد المسموح */
-.s24n-tweet-wrapper.s24n-tweet-collapsed {
-    position: relative;
-    max-height: 380px;
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
-}
-
-.s24n-tweet-expand-btn {
-    display: block;
-    margin: 8px auto 20px;
-    padding: 10px 28px;
-    background-color: #f9f9f9;
-    color: #333;
-    border: 2px solid #ddd;
-    border-radius: 30px;
-    font-size: 14px;
-    font-weight: bold;
-    font-family: inherit;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    outline: none;
-}
-
-.s24n-tweet-expand-btn:hover {
-    background-color: var(--bg-body);
-    color: var(--sy-green);
-    border-color: var(--sy-green);
-}
-
-[data-theme="dark"] .s24n-tweet-expand-btn {
-    background-color: var(--color-black);
-    color: #ffffff;
-    border: 2px solid #ffffff;
-}
-
-[data-theme="dark"] .s24n-tweet-expand-btn:hover {
-    background-color: var(--color-black);
-    color: var(--sy-green);
-    border-color: var(--sy-green);
-}
-
 /* ب-1) فيسبوك (فيديو/منشور) */
 body.item-page .post-body iframe[src*="facebook.com"],
 body.item-page .post-body .fb-post,
