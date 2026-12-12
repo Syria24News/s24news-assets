@@ -358,7 +358,10 @@ function initS24SwiperGallery(tries) {
                 var capEl = capTable ? capTable.querySelector('.tr-caption') : null;
                 var caption = capEl ? capEl.textContent.trim() : '';
 
-                var alt = (img.getAttribute('alt') || '').trim() || caption || defaultAlt;
+                var rawAlt = (img.getAttribute('alt') || '').trim();
+                // اسم الملف ليس وصفاً (IMG_1234.jpg أو sharaa-doha): يُستبدل بالتعليق أو عنوان المقال ورقم الصورة — 12 ديسمبر 2026
+                if (/\.(jpe?g|png|webp|gif|avif)$/i.test(rawAlt) || /^[A-Za-z0-9_\-.]+$/.test(rawAlt)) rawAlt = '';
+                var alt = rawAlt || caption || (defaultAlt + ' - صورة ' + (n + 1));
                 var bigImg = s24ResizeBlogger(src, 'w1200-rw');        // بلا قص: الصورة كاملة
                 var thumbImg = s24ResizeBlogger(src, 'w300-h169-c-rw'); // المصغّرة 16:9 كالصورة (لا يُقطع الشعار)، بدقة مضاعفة
 
@@ -422,6 +425,7 @@ function initS24SwiperGallery(tries) {
             new Swiper(mainEl, {
                 spaceBetween: 10,
                 navigation: { nextEl: mainEl.querySelector('.swiper-button-next'), prevEl: mainEl.querySelector('.swiper-button-prev') },
+                a11y: { prevSlideMessage: 'الصورة السابقة', nextSlideMessage: 'الصورة التالية' }, // أسماء زرّي التنقل لقارئات الشاشة
                 pagination: {
                     el: mainEl.querySelector('.swiper-pagination'),
                     type: 'custom',

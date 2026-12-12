@@ -1568,6 +1568,7 @@ body #comments .comment-actions a:hover { color: var(--sy-green) !important; tex
 #comment-editor, .comment-form { width: 100% !important; max-width: 100% !important; margin-top: 15px; display: block !important; clear: both; }
 .thread-toggle, .thread-chrome.thread-collapsed, .comments .continue, .paging-control-container, .loadmore, .loadmore-wrap, .thread-load-more, #comment-pager, .comment-pagination { display: none !important; visibility: hidden !important; height: 0 !important; margin: 0 !important; padding: 0 !important; pointer-events: none !important; }
 #comment-editor { filter: hue-rotate(-130deg); transition: filter 0.3s ease; }
+#comment-editor { min-height: 160px; } /* إطار تعليقات بلوغر كان أقصر من محتواه (زر تسجيل الدخول) فيظهر شريط تمرير داخلي — 12 ديسمبر 2026 */
 [data-theme="dark"] #comment-editor { filter: invert(1) hue-rotate(50deg) !important; }
 
 /* ========================================================= */
@@ -5125,8 +5126,9 @@ body #comments .comment-thread .comment-thread { padding-right: 12px !important;
 
 /* == (min-width: 1025px) and (max-width: 1200px) | 3. اللابتوب والشاشات المتوسطة (Laptops) =================================================================================================== */
 
-@media screen and (min-width: 1025px) and (max-width: 1200.98px) {
+@media screen and (min-width: 1024px) and (max-width: 1200.98px) {
 
+/* 1024 داخل هذا النطاق (12 ديسمبر 2026): كان بلا ارتفاع فيقصر الشريط عن 40px ويظهر المحتوى بينه وبين الهيدر */
 /* نفس قيم فئة "المكتب" أعلاه — تم نقلها هنا حرفيًا بعد فصل النطاقين لتفادي التداخل، بدون أي تغيير بالمظهر الفعلي */
 .top-date-bar { height: 2.5rem; }
 .date-display { font-size: 0.875rem; }
@@ -5467,7 +5469,7 @@ a.s24-cov-link:hover .s24-cov-title { color: #77bd1d; }
 .mini-live__link { flex-grow: 1; background-color: var(--color-red, #e71414); color: var(--color-white, #ffffff); border-radius: 4px; text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; block-size: 42px; line-height: 1.2; transition: opacity 0.3s; margin: 0 !important; }
 .mini-live__link:hover { opacity: 0.9; }
 .mini-live__link span:first-child { font-size: 12px; font-weight: 700; }
-.mini-live__desc { font-size: 9px; opacity: 0.9; }
+.mini-live__desc { font-size: 11px; opacity: 0.9; } /* كان 9px وهو أصغر من أن يُقرأ — 12 ديسمبر 2026 */
 .mini-live__button { background-color: var(--hover-bg, #f5f5f5); inline-size: 26px; block-size: 26px; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; padding: 0; }
 .mini-live__button svg { inline-size: 16px; block-size: 16px; fill: var(--text-sec, #555); }
 .mini-live__video-box .video-js * { box-shadow: none !important; text-shadow: none !important; }
@@ -6095,4 +6097,14 @@ html.s24-event-on, html.s24-event-on body { overflow: hidden !important; }
 }
 @media (max-width: 719px) {
     .s24-shorts-item--blogger .s24-shorts-block--right { inset-block-end: 8.25rem; }
+}
+
+/* نافذة ملفات الارتباط لا تغطي القائمة الجانبية المفتوحة (الجوال واللوحي)؛ تعود حين تُغلق القائمة — 12 ديسمبر 2026 */
+body.sidebar-toggled .s24n-cookie-container { visibility: hidden !important; }
+
+/* نافذة ملفات الارتباط على الكمبيوتر (12 ديسمبر 2026): في الزاوية السفلية اليسرى فوق العمود الأيسر،
+   بدل وسط الشاشة حيث كانت تغطي صورة المقال وعناوينه. العرض بعرض العمود الأيسر عند 1024 */
+@media (min-width: 1024px) {
+    .s24n-cookie-container { left: 20px !important; width: 280px !important; transform: translateY(20px) !important; }
+    .s24n-cookie-container.show { transform: translateY(0) !important; }
 }
