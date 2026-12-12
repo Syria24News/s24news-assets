@@ -4634,7 +4634,7 @@ body.item-page .post-body object.BLOG_video_class {
    3. القاعدة الأساسية للفيديوهات واليوتيوب (كمبيوتر)
    أبعاد 16:9 | عرض 75% | محاذاة للوسط
 ----------------------------------------------------------------------------- */
-.post-body iframe:not([id^="twitter-widget-"]):not([src*="platform.twitter.com"]),
+.post-body iframe:not([id^="twitter-widget-"]):not([src*="platform.twitter.com"]):where(:not([src*="instagram.com"], [src*="tiktok.com"], [src*="t.me/"], [src*="threads.com"], [src*="threads.net"])),
 .post-body video,
 .post-body embed,
 .post-body object.BLOG_video_class {
@@ -4752,15 +4752,15 @@ body.item-page .post-body .fb-video {
 
 /* ب-2) انستغرام وتيك توك (لا يوجد تحذير موثّق مماثل من منصاتهما، تبقى بنفس المنطق السابق) */
 body.item-page .post-body iframe[src*="instagram.com"],
-body.item-page .post-body iframe[src*="tiktok.com"] {
+body.item-page .post-body iframe[src*="tiktok.com"],
+body.item-page .post-body iframe[src*="threads.com"],
+body.item-page .post-body iframe[src*="threads.net"] {
     width: 70% !important;
     max-width: 550px !important;
     margin: 25px auto !important;
     display: block !important;
 
-    height: unset !important;
-    aspect-ratio: unset !important;
-    min-height: 500px !important;
+    /* الارتفاع يضبطه سكربت المنصة أو سمة height في كود التضمين؛ أي تقييد هنا يقص المنشور */
     max-height: none !important;
 
     background: transparent !important;
@@ -4770,6 +4770,22 @@ body.item-page .post-body iframe[src*="tiktok.com"] {
     overflow: hidden !important;
     clear: both;
     color-scheme: light dark;
+}
+
+/* ب-3) تيك توك: عرضه الطبيعي عمودي، فلا يتمدد عرضاً */
+body.item-page .post-body iframe[src*="tiktok.com"] {
+    max-width: 340px !important;
+}
+
+/* ب-4) تيليغرام: عرض كامل حتى 550px، والارتفاع يضبطه سكربت تيليغرام */
+body.item-page .post-body iframe[src*="t.me/"] {
+    width: 100% !important;
+    max-width: 550px !important;
+    min-width: 0 !important;
+    margin: 25px auto !important;
+    display: block !important;
+    border: none !important;
+    box-shadow: none !important;
 }
 
 /* حماية إضافية لإطارات فيسبوك الداخلية لكي تأخذ عرض الحاوية الأب
@@ -5010,7 +5026,7 @@ body.item-page .post-body .fb-video {
     aspect-ratio: unset !important;
     min-height: 200px !important;
 }
-/* ب-2) انستغرام وتيك توك على الموبايل - بلا تغيير */
+/* ب-2) انستغرام وتيك توك على الموبايل - الارتفاع يضبطه سكربت المنصة */
 body.item-page .post-body iframe[src*="instagram.com"],
 body.item-page .post-body iframe[src*="tiktok.com"],
 body.item-page .post-body .instagram-media,
@@ -5019,9 +5035,10 @@ body.item-page .post-body .tiktok-embed {
     max-width: 70% !important;
     margin: 20px auto !important;
     min-width: 280px !important;
-    height: unset !important;
-    aspect-ratio: unset !important;
-    min-height: 200px !important;
+}
+/* ب-3) تيك توك على الموبايل: لا يتجاوز عرضه الطبيعي */
+body.item-page .post-body iframe[src*="tiktok.com"] {
+    max-width: 340px !important;
 }
 
 
