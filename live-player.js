@@ -1638,9 +1638,9 @@ function launchPlayer() {
         // --- 🟢 كود Media Session للتحكم من شاشة القفل 🟢 ---
         if ('mediaSession' in navigator) {
             navigator.mediaSession.metadata = new MediaMetadata({
-                title: S24Live.state.title || 'Syria24News Live',
+                title: S24Live.state.title || 'Syria24.News Live',
                 artist: 'بث مباشر',
-                album: 'S24News',
+                album: 'Syria24.News',
                 artwork: [
                     { src: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgeuurJSEqv95Xbqa7rYRACLNXO6YFHA1YhWsH_3pb57sA_g01cDkD44MGxWQNDTJNeO4Ol2tRAOOBMVWPKoahUXss3sbQMmHQu3GzRmE3FpAK7r6NDzRx3joLDgGgkduyZU0vmx1AoZinzDhehul5DDuR_9J30CnAAS9hyE1AekqBKk2nynpp2UlqZT7Hf/s16000/logo24sn.png', sizes: '96x96', type: 'image/png' },
                     { src: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgeuurJSEqv95Xbqa7rYRACLNXO6YFHA1YhWsH_3pb57sA_g01cDkD44MGxWQNDTJNeO4Ol2tRAOOBMVWPKoahUXss3sbQMmHQu3GzRmE3FpAK7r6NDzRx3joLDgGgkduyZU0vmx1AoZinzDhehul5DDuR_9J30CnAAS9hyE1AekqBKk2nynpp2UlqZT7Hf/s16000/logo24sn.png', sizes: '192x192', type: 'image/png' }
@@ -1977,7 +1977,7 @@ function closeMiniLive() {
             navigator.mediaSession.metadata = new MediaMetadata({
                 title: (h && h.textContent.trim()) || document.title,
                 artist: 'سوريا 24',
-                album: 'S24News'
+                album: 'Syria24.News'
             });
             navigator.mediaSession.setActionHandler('play', function () { player.play(); });
             navigator.mediaSession.setActionHandler('pause', function () { player.pause(); });
