@@ -3878,6 +3878,11 @@ body.item-page .post-body > .s24-cover-injected:has(~ div[dir="rtl"] .s24-galler
 body.item-page .post-body .separator.s24-cover-injected[style*="display: none"] {
     display: none !important;
 }
+/* 12. مسافة 25px تحت صورة الغلاف في المقالة — كانت تُكتب سطرياً بسكربت في القالب
+   (حُذف 12 ديسمبر 2026 لأن إخفاء الغلاف فيه مكرر مع s24DetectArticleType) */
+body.item-page .post-body .s24-cover-injected {
+    margin: 0 0 25px;
+}
 /* --- نهاية S24News Swiper Gallery System --- */
 
 
@@ -6867,4 +6872,109 @@ body.sidebar-toggled .progress-wrap {
     .main-layout { display: block !important; width: 100% !important; }
     .post-body { font-size: 16pt !important; line-height: 1.8 !important; }
     a { text-decoration: none !important; color: #000 !important; }
+}
+
+/* ============================================================
+   صفحتا «الأكثر قراءة» و«المحفوظات» — التنسيق الخاص
+   نُقل من <style> داخل القالب (شرط: الرابط يحوي most-read أو saved-news) في 12 ديسمبر 2026،
+   ووُضع آخر الملف ليبقى ترتيب الأولوية كما كان (الكتلة كانت بعد s24-main.css).
+   الصنفان most-read-page وsaved-page-mode يضيفهما most-read.js وsaved-news.js.
+   ============================================================ */
+/* 1. عرض العمود الأوسط في الصفحتين — 21 نوفمبر 2026
+   الجوال (حتى 768px): العمود بعرض الشاشة بلا حشوة، والبطاقات من الحافة إلى الحافة.
+   769px فأكثر: العمود نفسه في «آخر الأخبار» والرئيسية والأقسام —
+   حشوة 15px تكبر إلى 72px بين 1340 و1550px (المتغيّر --s24-mc-pad)، وسقف 864px من 1201px،
+   فتتّسع البطاقة مع الشاشة على التابلت.
+   [role=main] يحصر القاعدة في العمود الأوسط وحده */
+body.saved-page-mode .main-layout .main-container[role=main],
+body.most-read-page .main-layout .main-container[role=main] {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+}
+@media (min-width: 769px) {
+    body.saved-page-mode .main-layout .main-container[role=main],
+    body.most-read-page .main-layout .main-container[role=main] {
+        flex-grow: 1 !important;
+        padding: 0 var(--s24-mc-pad, 15px) !important;
+    }
+    /* شريط القصص بعرض العمود كاملاً كما في «آخر الأخبار» */
+    body.saved-page-mode .stories-container,
+    body.most-read-page .stories-container {
+        width: auto !important;
+        margin-inline: calc(-1 * var(--s24-mc-pad, 15px)) !important;
+    }
+}
+@media (min-width: 1201px) {
+    body.saved-page-mode .main-layout .main-container[role=main],
+    body.most-read-page .main-layout .main-container[role=main] {
+        max-width: 864px !important;
+    }
+}
+/* 2. عنوان البطاقة */
+body.most-read-page h3.post-title,
+body.most-read-page .post-title {
+    order: 1 !important;
+    font-size: 24px !important;
+    font-family: var(--font-title) !important;
+    font-weight: 900 !important;
+    color: var(--text-main) !important;
+    line-height: 1.4 !important;
+    margin: 5px 0 8px 0 !important;
+    text-align: right !important;
+    text-decoration: none !important;
+    display: block !important;
+    cursor: pointer !important;
+    width: 100% !important;
+    padding: 15px 8px 6px !important;
+    box-sizing: border-box !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+/* 3. صورة البطاقة: 16/9 بارتفاع أقصى */
+body.most-read-page .main-container .post-body img,
+body.most-read-page .main-container .post-body .separator img {
+    display: block !important;
+    width: 100% !important;
+    aspect-ratio: 16 / 9 !important;
+    height: auto !important;
+    max-height: 405px !important;
+    object-fit: cover !important;
+    border-radius: 0 !important;
+    margin: 0 auto 15px !important;
+    box-shadow: none !important;
+}
+/* 4. شريط أسفل البطاقة */
+body.most-read-page .rt-footer {
+    justify-content: space-between !important;
+    width: 100% !important;
+    padding: 10px 25px !important;
+    background-color: var(--color-content-block-bg) !important;
+    border-top: 1px solid #eee !important;
+    box-sizing: border-box !important;
+    margin-top: auto !important;
+    position: relative !important;
+    z-index: 10 !important;
+    min-height: 60px !important;
+    order: 10 !important;
+    display: flex !important;
+}
+/* إخفاء عناصر بلوجر الافتراضية */
+body.most-read-page .post-footer,
+body.most-read-page #comments,
+body.most-read-page .post-header,
+body.saved-page-mode .post-footer,
+body.saved-page-mode #comments,
+body.saved-page-mode .post-header {
+    display: none !important;
+}
+/* رسالة التحميل — كانت عامة داخل الكتلة (لا تُحمَّل إلا في الصفحتين)، فقُيّدت بهما هنا */
+body.most-read-page .loading-spinner,
+body.saved-page-mode .loading-spinner {
+    padding: 50px;
+    text-align: center;
+    font-size: 16px;
+    color: var(--text-sec);
+    font-weight: bold;
 }

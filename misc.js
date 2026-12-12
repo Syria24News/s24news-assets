@@ -1,7 +1,9 @@
 /* ============================================================
    S24News — متفرقات: التحميل الكسول للصور، قائمة اللغات،
-   إخفاء وسوم محددة
+   إخفاء وسوم محددة، روابط صور المقالات
    (ثلاث كتل متلاصقة دُمجت بترتيبها الأصلي)
+   [12 ديسمبر 2026] نُقلت من القالب كتلتان: روابط قائمة اللغات (إلى قسم قائمة اللغات)،
+   و«إصلاح صور المقالات» (قسم جديد في آخر الملف).
    ============================================================ */
 
 /* ===================== التحميل الكسول للصور ===================== */
@@ -40,6 +42,24 @@ document.addEventListener("DOMContentLoaded", function() {
 });
 
 /* ===================== قائمة اللغات المنسدلة ===================== */
+// روابط اللغات (31 أكتوبر 2026، نُقلت من القالب 12 ديسمبر 2026):
+// - في المقالة: صفحة الترجمة الخاصة /p/translate.html (Gemini + القاموس)
+// - في غيرها (الرئيسية، الأقسام، الصفحات): ترجمة جوجل للصفحة الحالية
+// الملف مؤجَّل (defer)، فالقائمة مقروءة عند تنفيذه ولا حاجة لانتظار DOMContentLoaded
+(function () {
+    // داخل صفحة ترجمها جوجل يصبح النطاق www-syria24-news.translate.goog: نعيده إلى الأصلي
+    var page = location.href.split('#')[0].split('?')[0]
+        .replace(/^https:\/\/www-syria24-news\.translate\.goog/, 'https://www.syria24.news');
+    var isPost = /^https:\/\/www\.syria24\.news\/\d{4}\/\d{2}\/[^\/?#]+\.html$/.test(page);
+    var links = document.querySelectorAll('#langList a[data-tl]');
+    for (var i = 0; i < links.length; i++) {
+        var tl = links[i].getAttribute('data-tl');
+        links[i].href = isPost
+            ? 'https://www.syria24.news/p/translate.html?lang=' + tl + '&u=' + encodeURIComponent(page)
+            : 'https://translate.google.com/translate?hl=' + tl + '&sl=ar&tl=' + tl + '&u=' + encodeURIComponent(page);
+    }
+})();
+
 // 🌍 كود تشغيل القائمة المنسدلة للغات
 document.addEventListener("DOMContentLoaded", function() {
     const langSelector = document.getElementById('langSelector');
@@ -118,6 +138,43 @@ document.addEventListener("DOMContentLoaded", function() {
         // التحقق: هل يحتوي على * ؟ أو هل الاسم موجود في القائمة بالأعلى؟
         if (text.indexOf('*') > -1 || customHiddenTags.includes(text)) {
             label.style.display = 'none';
+        }
+    });
+});
+
+
+/* ===================== روابط صور المقالات ===================== */
+// نُقلت من القالب (12 ديسمبر 2026)
+document.addEventListener("DOMContentLoaded", function() {
+    // 1. القوائم (الرئيسية والأقسام): النقر على صورة البطاقة يفتح المقال لا ملف الصورة
+    if (!document.body.classList.contains('item-page')) {
+        document.querySelectorAll('.post-outer .post').forEach(function(post) {
+            var titleLink = post.querySelector('.post-title a');
+            if (!titleLink) return;
+            var articleUrl = titleLink.href;
+            post.querySelectorAll('.post-body a').forEach(function(link) {
+                if (link.querySelector('img')) {
+                    link.href = articleUrl;
+                    link.removeAttribute('target');
+                }
+            });
+        });
+        return;
+    }
+
+    // 2. داخل المقال: تعطيل رابط الصورة الذي يشير إلى ملفها نفسه (رفع بلوجر)
+    //    حتى لا تُفتح في صفحة بيضاء عند النقر؛ الروابط إلى صفحات أو مقالات تبقى
+    var postBody = document.querySelector('[id^="post-body-"]');
+    if (!postBody) return;
+    postBody.querySelectorAll('a').forEach(function(link) {
+        var h = link.getAttribute('href') || '';
+        var toImage = /blogger\.googleusercontent\.com|bp\.blogspot\.com|\.(jpe?g|png|gif|webp|avif)(\?|$)/i.test(h);
+        if (toImage && link.querySelector('img')) {
+            link.removeAttribute('href');
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+            });
+            link.style.cursor = 'default';
         }
     });
 });
