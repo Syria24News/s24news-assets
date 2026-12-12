@@ -28,48 +28,6 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     }
  
-    // 📏 مراقبة ارتفاع حاوية التغريدة: إن تجاوز الحد المسموح (نفس قيمة max-height في الـ CSS)
-    // نطويها تلقائياً ونضيف زر "عرض التغريدة كاملة". تُستدعى عند أول عرض وأيضاً بعد كل إعادة رسم
-    function watchTweetHeight(wrapper) {
-        var COLLAPSE_THRESHOLD = 380; // يجب أن يطابق max-height في s24n-tweet-collapsed بالـ CSS
-        var SAFETY_MARGIN = 40;       // هامش أمان لتفادي طي تغريدات قصيرة قريبة من الحد
-
-        // تصفير أي حالة سابقة (مهم عند إعادة الرسم بعد تبديل الوضع الليلي)
-        wrapper.classList.remove('s24n-tweet-collapsed');
-        if (wrapper._s24nResizeObserver) {
-            wrapper._s24nResizeObserver.disconnect();
-        }
-        var oldBtn = wrapper.nextElementSibling;
-        if (oldBtn && oldBtn.classList.contains('s24n-tweet-expand-btn')) {
-            oldBtn.remove();
-        }
-
-        if (typeof ResizeObserver === 'undefined') return; // دعم احتياطي للمتصفحات القديمة جداً
-
-        var applied = false;
-        var ro = new ResizeObserver(function() {
-            if (applied) return;
-            if (wrapper.scrollHeight > COLLAPSE_THRESHOLD + SAFETY_MARGIN) {
-                applied = true;
-                wrapper.classList.add('s24n-tweet-collapsed');
-
-                var btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 's24n-tweet-expand-btn';
-                btn.textContent = 'عرض التغريدة كاملة';
-                btn.addEventListener('click', function() {
-                    wrapper.classList.remove('s24n-tweet-collapsed');
-                    btn.remove();
-                });
-                wrapper.insertAdjacentElement('afterend', btn);
-
-                ro.disconnect();
-            }
-        });
-        ro.observe(wrapper);
-        wrapper._s24nResizeObserver = ro;
-    }
-
     // 🌙 تجهيز كل تغريدة قبل أي معالجة من تويتر: ضبط ثيمها حسب الوضع الليلي الحالي
     // وتغليفها بحاوية ثابتة (تبقى في الـ DOM حتى بعد استبدال تويتر لمحتواها بـ iframe)
     // لنتمكن لاحقاً من إعادة رسمها فوراً عند تبديل الوضع الليلي/النهاري
@@ -93,8 +51,6 @@ document.addEventListener("DOMContentLoaded", function() {
             if (idMatch) wrapper.setAttribute('data-tweet-id', idMatch[1]);
             bq.parentNode.insertBefore(wrapper, bq);
             wrapper.appendChild(bq);
-
-            watchTweetHeight(wrapper);
         });
     }
 
@@ -134,7 +90,6 @@ document.addEventListener("DOMContentLoaded", function() {
                     // فشل إعادة الإنشاء (تغريدة محذوفة مثلاً) - استرجاع المحتوى السابق كحل احتياطي
                     wrapper.innerHTML = oldContent;
                 }
-                watchTweetHeight(wrapper);
             });
         });
     };
