@@ -2,6 +2,10 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
+   الإصدار 2.31 — 12 ديسمبر 2026: مشغّل فيديو المقالات على الهاتف — الضغط على الصوت لا يدفع عداد الوقت خارج الشريط
+   (s24-main.css: زر كتم بعرض ثابت بلا شريط مستوى على الهاتف واللمس)، وزرّا ±10 يحسبان من الهدف ما دام يوتيوب
+   لم يصل إليه (بدل مهلة 1.5 ثانية) والعداد يعرض الهدف فوراً.
+
    الإصدار 2.30 — 11 ديسمبر 2026: زر المشاركة على الشاشات الكبيرة وحدها (1024px فأكثر مع فأرة)؛ حُذف من الهاتف والتابلت والشاشات
                 الصغيرة بطلب حسان بعد أن لم يعمل على الهاتف، وحُذفت معه قائمة المشاركة في الجهاز
    الإصدار 2.29 — 11 ديسمبر 2026: زر المشاركة على الهاتف — إن لم تتوفر قائمة المشاركة في الجهاز أو رفضها المتصفح تُفتح نافذة
@@ -1391,6 +1395,13 @@ function s24LiveMode(player) {
     player.one('playing', function () { setTimeout(check, 2000); });   // بيانات يوتيوب قد تتأخر قليلاً
 }
 
+// 2.31: قفزة ±10 لم يصل إليها يوتيوب بعد (حدّها 5 ثوانٍ)، وعرض هدفها في عداد الوقت فوراً
+function s24SeekPending(player) { return !!player.s24SeekAt && Date.now() - player.s24SeekAt < 5000; }
+function s24ShowSeekTime(player) {
+    var bar = player.getChild('controlBar'), ct = bar && bar.getChild('CurrentTimeDisplay');
+    if (ct && ct.updateTextNode_) ct.updateTextNode_(player.s24SeekTo);
+}
+
 // ===== مظهر المشغّل (s24-skin): زرّا رجوع/تقديم 10 ثوانٍ وتعريب «مباشر» =====
 // vod (2.23): فيديو مسجّل (فيديو المقالة) — بلا النقطة الحمراء، فهي للبث المباشر وحده
 function s24Skin(player, vod) {
@@ -1408,17 +1419,29 @@ function s24Skin(player, vod) {
             '><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 3.5v4h4"/></g><text x="12" y="15.3" text-anchor="middle">10</text></svg>');
         // 2.24: الضغطات المتتالية تتراكم من الهدف السابق — يوتيوب يتأخر في تحديث currentTime أثناء القفز
         // (خصوصاً على الموبايل)، فكانت الضغطة الثانية تُحسب من الموضع القديم وتبدو كأنها لم تعمل
+        // 2.31: لا مهلة ثابتة — يبقى الهدف السابق أساساً ما دام يوتيوب لم يصل إليه (قد يتأخر أكثر من ثانية ونصف
+        // على الموبايل أو أثناء التحميل، فكانت الضغطة التالية تُحسب من الموضع القديم فتضيع أو ترجع للخلف)
         b.on('click', function () {
-            var now = Date.now(), d = player.duration();
-            var base = (player.s24SeekAt && now - player.s24SeekAt < 1500) ? player.s24SeekTo : player.currentTime();
+            var d = player.duration();
+            var base = s24SeekPending(player) ? player.s24SeekTo : player.currentTime();
             var t = base + s[0];
             if (d && isFinite(d)) t = Math.min(t, d - 0.5);
             t = Math.max(0, t);
-            player.s24SeekTo = t; player.s24SeekAt = now;
+            player.s24SeekTo = t; player.s24SeekAt = Date.now();
             player.currentTime(t);
+            s24ShowSeekTime(player);
             if (player.paused() && player.hasStarted()) player.trigger('timeupdate');
         });
     });
+    // 2.31: يُعدّ القفز منتهياً حين يبلّغ يوتيوب موضعاً قريباً من الهدف، أو بعد 5 ثوانٍ، أو حين يسحب القارئ شريط التقدم.
+    // وحتى ينتهي يعرض العداد الهدف فوراً بدل الوقت القديم
+    player.on('timeupdate', function () {
+        if (!s24SeekPending(player)) return;
+        if (Math.abs(player.currentTime() - player.s24SeekTo) < 1.5) player.s24SeekAt = 0;
+        else s24ShowSeekTime(player);
+    });
+    var prog = bar.getChild('ProgressControl');
+    if (prog) prog.on(['mousedown', 'touchstart'], function () { player.s24SeekAt = 0; });
     if (vod) return;
     // 2.25: شارة «● مباشر» — تظهر في البث الحي وحده (الصنف s24-live)، والضغط يعيد إلى اللحظة الحالية
     // 2.27: مكانها بجانب الصوت يساراً (كان بجانب ملء الشاشة)

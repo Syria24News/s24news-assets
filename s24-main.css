@@ -5752,6 +5752,28 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
   .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal:hover,
   .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal.vjs-hover { width: 9em; }
 }
+/* 12 ديسمبر 2026 (live-player 2.31، بطلب حسان): على الهاتف واللمس يبقى الصوت زرّ كتم وحده بعرض ثابت، بلا شريط
+   مستوى (كيوتيوب على الهاتف؛ الصوت من أزرار الجهاز). كانت الضغطة على أيقونة الصوت تفتح شريطه 10em فيدفع عداد الوقت
+   خارج الشريط. والوقت لا ينكمش، فينكمش شريط التقدم أولاً */
+@media (max-width: 768.98px), (hover: none) {
+  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal,
+  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal:hover,
+  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal:active,
+  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal.vjs-hover,
+  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal.vjs-slider-active { width: 3em; transition: none; }
+  .video-js.s24-skin .vjs-volume-panel .vjs-volume-control { display: none !important; }
+  .video-js.s24-skin .vjs-current-time, .video-js.s24-skin .vjs-time-divider, .video-js.s24-skin .vjs-duration { flex-shrink: 0; }
+}
+/* 12 ديسمبر 2026 (live-player 2.31، بطلب حسان): رقم السرعة «1x» كان أعلى من بقية الأيقونات (VideoJS يضعه بارتفاع 3em
+   والشريط عندنا 3.6em)، فيتوسّط الآن عمودياً */
+.video-js.s24-skin .vjs-playback-rate .vjs-playback-rate-value { height: 100%; line-height: 1; display: flex; align-items: center; justify-content: center; }
+/* 12 ديسمبر 2026 (live-player 2.31، بطلب حسان): على الهاتف كان شريط التقدم محشوراً بين الوقت والسرعة (30–90px)
+   فيصعب سحبه. يصير صفاً كامل العرض فوق الأزرار كيوتيوب على الهاتف، والأزرار تحته كما هي. الفيديو وحده، لا البث */
+@media (max-width: 768.98px) {
+  .video-js.s24-skin:not(.s24-live):not(.vjs-live) .vjs-control-bar { background: linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0.45)); }
+  .video-js.s24-skin:not(.s24-live):not(.vjs-live) .vjs-progress-control { position: absolute; left: 0; right: 0; bottom: 100%; width: auto; min-width: 0; height: 2em; background: linear-gradient(to top, rgba(0,0,0,0.45), rgba(0,0,0,0)); }
+  .video-js.s24-skin:not(.s24-live):not(.vjs-live) .vjs-custom-control-spacer { display: block; flex: auto; }
+}
 /* زر المشاركة: أول المجموعة اليمنى، قبل ملء الشاشة */
 .video-js.s24-skin .s24-share { display: none; }
 .video-js.s24-skin.s24-live .s24-share { display: flex; align-items: center; justify-content: center; width: 3em; min-width: 40px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
