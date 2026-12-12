@@ -280,7 +280,7 @@ document.addEventListener("DOMContentLoaded", function() {
                 // دائرة بلا مقالات خلال 24 ساعة لا تُرسم أصلاً (كانت تُرسم ثم تُخفى بطلب ثانٍ)
                 if (!metadata.latestEntry && !metadata.fetchFailed) return;
                 var a = document.createElement('a');
-                a.setAttribute('href', metadata.label);
+                a.setAttribute('href', '/search/label/' + encodeURIComponent(metadata.label)); // رابط كامل: كان نسبياً فيفتح صفحة غير موجودة في تبويب جديد
                 a.className = 'story-item';
                 
                 var img = document.createElement('img');
