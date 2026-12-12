@@ -4455,13 +4455,16 @@ body.s24-video-article .s24-lead-video-wrapper video {
     aspect-ratio: 16 / 9 !important;
 }
 
-/* ===== حماية الفيديوهات الثانية (غير القائدة) عند 75% ===== */
+/* ===== حماية الفيديوهات الثانية (غير القائدة) عند 75% — على الكمبيوتر والتابلت فقط =====
+   على الجوال (768px فأقل) تأخذ 100% من قاعدة الجوال العامة، كما في المقالة العادية */
+@media only screen and (min-width: 769px) {
 body.s24-video-article .post-body iframe:not(.s24-lead-video-iframe),
 body.s24-video-article .post-body video,
 body.s24-video-article .post-body embed,
 body.s24-video-article .post-body object.BLOG_video_class {
     width: 75% !important;           /* 75% فقط للثانية+ */
     max-width: 750px !important;
+}
 }
 
 body.s24-video-article .post-body iframe[id^="BLOGGER-video"]:first-of-type {
@@ -4678,6 +4681,14 @@ body.item-page .post-body .twitter-tweet-rendered {
     background-color: transparent !important;
     box-shadow: none !important;
     clear: both;
+}
+
+
+/* أ-1) هامش التغريدة مرة واحدة: حاوية تويتر flex فلا تنطوي هوامشها، فكان هامش الإطار
+   الداخلي يُضاف إلى هامش الحاوية (50px فوق التغريدة وتحتها). يسري على الكمبيوتر والجوال */
+body.item-page .post-body .twitter-tweet-rendered > iframe[id^="twitter-widget-"] {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
 }
 
 
