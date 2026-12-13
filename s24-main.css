@@ -5714,7 +5714,8 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 /* شكل ثابت مهما بلّغ يوتيوب عن المدة (9 نوفمبر 2026): عند المدة اللانهائية يضيف VideoJS كتابة LIVE فتأخذ نصف الشريط ويبقى فارغاً */
 .video-js.s24-skin .vjs-live-control { display: none !important; }
 .video-js.s24-skin.vjs-live .vjs-play-progress { width: 100% !important; }
-@media (max-width: 768.98px) { .video-js.s24-skin .vjs-control-bar { font-size: 12px; } }
+/* 13 ديسمبر 2026 (2.33، بطلب حسان): أيقونات الشريط وأرقامه أصغر قليلاً على الهاتف (كانت 12px) */
+@media (max-width: 768.98px) { .video-js.s24-skin .vjs-control-bar { font-size: 10.5px; } }
 /* مؤشرا التقدم والصوت (9 ديسمبر 2026): دائرتان متطابقتان 12px في منتصف الشريط نفسه — كان مؤشر التقدم
    بيضاوياً (رمز الخط مع خلفية) ومؤشر الصوت نازلاً تحت شريطه. اللون الأحمر عند حافة البث باقٍ من قاعدته */
 .video-js.s24-skin .vjs-play-progress:before,
@@ -5752,7 +5753,7 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
 .video-js.s24-skin .vjs-time-divider { padding: 0 .35em; opacity: .7; }
 .video-js.s24-skin .vjs-duration { padding-right: .7em; opacity: .85; }
 @media (max-width: 768.98px) {
-  .video-js.s24-skin .vjs-current-time, .video-js.s24-skin .vjs-time-divider, .video-js.s24-skin .vjs-duration, .video-js.s24-skin.s24-live .s24-live-badge { font-size: 12px; }
+  .video-js.s24-skin .vjs-current-time, .video-js.s24-skin .vjs-time-divider, .video-js.s24-skin .vjs-duration, .video-js.s24-skin.s24-live .s24-live-badge { font-size: 11px; }
 }
 
 /* ===== 11 ديسمبر 2026 (live-player 2.27): شريط البث الحي بنمط الجزيرة، بألوان الموقع — للصنف s24-live وحده ===== */
@@ -5778,8 +5779,9 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
   .video-js.s24-skin .vjs-volume-panel .vjs-volume-control { display: none !important; }
   .video-js.s24-skin .vjs-current-time, .video-js.s24-skin .vjs-time-divider, .video-js.s24-skin .vjs-duration { flex-shrink: 0; }
 }
-/* 13 ديسمبر 2026 (live-player 2.32، بطلب حسان): الهاتف والشاشات الصغيرة — حُذف زرّا ±10 (كانا بطيئين جداً على الهاتف؛
-   التنقل من شريط التقدم)، وفي مكانهما شريط الصوت الأفقي ظاهراً دائماً بعرض ثابت، فلا يتحرك عداد الوقت عند لمسه.
+/* 13 ديسمبر 2026 (live-player 2.32–2.33، بطلب حسان): الهاتف والشاشات الصغيرة — حُذف زرّا ±10 (كانا بطيئين جداً على الهاتف؛
+   التنقل من شريط التقدم). شريط الصوت مخفي، ويظهر بلمس أيقونة الصوت (الصنف s24-vol-open من live-player.js) ثم يختفي بعد
+   ثوانٍ، وبينه وبين الوقت فاصل. مكان ±10 المحذوفين يتسع له فلا يخرج الوقت من الشريط. بلا حركة: ظهور واختفاء فقط.
    الآيفون والآيباد (الصنف s24-ios): زر الكتم وحده، لأن iOS لا يسمح للمواقع بتغيير مستوى الصوت. الكمبيوتر كما هو */
 @media (max-width: 768.98px) {
   .video-js.s24-skin .s24-seek { display: none; }
@@ -5787,11 +5789,11 @@ a.s24-imp-item:hover .s24-imp-title{color:var(--sy-green,#77bd1d)}
   .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal:hover,
   .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal:active,
   .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal.vjs-hover,
-  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal.vjs-slider-active { width: 8em; transition: none; }
-  .video-js.s24-skin .vjs-volume-panel .vjs-volume-control.vjs-volume-horizontal { width: 5em; height: 100%; margin: 0; opacity: 1; visibility: visible; transition: none; }
+  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal.vjs-slider-active { width: 3em; transition: none; }
+  .video-js.s24-skin .vjs-volume-panel:not(.s24-vol-open) .vjs-volume-control.vjs-volume-horizontal { width: 0; margin: 0; opacity: 0; visibility: hidden; transition: none; }
+  .video-js.s24-skin .vjs-volume-panel.vjs-volume-panel-horizontal.s24-vol-open { width: 9.7em; }
+  .video-js.s24-skin .vjs-volume-panel.s24-vol-open .vjs-volume-control.vjs-volume-horizontal { width: 5.4em; margin: 0 1.3em 0 0; opacity: 1; visibility: visible; }
   .video-js.s24-skin .vjs-current-time, .video-js.s24-skin .vjs-time-divider, .video-js.s24-skin .vjs-duration { flex-shrink: 0; }
-  .video-js.s24-skin.s24-ios .vjs-volume-panel.vjs-volume-panel-horizontal { width: 3em; }
-  .video-js.s24-skin.s24-ios .vjs-volume-panel .vjs-volume-control { display: none !important; }
 }
 /* 12 ديسمبر 2026 (live-player 2.31، بطلب حسان): رقم السرعة «1x» كان أعلى من بقية الأيقونات (VideoJS يضعه بارتفاع 3em
    والشريط عندنا 3.6em)، فيتوسّط الآن عمودياً */
