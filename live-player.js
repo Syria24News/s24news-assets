@@ -2,6 +2,9 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
+   الإصدار 2.33 — 13 ديسمبر 2026: الهاتف والشاشات الصغيرة — شريط الصوت الأفقي يختفي ويظهر بلمس أيقونة الصوت (s24MobileVolume)
+   بدل الظهور الدائم، وبينه وبين الوقت فاصل؛ وأيقونات الشريط وأرقامه أصغر قليلاً (s24-main.css: 10.5px و11px بدل 12px).
+
    الإصدار 2.32 — 13 ديسمبر 2026: الهاتف والشاشات الصغيرة (حتى 768px) — حُذف زرّا ±10 ثوانٍ (بطيئان على الهاتف)، وفي مكانهما
    شريط الصوت الأفقي ظاهراً دائماً بعرض ثابت (s24-main.css). الآيفون والآيباد: الصنف s24-ios وزر الكتم وحده، لأن iOS
    لا يسمح للمواقع بتغيير مستوى الصوت. الكمبيوتر والشاشات الكبيرة كما هي.
@@ -1413,9 +1416,52 @@ function s24IsIOS() {
     var ua = navigator.userAgent || '';
     return /iP(hone|od|ad)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
+// 2.33: الهاتف والشاشات الصغيرة — شريط الصوت الأفقي مخفي، ويظهر بلمس أيقونة الصوت ثم يختفي (s24-main.css: s24-vol-open).
+// الضغطة الأولى تُظهره (وتشغّل الصوت إن كان مكتوماً) بدل الكتم، والضغطة وهو ظاهر تكتم كالمعتاد. يختفي بعد 3 ثوانٍ بلا لمس،
+// أو بلمسة خارجه، أو حين تختفي أزرار المشغّل. VideoJS على اللمس يكتم عند touchend (حدث tap) لا عند click،
+// فيُحجب touchend عن الزر في الضغطة الأولى ويصل click إلى معالجنا (مرحلة الالتقاط، قبل معالج VideoJS)
+var S24_SMALL_MQ = '(max-width: 768.98px)';
+function s24MobileVolume(player) {
+    if (!window.matchMedia) return;
+    var bar = player.getChild('controlBar'), vpn = bar && bar.getChild('VolumePanel');
+    if (!vpn) return;
+    var mq = window.matchMedia(S24_SMALL_MQ), panel = vpn.el(), mute = panel.querySelector('.vjs-mute-control'), timer = 0;
+    if (!mute) return;
+    function isOpen() { return panel.classList.contains('s24-vol-open'); }
+    function arm() { clearTimeout(timer); timer = setTimeout(close, 3000); }
+    function open() {
+        panel.classList.add('s24-vol-open');
+        arm();
+        player.reportUserActivity();
+        document.addEventListener('pointerdown', outside, true);
+    }
+    function close() {
+        if (panel.classList.contains('vjs-slider-active')) { arm(); return; }   // ما زال يسحب الشريط
+        clearTimeout(timer);
+        panel.classList.remove('s24-vol-open');
+        document.removeEventListener('pointerdown', outside, true);
+    }
+    function outside(e) { if (!panel.contains(e.target)) close(); }
+    function first(e) { return mq.matches && mute.contains(e.target) && !isOpen(); }
+    panel.addEventListener('touchend', function (e) { if (first(e)) e.stopPropagation(); }, true);
+    panel.addEventListener('click', function (e) {
+        if (!first(e)) return;
+        e.stopPropagation();
+        e.preventDefault();
+        if (player.muted() || player.volume() === 0) {
+            player.muted(false);
+            if (player.volume() === 0) player.volume(1);
+        }
+        open();
+    }, true);
+    player.on('volumechange', function () { if (isOpen()) { arm(); player.reportUserActivity(); } });
+    player.on('userinactive', close);
+    player.on('dispose', function () { clearTimeout(timer); document.removeEventListener('pointerdown', outside, true); });
+}
 function s24Skin(player, vod) {
     player.addClass('s24-skin');
     if (s24IsIOS()) player.addClass('s24-ios');
+    else s24MobileVolume(player);   // 2.33
     if (!vod) { s24LiveMode(player); s24LiveEdge(player); }
     if (window.videojs && videojs.addLanguage) videojs.addLanguage('ar', { 'LIVE': 'مباشر', 'Play': 'تشغيل', 'Pause': 'إيقاف', 'Mute': 'كتم', 'Unmute': 'صوت', 'Fullscreen': 'ملء الشاشة', 'Non-Fullscreen': 'خروج من ملء الشاشة' });
     var bar = player.getChild('controlBar');
