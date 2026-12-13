@@ -2,6 +2,10 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
+   الإصدار 2.32 — 13 ديسمبر 2026: الهاتف والشاشات الصغيرة (حتى 768px) — حُذف زرّا ±10 ثوانٍ (بطيئان على الهاتف)، وفي مكانهما
+   شريط الصوت الأفقي ظاهراً دائماً بعرض ثابت (s24-main.css). الآيفون والآيباد: الصنف s24-ios وزر الكتم وحده، لأن iOS
+   لا يسمح للمواقع بتغيير مستوى الصوت. الكمبيوتر والشاشات الكبيرة كما هي.
+
    الإصدار 2.31 — 12 ديسمبر 2026: مشغّل فيديو المقالات على الهاتف — الضغط على الصوت لا يدفع عداد الوقت خارج الشريط
    (s24-main.css: زر كتم بعرض ثابت بلا شريط مستوى على الهاتف واللمس)، وزرّا ±10 يحسبان من الهدف ما دام يوتيوب
    لم يصل إليه (بدل مهلة 1.5 ثانية) والعداد يعرض الهدف فوراً.
@@ -1404,8 +1408,14 @@ function s24ShowSeekTime(player) {
 
 // ===== مظهر المشغّل (s24-skin): زرّا رجوع/تقديم 10 ثوانٍ وتعريب «مباشر» =====
 // vod (2.23): فيديو مسجّل (فيديو المقالة) — بلا النقطة الحمراء، فهي للبث المباشر وحده
+// 2.32: الآيفون والآيباد — iOS لا يسمح للمواقع بتغيير مستوى الصوت (أزرار الجهاز وحدها)، فلا شريط صوت هناك (s24-main.css)
+function s24IsIOS() {
+    var ua = navigator.userAgent || '';
+    return /iP(hone|od|ad)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
 function s24Skin(player, vod) {
     player.addClass('s24-skin');
+    if (s24IsIOS()) player.addClass('s24-ios');
     if (!vod) { s24LiveMode(player); s24LiveEdge(player); }
     if (window.videojs && videojs.addLanguage) videojs.addLanguage('ar', { 'LIVE': 'مباشر', 'Play': 'تشغيل', 'Pause': 'إيقاف', 'Mute': 'كتم', 'Unmute': 'صوت', 'Fullscreen': 'ملء الشاشة', 'Non-Fullscreen': 'خروج من ملء الشاشة' });
     var bar = player.getChild('controlBar');
