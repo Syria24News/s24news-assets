@@ -2,6 +2,9 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
+   الإصدار 2.34 — 13 ديسمبر 2026: الهاتف — شريط الصوت حين يظهر يأخذ مكان الوقت (يختفي الوقت 3 ثوانٍ ثم يعود) فلا يُدفع
+   الوقت ولا السرعة ولا ملء الشاشة خارج الشريط؛ وخط المشغّل لا يكبّره إعداد حجم الخط في الهاتف (s24-main.css).
+
    الإصدار 2.33 — 13 ديسمبر 2026: الهاتف والشاشات الصغيرة — شريط الصوت الأفقي يختفي ويظهر بلمس أيقونة الصوت (s24MobileVolume)
    بدل الظهور الدائم، وبينه وبين الوقت فاصل؛ وأيقونات الشريط وأرقامه أصغر قليلاً (s24-main.css: 10.5px و11px بدل 12px).
 
@@ -1431,6 +1434,7 @@ function s24MobileVolume(player) {
     function arm() { clearTimeout(timer); timer = setTimeout(close, 3000); }
     function open() {
         panel.classList.add('s24-vol-open');
+        player.addClass('s24-vol-on');   // 2.34: الوقت يختفي ما دام الشريط ظاهراً، فيأخذ الشريط مكانه
         arm();
         player.reportUserActivity();
         document.addEventListener('pointerdown', outside, true);
@@ -1439,6 +1443,7 @@ function s24MobileVolume(player) {
         if (panel.classList.contains('vjs-slider-active')) { arm(); return; }   // ما زال يسحب الشريط
         clearTimeout(timer);
         panel.classList.remove('s24-vol-open');
+        player.removeClass('s24-vol-on');
         document.removeEventListener('pointerdown', outside, true);
     }
     function outside(e) { if (!panel.contains(e.target)) close(); }
