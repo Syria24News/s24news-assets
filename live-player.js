@@ -2,9 +2,9 @@
    S24News — مشغّل البث المباشر (playFast / loadVideoLibs)
    playFast تُستدعى من onclick داخل HTML القالب — يجب أن تبقى دالة عامة
 
-   الإصدار 2.32 — 13 ديسمبر 2026: شريط صوت عمودي على الهاتف واللمس (s24TouchVolume) — الضغطة الأولى على أيقونة الصوت تفتح
-   فوقها شريطاً عمودياً صغيراً (وتشغّل الصوت إن كان مكتوماً)، والضغطة عليها وهو مفتوح تكتم. لا يأخذ مكاناً في الشريط فلا يتحرك
-   عداد الوقت، ويُغلق بعد ثوانٍ أو بلمسة خارجه. لا يُبنى على الآيفون والآيباد (iOS لا يسمح بتغيير مستوى الصوت من المواقع).
+   الإصدار 2.32 — 13 ديسمبر 2026: الهاتف والشاشات الصغيرة (حتى 768px) — حُذف زرّا ±10 ثوانٍ (بطيئان على الهاتف)، وفي مكانهما
+   شريط الصوت الأفقي ظاهراً دائماً بعرض ثابت (s24-main.css). الآيفون والآيباد: الصنف s24-ios وزر الكتم وحده، لأن iOS
+   لا يسمح للمواقع بتغيير مستوى الصوت. الكمبيوتر والشاشات الكبيرة كما هي.
 
    الإصدار 2.31 — 12 ديسمبر 2026: مشغّل فيديو المقالات على الهاتف — الضغط على الصوت لا يدفع عداد الوقت خارج الشريط
    (s24-main.css: زر كتم بعرض ثابت بلا شريط مستوى على الهاتف واللمس)، وزرّا ±10 يحسبان من الهدف ما دام يوتيوب
@@ -1408,8 +1408,14 @@ function s24ShowSeekTime(player) {
 
 // ===== مظهر المشغّل (s24-skin): زرّا رجوع/تقديم 10 ثوانٍ وتعريب «مباشر» =====
 // vod (2.23): فيديو مسجّل (فيديو المقالة) — بلا النقطة الحمراء، فهي للبث المباشر وحده
+// 2.32: الآيفون والآيباد — iOS لا يسمح للمواقع بتغيير مستوى الصوت (أزرار الجهاز وحدها)، فلا شريط صوت هناك (s24-main.css)
+function s24IsIOS() {
+    var ua = navigator.userAgent || '';
+    return /iP(hone|od|ad)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
 function s24Skin(player, vod) {
     player.addClass('s24-skin');
+    if (s24IsIOS()) player.addClass('s24-ios');
     if (!vod) { s24LiveMode(player); s24LiveEdge(player); }
     if (window.videojs && videojs.addLanguage) videojs.addLanguage('ar', { 'LIVE': 'مباشر', 'Play': 'تشغيل', 'Pause': 'إيقاف', 'Mute': 'كتم', 'Unmute': 'صوت', 'Fullscreen': 'ملء الشاشة', 'Non-Fullscreen': 'خروج من ملء الشاشة' });
     var bar = player.getChild('controlBar');
@@ -1446,7 +1452,6 @@ function s24Skin(player, vod) {
     });
     var prog = bar.getChild('ProgressControl');
     if (prog) prog.on(['mousedown', 'touchstart'], function () { player.s24SeekAt = 0; });
-    s24TouchVolume(player);   // 2.32: شريط صوت عمودي على الهاتف واللمس
     if (vod) return;
     // 2.25: شارة «● مباشر» — تظهر في البث الحي وحده (الصنف s24-live)، والضغط يعيد إلى اللحظة الحالية
     // 2.27: مكانها بجانب الصوت يساراً (كان بجانب ملء الشاشة)
@@ -1463,111 +1468,6 @@ function s24Skin(player, vod) {
     });
     if (player.id() === 'rt-live-page-player') s24LiveShare(player, bar, at === undefined ? undefined : at + 1);   // 2.28: صفحة البث وحدها
     s24UnmuteBtn(player);
-}
-
-// ===== 2.32: شريط الصوت العمودي على الهاتف واللمس =====
-// شريط VideoJS الأفقي مخفي على الهاتف (2.31) لأنه كان يدفع عداد الوقت خارج الشريط. هنا شريط عمودي صغير يظهر فوق
-// أيقونة الصوت فلا يزاحم شيئاً: الضغطة الأولى على الأيقونة تفتحه (وتشغّل الصوت إن كان مكتوماً) بدل الكتم، والضغطة
-// على الأيقونة وهو مفتوح تكتم كالمعتاد. يُغلق بعد 3 ثوانٍ بلا لمس أو بلمس أي مكان خارجه.
-// الآيفون والآيباد: لا شريط — iOS لا يسمح لأي موقع بتغيير مستوى الصوت (أزرار الجهاز وحدها)، فيبقى زر الكتم
-var S24_VOL_MQ = '(max-width: 768.98px), (hover: none)';
-function s24IsIOS() {
-    var ua = navigator.userAgent || '';
-    return /iP(hone|od|ad)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-}
-function s24TouchVolume(player) {
-    if (s24IsIOS() || !window.matchMedia) return;
-    var bar = player.getChild('controlBar'), vpn = bar && bar.getChild('VolumePanel');
-    if (!vpn || vpn.el().querySelector('.s24-vvol')) return;
-    var mq = window.matchMedia(S24_VOL_MQ), panel = vpn.el(), mute = panel.querySelector('.vjs-mute-control');
-    if (!mute) return;
-    var pop = document.createElement('div');
-    pop.className = 's24-vvol';
-    pop.setAttribute('role', 'slider');
-    pop.setAttribute('aria-label', 'مستوى الصوت');
-    pop.setAttribute('aria-valuemin', '0');
-    pop.setAttribute('aria-valuemax', '100');
-    pop.innerHTML = '<div class="s24-vvol-track"><div class="s24-vvol-fill"></div><div class="s24-vvol-knob"></div></div>';
-    panel.appendChild(pop);
-    var track = pop.firstChild, fill = track.firstChild, knob = track.lastChild, timer = 0, drag = false;
-
-    function level() { return (player.muted() || player.volume() === 0) ? 0 : player.volume(); }
-    function paint() {
-        var p = Math.round(level() * 100);
-        fill.style.height = p + '%';
-        knob.style.bottom = p + '%';
-        pop.setAttribute('aria-valuenow', String(p));
-    }
-    function isOpen() { return panel.classList.contains('s24-vvol-open'); }
-    function arm() { clearTimeout(timer); timer = setTimeout(close, 3000); }
-    function open() {
-        // ارتفاع الشريط بحسب المساحة فوق أزرار التحكم (المشغّلات الصغيرة)
-        // وفوق صف التقدم إن كان صفاً مستقلاً فوق الأزرار (فيديو مسجّل على الهاتف)
-        var pr = bar.el().querySelector('.vjs-progress-control');
-        var row = pr && getComputedStyle(pr).position === 'absolute' ? pr.offsetHeight : 0;
-        var room = player.el().clientHeight - bar.el().offsetHeight - row - 14;
-        pop.style.bottom = 'calc(100% + ' + (row + 6) + 'px)';
-        pop.style.height = Math.max(64, Math.min(104, room)) + 'px';
-        panel.classList.add('s24-vvol-open');
-        paint();
-        arm();
-        player.reportUserActivity();
-        document.addEventListener('pointerdown', outside, true);
-    }
-    function close() {
-        clearTimeout(timer);
-        panel.classList.remove('s24-vvol-open');
-        document.removeEventListener('pointerdown', outside, true);
-    }
-    function outside(e) { if (!panel.contains(e.target)) close(); }
-
-    // الضغطة الأولى على الأيقونة تفتح الشريط بدل الكتم (مرحلة الالتقاط: قبل معالج VideoJS).
-    // VideoJS على اللمس يكتم عند touchend (حدث tap) لا عند click، فيُحجب touchend عن الزر فيصل click إلينا
-    function first(e) { return mq.matches && mute.contains(e.target) && !isOpen(); }
-    panel.addEventListener('touchend', function (e) { if (first(e)) e.stopPropagation(); }, true);
-    panel.addEventListener('click', function (e) {
-        if (!first(e)) return;
-        e.stopPropagation();
-        e.preventDefault();
-        if (player.muted() || player.volume() === 0) {
-            player.muted(false);
-            if (player.volume() === 0) player.volume(1);
-        }
-        open();
-    }, true);
-
-    function setFrom(e) {
-        var r = track.getBoundingClientRect();
-        var v = Math.max(0, Math.min(1, (r.bottom - e.clientY) / r.height));
-        v = Math.round(v * 20) / 20;   // خطوات 5%
-        if (v === 0) player.muted(true);
-        else { player.volume(v); if (player.muted()) player.muted(false); }
-        paint();
-    }
-    pop.addEventListener('pointerdown', function (e) {
-        e.stopPropagation();
-        e.preventDefault();
-        drag = true;
-        clearTimeout(timer);
-        try { pop.setPointerCapture(e.pointerId); } catch (x) {}
-        player.reportUserActivity();
-        setFrom(e);
-    });
-    pop.addEventListener('pointermove', function (e) {
-        if (!drag) return;
-        e.preventDefault();
-        player.reportUserActivity();
-        setFrom(e);
-    });
-    function end() { if (drag) { drag = false; arm(); } }
-    pop.addEventListener('pointerup', end);
-    pop.addEventListener('pointercancel', end);
-    // لمسة الشريط لا تصل إلى الفيديو (لا إيقاف ولا إخفاء للأزرار)
-    ['click', 'touchstart', 'touchend'].forEach(function (t) { pop.addEventListener(t, function (e) { e.stopPropagation(); }); });
-
-    player.on('volumechange', function () { paint(); if (isOpen() && !drag) arm(); });
-    player.on('userinactive', function () { if (!drag) close(); });
-    player.on('dispose', close);
 }
 
 // 2.28: زر المشاركة — في مشغّل صفحة البث وحده (لا في الجانبي ولا المرافق ولا الحدث الكبير، ويُخفى في العائم).
