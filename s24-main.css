@@ -6154,27 +6154,6 @@ html.s24-event-on, html.s24-event-on body { overflow: hidden !important; }
 @media (max-width: 719px) {
     .s24-shorts-item--blogger .s24-shorts-block--right { inset-block-end: 8.25rem; }
 }
-/* 3) فيديو يوتيوب الأفقي (14 ديسمبر 2026): كان الإطار يملأ الصندوق العمودي كله فيظهر الفيديو صغيراً وسط سواد،
-      وتنتشر طبقات يوتيوب (العنوان، المقترحات) تحت أزرارنا. صار الإطار والصورة المؤقتة بنسبة 16:9 في وسط الصندوق،
-      وعلى الشاشات الكبيرة يصير الصندوق نفسه أفقياً بعرض مريح */
-.s24-shorts-item--landscape .s24-shorts-media iframe,
-.s24-shorts-item--landscape .s24-shorts-poster {
-    inset: 50% 0 auto 0;
-    block-size: auto;
-    aspect-ratio: 16 / 9;
-    transform: translateY(-50%);
-}
-@media (min-width: 720px) {
-    .s24-shorts-wrapper .s24-shorts-item--landscape .s24-shorts-player {
-        inline-size: min(calc(100vw - 10rem), 60rem, calc(88dvh * 16 / 9));
-        aspect-ratio: 16 / 9;
-    }
-    .s24-shorts-wrapper--landscape .s24-shorts-nav {
-        inset-inline-end: calc(50% - 3.5rem - (0.5 * min(calc(100vw - 10rem), 60rem, calc(88dvh * 16 / 9))));
-    }
-    .s24-shorts-item--landscape .s24-shorts-media iframe,
-    .s24-shorts-item--landscape .s24-shorts-poster { inset: 0; block-size: 100%; transform: none; }
-}
 
 /* نافذة ملفات الارتباط لا تغطي القائمة الجانبية المفتوحة (الجوال واللوحي)؛ تعود حين تُغلق القائمة — 12 ديسمبر 2026 */
 body.sidebar-toggled .s24n-cookie-container { visibility: hidden !important; }
