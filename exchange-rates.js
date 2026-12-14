@@ -338,7 +338,13 @@
     '.s24fx-note a{color:inherit;text-decoration:underline}',
     '.s24fx-msg{padding:24px 0;font-size:15px;opacity:.8}',
     '.s24fx-warn{margin-bottom:14px;padding:10px 12px;border-radius:6px;font-size:14px;background:rgba(217,48,37,.08);border:1px solid rgba(217,48,37,.3)}',
-    '@media(max-width:600px){.s24fx-card strong{font-size:19px}.s24fx-table{font-size:14px}}'
+    '@media(max-width:600px){.s24fx-card strong{font-size:19px}.s24fx-table{font-size:14px}}',
+    /* الهاتف: البطاقات أسطر مضغوطة بعرض الشاشة، الاسم يميناً والسعر يساراً، بدل 2 + 1 */
+    '@media(max-width:480px){.s24fx-hero{grid-template-columns:1fr;gap:8px}' +
+      '.s24fx-card{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;padding:10px 12px}' +
+      '.s24fx-card em{grid-column:1;grid-row:1/3;margin:0;font-size:13.5px;line-height:1.5}' +
+      '.s24fx-card strong{grid-column:2;grid-row:1;text-align:left;font-size:20px;line-height:1.25}' +
+      '.s24fx-card small{grid-column:2;grid-row:2;text-align:left;font-size:11.5px;line-height:1.3}}'
   ].join('');
 
   var SOURCES = {
