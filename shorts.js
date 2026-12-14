@@ -6,7 +6,8 @@
 (function () {
     'use strict';
 
-    var VIDEO_LABEL = "*V";
+    // 14 ديسمبر 2026: الشورتس تقرأ وسم الفيديو العمودي *SH وحده؛ صفحة الفيديوهات تبقى على *V
+    var VIDEO_LABEL = "*SH";
     var PAGE_SIZE = 10;
 
     var rail = document.getElementById('s24ShortsRail');
@@ -135,7 +136,9 @@ function extractVideoInfo(entry) {
         var thumb = extractThumb(entry);
         var isSaved = (typeof isPostSaved === 'function' && isPostSaved(cleanUrl));
         // 14 ديسمبر 2026: فيديو يوتيوب الأفقي يُعرض بنسبته 16:9 لا في صندوق عمودي، وصورته المؤقتة بالنسبة نفسها
-        var isLandscape = video.type === 'youtube' && !video.vertical;
+        // منشور بوسم *SH عمودي دائماً: مُجهّز المقالات يحوّل رابط /shorts/ إلى /embed/ فيضيع الدليل من الرابط
+        var isShort = (entry.category || []).some(function (c) { return c.term === VIDEO_LABEL; });
+        var isLandscape = video.type === 'youtube' && !video.vertical && !isShort;
         if (isLandscape) thumb = thumb.replace('/w700-h1244-c/', '/w1280-h720-c/');
 
 

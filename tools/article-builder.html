@@ -25,6 +25,8 @@
     يبيّن ما قُرئ وما غاب، وحقل «نقاط تحتاج مراجعة» (التقارير) إلى ملاحظات المحرر.
   v1.2 (7 ديسمبر 2026): المعاينة كانت تعرض صورة الغلاف مرتين — إخفاء النسخة المكررة كانت تُبطله قاعدة
     display:block !important في s24-main.css، فصار الإخفاء بـ !important. الكود الناتج لم يتغير.
+  v1.4 (14 ديسمبر 2026): مربع «وسم *V» في تبويب الفيديو صار قائمة: بلا وسم، فيديو عادي (*V)، شورت عمودي (*SH)،
+    فيلم وثائقي (*DF). رابط youtube.com/shorts يختار الشورت وحده. الوسم الواحد يحل محل الآخرَين في حقل الوسوم.
   v1.3 (7 ديسمبر 2026): دعم مهارتي «توخي الدقة» و«الموسوعة القرآنية».
     • توخي الدقة: العنوان والوصف والرابط والوسوم تُقرأ من جدول «العناصر المرافقة» (المقترح إن «يحتاج تعديلاً»، وإلا
       الحالي، و«لم يُرفق» = فارغ)، والكود من كتلة html الأخيرة لا من أول كتلة في التقرير، وملاحظات «ملاحظات قبل النشر».
@@ -123,7 +125,14 @@ iframe.mobile{width:390px;max-width:100%}
         <option value="lead">أول المقالة (فيديو قائد)</option>
         <option value="inside">داخل النص بعد الفقرة الأولى (يبقى الغلاف)</option>
       </select>
-      <label class="check"><input type="checkbox" id="vidLabel"> أظهرها في قسم الفيديو (وسم *V)</label>
+      <label for="vidLabel">أين تظهر في أقسام الفيديو</label>
+      <select id="vidLabel">
+        <option value="">لا تظهر (مقالة عادية فيها فيديو)</option>
+        <option value="*V">فيديو عادي أفقي ← صفحة الفيديوهات (وسم *V)</option>
+        <option value="*SH">شورت عمودي ← الشورتس وشريط سوريا 24 بلاي (وسم *SH)</option>
+        <option value="*DF">فيلم وثائقي ← صفحة الأفلام الوثائقية (وسم *DF)</option>
+      </select>
+      <p class="hint">رابط youtube.com/shorts يختار «شورت عمودي» وحده.</p>
       <p class="hint">فيديو مرفوع من جهازك: ارفعه داخل محرر بلوغر بعد لصق الكود.</p>
     </div>
   </section>
@@ -429,12 +438,18 @@ iframe.mobile{width:390px;max-width:100%}
     return html;
   }
 
+  var VID_TAGS = ['*V', '*SH', '*DF'];   /* فيديو عادي، شورت عمودي، فيلم وثائقي */
   function finalTags() {
     var list = $('tags').value.split(/[,،]/).map(function (t) { return t.trim(); }).filter(Boolean);
     function need(t) { if (list.indexOf(t) < 0) list.push(t); }
     if (tab === 'gallery') need('صور');
     if (tab === 'quran') { need('الموسوعة'); need('الموسوعة القرآنية'); } /* وسماها المهارة إلزاميان */
-    if (tab === 'video' && $('vidLabel').checked) need('*V');
+    if (tab === 'video') {
+      /* وسم واحد من وسوم الفيديو: المختار يُضاف والآخران يُحذفان */
+      var pick = $('vidLabel').value;
+      list = list.filter(function (t) { return VID_TAGS.indexOf(t) < 0 || t === pick; });
+      if (pick) need(pick);
+    }
     return list.join(', ');
   }
 
@@ -527,7 +542,7 @@ iframe.mobile{width:390px;max-width:100%}
     });
     var state = {};
     FIELDS.forEach(function (f) { state[f] = $(f).value; });
-    state.vidLabel = $('vidLabel').checked;
+    state.vidLabel = $('vidLabel').value;
     save(tab, state);
   }
 
@@ -594,7 +609,8 @@ iframe.mobile{width:390px;max-width:100%}
     FIELDS.forEach(function (f) { $(f).value = state[f] || ''; });
     if (!$('galPos').value) $('galPos').value = 'lead';
     if (!$('vidPos').value) $('vidPos').value = 'lead';
-    $('vidLabel').checked = !!state.vidLabel;
+    /* مسودات ما قبل 1.4 حفظت true/false */
+    $('vidLabel').value = state.vidLabel === true ? '*V' : (typeof state.vidLabel === 'string' ? state.vidLabel : '');
     if (!$('date').value) $('date').value = today();
     $('galleryOpts').hidden = id !== 'gallery';
     $('videoOpts').hidden = id !== 'video';
@@ -621,9 +637,16 @@ iframe.mobile{width:390px;max-width:100%}
   ['date', 'video', 'title', 'slug', 'desc', 'tags'].forEach(function (f) { $(f).addEventListener('input', update); });
   ['galPos', 'vidPos'].forEach(function (f) { $(f).addEventListener('change', update); });
   $('vidLabel').addEventListener('change', function () {
-    if (!this.checked) $('tags').value = $('tags').value.split(',').map(function (t) { return t.trim(); }).filter(function (t) { return t && t !== '*V'; }).join(', ');
-    else $('tags').value = finalTags();
+    $('tags').value = finalTags();
     update();
+  });
+  /* رابط شورت يوتيوب يختار «شورت عمودي»، إلا إن اختير «فيلم وثائقي» */
+  $('video').addEventListener('input', function () {
+    if (/youtube\.com\/shorts\//i.test(this.value) && $('vidLabel').value !== '*DF' && $('vidLabel').value !== '*SH') {
+      $('vidLabel').value = '*SH';
+      $('tags').value = finalTags();
+      update();
+    }
   });
   $('clearBtn').addEventListener('click', function () {
     if (!confirm('مسح كل ما في هذا التبويب؟ لا يمكن التراجع.')) return;

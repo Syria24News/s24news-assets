@@ -8,7 +8,8 @@
    ============================================================ */
 
 document.addEventListener("DOMContentLoaded", function () {
-    var VIDEO_LABEL = "*V";
+    // 14 ديسمبر 2026: الشريط يقرأ وسم الفيديو العمودي *SH (بطاقاته 9:16 وتفتح في الشورتس)
+    var VIDEO_LABEL = "*SH";
     var FETCH_COUNT = 25;   /* نجلب أكثر ثم نستبعد ما لا فيديو فيه */
     var SHOW_COUNT = 10;    /* مثل RT Online: عشر بطاقات */
 
@@ -34,7 +35,7 @@ document.addEventListener("DOMContentLoaded", function () {
     /* نفس شروط shorts.js: يوتيوب أو فيديو بلوجر أو ملف mp4 */
     function hasPlayableVideo(entry) {
         var c = (entry.content && entry.content.$t) || '';
-        return /(?:youtube\.com\/(?:embed\/|watch\?v=)|youtu\.be\/)[a-zA-Z0-9_-]{6,}/.test(c) ||
+        return /(?:youtube\.com\/(?:embed\/|watch\?v=|shorts\/)|youtu\.be\/)[a-zA-Z0-9_-]{6,}/.test(c) ||
             /blogger\.com\/video\.g\?token=/.test(c) ||
             /<video[\s>]|\.mp4/i.test(c);
     }
