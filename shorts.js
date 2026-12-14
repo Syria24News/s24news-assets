@@ -10,6 +10,7 @@
     var PAGE_SIZE = 10;
 
     var rail = document.getElementById('s24ShortsRail');
+    var wrapper = document.getElementById('s24ShortsWrapper');
     var loadingEl = document.getElementById('s24ShortsLoading');
     var prevBtn = document.getElementById('s24ShortsPrev');
     var nextBtn = document.getElementById('s24ShortsNext');
@@ -77,8 +78,9 @@
 
 function extractVideoInfo(entry) {
     var contentHtml = (entry.content && entry.content.$t) || (entry.summary && entry.summary.$t) || '';
-    var ytMatch = contentHtml.match(/(?:youtube\.com\/(?:embed\/|watch\?v=)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
-    if (ytMatch) return { type: 'youtube', id: ytMatch[1] };
+    // 14 ديسمبر 2026: روابط youtube.com/shorts/ فيديو عمودي، وما عداها من يوتيوب أفقي 16:9
+    var ytMatch = contentHtml.match(/(?:youtube\.com\/(?:embed\/|watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
+    if (ytMatch) return { type: 'youtube', id: ytMatch[1], vertical: ytMatch[0].indexOf('shorts/') !== -1 };
     var bloggerMatch = contentHtml.match(/https:\/\/www\.blogger\.com\/video\.g\?token=[^"'<\s]+/);
     if (bloggerMatch) return { type: 'blogger', url: bloggerMatch[0].replace(/&amp;/g, '&') };
     var directMatch = contentHtml.match(/<video[^>]*src=["']([^"']+)["']/i)
@@ -132,6 +134,9 @@ function extractVideoInfo(entry) {
         var title = entry.title ? entry.title.$t : '';
         var thumb = extractThumb(entry);
         var isSaved = (typeof isPostSaved === 'function' && isPostSaved(cleanUrl));
+        // 14 ديسمبر 2026: فيديو يوتيوب الأفقي يُعرض بنسبته 16:9 لا في صندوق عمودي، وصورته المؤقتة بالنسبة نفسها
+        var isLandscape = video.type === 'youtube' && !video.vertical;
+        if (isLandscape) thumb = thumb.replace('/w700-h1244-c/', '/w1280-h720-c/');
 
 
 
@@ -140,7 +145,7 @@ function extractVideoInfo(entry) {
 var mediaHtml;
         if (video.type === 'youtube') {
             // 🟢 إصلاح: enablejsapi=1 + origin يفتحان قناة تحكم برمجية حقيقية عبر YouTube IFrame API
-            mediaHtml = '<iframe class="s24-shorts-frame" data-src="https://www.youtube.com/embed/' + video.id + '?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1&loop=1&playlist=' + video.id + '&enablejsapi=1&origin=' + encodeURIComponent(location.origin) + '" allow="autoplay; encrypted-media" frameborder="0"></iframe>';
+            mediaHtml = '<iframe class="s24-shorts-frame" data-src="https://www.youtube.com/embed/' + video.id + '?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin) + '" allow="autoplay; encrypted-media" frameborder="0"></iframe>';
         } else if (video.type === 'blogger') {
             mediaHtml = '<iframe class="s24-shorts-frame" data-src="' + video.url + '" allow="autoplay; encrypted-media" frameborder="0"></iframe>';
         } else {
@@ -150,7 +155,7 @@ var mediaHtml;
 
 
         var item = document.createElement('div');
-        item.className = 's24-shorts-item' + (video.type === 'blogger' ? ' s24-shorts-item--blogger' : '');
+        item.className = 's24-shorts-item' + (video.type === 'blogger' ? ' s24-shorts-item--blogger' : '') + (isLandscape ? ' s24-shorts-item--landscape' : '');
         if (postId) item.setAttribute('data-post-id', postId);
 
         item.innerHTML =
@@ -247,6 +252,7 @@ var mediaHtml;
 
         item.s24Activate = function () {
             player.classList.add('s24-shorts-player--active');
+            if (wrapper) wrapper.classList.toggle('s24-shorts-wrapper--landscape', item.classList.contains('s24-shorts-item--landscape'));
             if (video && !video.getAttribute('src')) {
                 video.setAttribute('src', video.getAttribute('data-src'));
                 video.load();
@@ -258,7 +264,16 @@ var mediaHtml;
                     whenYtApiReady(function () {
                         if (!item.s24YtPlayer) {
                             item.s24YtPlayer = new YT.Player(frame, {
-                                events: { 'onReady': function (e) { e.target.playVideo(); } }
+                                events: {
+                                    'onReady': function (e) { e.target.playVideo(); },
+                                    // 14 ديسمبر 2026: زر التشغيل الأخضر يتبع حالة يوتيوب الفعلية، فلا يظهر وفيديو يوتيوب يعمل.
+                                    // والإعادة من البداية تتم هنا بدل loop/playlist في الرابط، اللذين كانا يضيفان زر «التالي» ومقترحات يوتيوب
+                                    'onStateChange': function (e) {
+                                        if (e.data === 2) item.classList.add('s24-shorts-item--paused');
+                                        else if (e.data === 1 || e.data === 3) item.classList.remove('s24-shorts-item--paused');
+                                        else if (e.data === 0) { e.target.seekTo(0, true); e.target.playVideo(); }
+                                    }
+                                }
                             });
                         }
                     });
