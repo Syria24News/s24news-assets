@@ -506,6 +506,9 @@ body.item-page:not(.static-page-view) .story-empty { height: 60px; }
     .s24-shorts-item--landscape .s24-shorts-media iframe,
     .s24-shorts-item--landscape .s24-shorts-poster { inset: 0; block-size: 100%; transform: none; }
 }
+/* 4) يوتيوب موقوف (14 ديسمبر 2026): طبقة الإيقاف في يوتيوب (زره الأبيض، العنوان، «فيديوهات أخرى») لا تُخفى من إعدادات التضمين،
+      فتُغطّى بصورة الغلاف ويبقى زرنا الأخضر وحده. فيديو بلوغر لا يأخذ صنف الإيقاف، والفيديو العادي مستثنى بـ :has(iframe) */
+.s24-shorts-item--paused .s24-shorts-media:has(iframe) .s24-shorts-poster { opacity: 1; }
 #s24-progress-bar {
     height: 100%; width: 0%; background: var(--sy-green, #77bd1d);
     box-shadow: 0 0 10px var(--sy-green, #77bd1d); transition: width 0.1s;
