@@ -1,5 +1,6 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 1.6 — 15 ديسمبر 2026: زر «؟» يفتح دليل «طريقة العمل في الأقسام» (نافذة scHelp، نص ثابت بلا أي قراءة)
    الإصدار 1.5 — 15 ديسمبر 2026: نص حقل «الترتيب» للقسم الرئيسي (لا أثر له على الموقع)، وحذف ذكر مسار التنقّل (حُذف من الموقع)
    الإصدار 1.4 — 15 ديسمبر 2026: الحفظ بالحقل (دمج) بدل كتابة المستند كاملاً، فلا يمحو حفظٌ تعديلَ مدير آخر
    الإصدار 1.3 — 15 نوفمبر 2026: الاسم المخصّص، واستثناء شارة القسم، وجدول «أماكن الظهور» (places)
@@ -128,6 +129,10 @@ const MARKUP = `
       #scView .sc-color input[type=color]{width:56px;height:40px;padding:2px;border-radius:8px;border:1px solid var(--border);background:none}
       #scView .sc-two{display:flex;gap:10px;flex-wrap:wrap}
       #scView .sc-two .field{flex:1 1 200px;min-width:0}
+      #scHelp .sc-help h3{margin:18px 0 6px;font-size:16px}
+      #scHelp .sc-help h3:first-child{margin-top:0}
+      #scHelp .sc-help p,#scHelp .sc-help li{line-height:1.9}
+      #scHelp .sc-help ul,#scHelp .sc-help ol{margin:0;padding-inline-start:22px}
       #scView .sc-places{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
       @media (max-width:640px){#scView .sc-item{flex-wrap:wrap}#scView .sc-acts{width:100%;justify-content:flex-start}}
     </style>
@@ -139,6 +144,7 @@ const MARKUP = `
       <button class="btn btn-primary" id="scAddBr" type="button">+ فرع</button>
       <span class="spacer"></span>
       <button class="btn" id="scReload" type="button">تحديث</button>
+      <button class="btn" id="scHelpBtn" type="button" title="طريقة العمل في الأقسام" aria-label="طريقة العمل في الأقسام"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
     </div>
 
     <div class="card" style="padding:12px 14px;margin-bottom:14px">
@@ -175,6 +181,81 @@ const MARKUP = `
     <div class="hint" style="margin-bottom:12px">الفروع المكتوبة في الكود (مثل فروع الاقتصاد «عملات وصرف» و«طاقة وموارد») تعمل كما هي ولا تظهر هنا. إن أضفت فرعاً بالاسم نفسه هنا، يغلب إعداد اللوحة.</div>
     <div class="hint" id="scInfo"></div>
   </section>
+
+  <dialog id="scHelp">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2>طريقة العمل في الأقسام</h2>
+        <button class="btn btn-sm" value="cancel" type="submit">إغلاق</button>
+      </div>
+      <div class="dlg-body sc-help">
+        <h3>ما هذا التبويب؟</h3>
+        <p>يعدّل أسماء الأقسام وألوانها وفروعها على الموقع <b>دون GitHub ودون القالب</b>. كل ما تحفظه هنا يُكتب في مستند واحد في Firestore هو <code>site_settings/sections</code>،
+          والموقع يقرؤه في كل صفحة ويضعه فوق القاموس الأصلي <code>S24_TAGS</code> في <code>config.js</code>. التبويب لا يحفظ إلا ما عدّلته أو أضفته، والباقي يبقى كما في الكود.</p>
+
+        <h3>قسم رئيسي أم فرع؟</h3>
+        <ul>
+          <li><b>قسم رئيسي:</b> وسم يبدأ بنجمة مثل <code>*S</code> (الرياضة). له اسم قصير واسم كامل واسم مخصّص اختياري، ووصف يظهر تحت رأس صفحة القسم، ولون.</li>
+          <li><b>فرع:</b> تسمية عادية بلا نجمة مثل «كتب»، تحت قسم أم. له لون فقط، وشارته تغلب شارة قسمه الأم حين تحمل المقالة الوسمين.</li>
+        </ul>
+
+        <h3>إضافة قسم رئيسي جديد (بالترتيب)</h3>
+        <ol>
+          <li>«+ قسم رئيسي»: الرمز (نجمة ثم 1–4 أحرف لاتينية، مثل <code>*N</code>)، والأسماء، والوصف، واللون، ثم «حفظ».</li>
+          <li><b>في القالب:</b> أضف الاسم القصير ورمزه إلى قائمة <code>map</code> في سكربت التحويل أول <code>&lt;head&gt;</code>، مثل <code>'بيئة': '*N'</code> (المسافة تُكتب شرطة <code>-</code>). بدونه يرى الزائر الجديد «لم نعثر على نتائج» عند فتح رابط القسم بالعربية.</li>
+          <li><b>في بلوغر ← التنسيق:</b> أضف رابط القسم <code>/search/label/*N</code> إلى القائمة العلوية أو الجانبية إن أردته فيهما.</li>
+          <li>ضع الوسم <code>*N</code> على المقالات من محرر بلوغر.</li>
+        </ol>
+        <p>تنبيه: الاسم القصير للقسم الجديد يجب ألا يطابق تسمية عادية عليها مقالات.</p>
+
+        <h3>إضافة فرع</h3>
+        <ol>
+          <li>«+ فرع»: اكتب اسم التسمية <b>حرفياً كما تكتبها في بلوغر</b>، واختر القسم الأم واللون («لون القسم الأم» ينسخه).</li>
+          <li>ضع التسمية على المقالات. الترتيب في الفروع مهم: الأصغر يغلب حين تحمل المقالة أكثر من فرع.</li>
+        </ol>
+        <p>الفروع المكتوبة في الكود (مثل فروع الرياضة والاقتصاد) تعمل كما هي ولا تظهر في هذه القائمة. إن أضفت فرعاً بالاسم نفسه هنا يغلب إعداد اللوحة.</p>
+
+        <h3>الأزرار على كل قسم وفرع</h3>
+        <ul>
+          <li><b>تعديل:</b> يغيّر الحقول. تعديل قسم «افتراضي» يحفظ نسخة كاملة منه، فأي تغيير لاحق عليه في <code>config.js</code> لا يظهر حتى «استعادة الافتراضي».</li>
+          <li><b>إيقاف / تشغيل:</b> الإيقاف يزيل القسم من القاموس على الموقع: تختفي شارته ولونه، ورأس صفحته يعرض الرمز (<code>*X</code>) بدل الاسم. المقالات لا تُمسّ.</li>
+          <li><b>استعادة الافتراضي</b> (للأقسام الأصلية): يحذف تعديل اللوحة فيعود القسم كما في <code>config.js</code>.</li>
+          <li><b>حذف</b> (لما أُضيف من اللوحة): يحذفه من الموقع. التسمية تبقى على المقالات في بلوغر.</li>
+          <li><b>الترتيب في القسم الرئيسي:</b> لترتيب هذه القائمة فقط، لا يغيّر شيئاً على الموقع.</li>
+        </ul>
+
+        <h3>أماكن الظهور</h3>
+        <p>تختار أي اسم (القصير أو الكامل أو المخصّص) يظهر في كل مكان، لكل الأقسام معاً: شارة المقال، رأس صفحة القسم، عنوان تبويب المتصفح، قائمة الأقسام الثمانية، الكتل الأربع في الرئيسية.
+          ويمكن لقسم واحد أن يخالف الجدول في شارته من خانة «اسم الشارة لهذا القسم» في نافذة تعديله. «المخصّص» يُستعمل إن كتبته للقسم، وإلا فالقصير.
+          القائمة الجانبية ورابط القسم بالعربية في المتصفح خارج هذا الجدول.</p>
+
+        <h3>الألوان</h3>
+        <ul>
+          <li><b>لون مخصّص</b> (<code>#RRGGBB</code>): ثابت، يُغيَّر من هنا فقط.</li>
+          <li><b>متغيّر القالب</b> (مثل <code>--sy-sport</code>): درجته تُغيَّر من «تخصيص» بلوغر، فيتغيّر في كل الموقع. المربع الملوّن هنا يعرض الدرجة التي زامنتها اللوحة المركزية (مرة يومياً)، وقد يتأخر عن آخر تغيير في بلوغر.</li>
+        </ul>
+
+        <h3>متى يرى الزوار التغيير؟</h3>
+        <p>خلال <b>6 ساعات</b> كحد أقصى: كل زائر يحفظ نسخة من المستند ويجلبه من جديد كل 6 ساعات (قراءة Firestore واحدة). لترى التغيير فوراً على جهازك: امسح بيانات الموقع في المتصفح، ثم افتح صفحتين.</p>
+
+        <h3>ما لا يُعدَّل من هنا</h3>
+        <ul>
+          <li>قائمة <code>map</code> في سكربت أول <code>&lt;head&gt;</code> في القالب.</li>
+          <li>روابط القائمة العلوية والجانبية: «التنسيق» في بلوغر.</li>
+          <li>درجات متغيرات الألوان: «تخصيص» بلوغر.</li>
+          <li>أولوية الأقسام الرئيسية حين تحمل المقالة أكثر من قسم: ثابتة في <code>category-colors.js</code>.</li>
+          <li>الفروع المكتوبة في الكود: في <code>category-colors.js</code>.</li>
+        </ul>
+
+        <h3>قبل أن تحفظ</h3>
+        <ul>
+          <li>لا تغيّر رمز قسم عليه مقالات (الرمز لا يُعدَّل أصلاً بعد الإنشاء).</li>
+          <li>اسم الفرع يطابق التسمية في بلوغر حرفاً بحرف، وإلا فلن يعمل.</li>
+          <li>كل حفظ يكتب ما تغيّر فقط، فلا يمحو تعديل مدير آخر. لكن اضغط «تحديث» قبل العمل لترى آخر ما حفظه غيرك.</li>
+        </ul>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="scDlg">
     <form method="dialog" novalidate>
@@ -507,6 +588,7 @@ export default {
     $('scAddTag').addEventListener('click', () => openForm('tag'));
     $('scAddBr').addEventListener('click', () => openForm('branch'));
     $('scReload').addEventListener('click', () => load(true));
+    $('scHelpBtn').addEventListener('click', () => $('scHelp').showModal());
     $('scSave').addEventListener('click', save);
     $('scPlacesSave').addEventListener('click', async () => {
       const next = copy(), msg = $('scPlacesMsg'), btn = $('scPlacesSave');
