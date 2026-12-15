@@ -325,6 +325,7 @@
   <span class="user" id="userEmail"></span>
   <button class="net" id="netPill" type="button" title="حالة الاتصال والمزامنة" hidden><i></i><span>متصل</span></button>
   <button class="btn btn-sm btn-primary" id="btnInstall" type="button" hidden>تثبيت</button>
+  <button class="btn btn-sm" id="btnHelp" type="button" title="طريقة العمل" aria-label="طريقة العمل" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
   <button class="btn btn-sm" id="btnTheme" type="button" title="تبديل الوضع الليلي" aria-label="تبديل الوضع الليلي"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
   <button class="btn btn-sm" id="btnSignOut" type="button" hidden>خروج</button>
 </header>
@@ -364,6 +365,7 @@ import breaking from './js/breaking.js';
 import important from './js/important.js';
 import stream from './js/stream.js';
 import sections from './js/sections.js';
+import { openHelp } from './js/help.js';
 
 /* ============================================================
    سجلّ الوحدات — لإضافة نظام جديد: أنشئ admin/js/<اسم>.js
@@ -425,6 +427,7 @@ function showView(name) {
   $('modules').hidden = name !== 'app';
   nav.hidden = name !== 'app';
   $('netPill').hidden = name !== 'app';
+  $('btnHelp').hidden = name !== 'app';
   document.body.classList.toggle('has-nav', name === 'app');
 }
 
@@ -453,6 +456,8 @@ $('btnSignIn').addEventListener('click', async () => {
     if (!c.includes('popup-closed') && !c.includes('cancelled-popup')) toast('تعذّر الدخول: ' + errText(e), true);
   }
 });
+// زر «؟»: دليل التبويب المفتوح (js/help.js — نص ثابت بلا أي قراءة)
+$('btnHelp').addEventListener('click', () => openHelp(currentId()));
 $('btnSignOut').addEventListener('click', () => signOut(auth));
 $('btnDeniedOut').addEventListener('click', () => signOut(auth));
 
