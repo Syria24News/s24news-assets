@@ -1,5 +1,6 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 1.5 — 15 ديسمبر 2026: نص حقل «الترتيب» للقسم الرئيسي (لا أثر له على الموقع)، وحذف ذكر مسار التنقّل (حُذف من الموقع)
    الإصدار 1.4 — 15 ديسمبر 2026: الحفظ بالحقل (دمج) بدل كتابة المستند كاملاً، فلا يمحو حفظٌ تعديلَ مدير آخر
    الإصدار 1.3 — 15 نوفمبر 2026: الاسم المخصّص، واستثناء شارة القسم، وجدول «أماكن الظهور» (places)
    الإصدار 1.2 — 10 نوفمبر 2026: تذكير ظاهر (وفي نافذة القسم) بإضافة الاسم القصير إلى سكربت تحويل
@@ -85,7 +86,7 @@ const THEME_COLORS = {
 };
 // أماكن الظهور: المكان ← [اسمه في اللوحة، الافتراضي (كما في S24_PLACES في config.js)]
 const PLACES = {
-  badge: ['شارة المقال (ومسار التنقّل)', 'short'],
+  badge: ['شارة المقال', 'short'],
   header: ['رأس صفحة القسم', 'full'],
   tab: ['عنوان تبويب المتصفح', 'full'],
   catlist: ['قائمة الأقسام الثمانية في الرئيسية', 'full'],
@@ -233,7 +234,7 @@ const MARKUP = `
               <button class="btn btn-sm" id="scInherit" type="button">لون القسم الأم</button>
             </div>
           </div>
-          <label class="field"><span>الترتيب (الأصغر يظهر أولاً، ويغلب عند تعدد الوسوم على مقالة واحدة)</span>
+          <label class="field"><span id="scOrderLbl">الترتيب</span>
             <input class="input" id="scOrder" type="number" min="0" max="999" step="1">
           </label>
           <label style="display:flex;gap:8px;align-items:center">
@@ -399,6 +400,10 @@ export default {
       $('scBrFields').hidden = kind !== 'branch';
       $('scInherit').hidden = kind !== 'branch';
       $('scMsg').textContent = '';
+      // الترتيب يؤثّر على الموقع في الفروع فقط؛ أولوية الأقسام الرئيسية ثابتة في category-colors.js
+      $('scOrderLbl').textContent = kind === 'tag'
+        ? 'الترتيب في قائمة اللوحة فقط (لا يغيّر شيئاً على الموقع)'
+        : 'الترتيب (الأصغر يظهر أولاً، ويغلب عند تعدد الوسوم على مقالة واحدة)';
       if (kind === 'tag') {
         const t = isNew ? { order: maxOrder(tags) + 10, active: true } : tags[key];
         $('scDlgTitle').textContent = isNew ? 'قسم رئيسي جديد' : 'تعديل ' + (t.short || key);
