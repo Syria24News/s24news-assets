@@ -1,5 +1,7 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 2.1 — 15 ديسمبر 2026: الفروع في شجرة واحدة مجمّعة تحت أقسامها (فروع اللوحة والكود معاً) مع بحث بالاسم؛
+               القسم الأم يقبل فرعاً (فرع تحت فرع) مع منع الحلقات؛ إعادة التسمية تنقل الفروع الأبناء إلى الاسم الجديد
    الإصدار 2.0 — 15 ديسمبر 2026: «الوسوم المخفية» — قائمة الإخفاء بالاسم (customHiddenTags في misc.js) تُدار من هنا
                وتُحفظ في hidden؛ خانة «يُخفى من وسوم المقال» في نافذة الفرع؛ إعادة التسمية تنقل الاسم في السلّم والإخفاء
    الإصدار 1.9 — 15 ديسمبر 2026: «سلّم الأولويات» — ترتيب كل التسميات (أيّها يغلب حين تحمل المقالة أكثر من تسمية)
@@ -23,7 +25,7 @@
      tags.<رمز>     = { short, full, custom, badge, color, desc, order, active }   ← أقسام رئيسية (*X)
                       custom: اسم مخصّص اختياري · badge: استثناء الشارة ('' يتبع الجدول | short | full | custom)
      places         = { badge, header, tab, catlist, home } ← أيّ اسم يظهر في كل مكان (short | full | custom)
-     branches.<اسم> = { color, parent, order, active }               ← فروع (تسميات عادية)
+     branches.<اسم> = { color, parent, order, active }               ← فروع (تسميات عادية)؛ parent: رمز قسم أو اسم فرع (2.1)
      hidden         = [ اسم, ... ]   ← الوسوم المخفية بالاسم (2.0)؛ غيابه = القائمة في misc.js. قاعدة النجمة ثابتة في misc.js
      priority       = [ اسم, ... ]   ← سلّم الأولويات (1.9): الأعلى يغلب؛ غيابه = ترتيب priorityList في category-colors.js
      updatedAt
@@ -172,6 +174,8 @@ const MARKUP = `
       #scView .sc-code{direction:ltr;unicode-bidi:isolate;font-family:monospace;font-size:13px;color:var(--muted)}
       #scView .sc-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
       #scView .sc-off{opacity:.55}
+      #scView .sc-group{font-weight:700;margin:10px 2px 2px;display:flex;gap:8px;align-items:center}
+      #scView .sc-kid{border-inline-start:3px solid var(--border)}
       #scView .b-new{background:rgba(119,189,29,.15);color:#4a7c12}
       #scView .b-edit{background:rgba(52,152,219,.15);color:#2471a3}
       #scView .b-def{background:rgba(127,127,127,.15);color:var(--muted)}
@@ -272,13 +276,11 @@ const MARKUP = `
     <h3>الأقسام الرئيسية</h3>
     <div class="sc-list" id="scTags"></div>
 
-    <h3>الفروع المضافة من اللوحة</h3>
+    <h3>الفروع</h3>
+    <div class="hint" style="margin-bottom:8px">كل الفروع في شجرة تحت أقسامها: ما أُضيف من اللوحة، وما هو مكتوب في <code>category-colors.js</code> (شارة «من الكود»).
+      تعديل فرع من الكود أو إيقافه يغلب الكود، و«استعادة الكود» يعيده. أيّها يغلب على المقالة يُحدَّد من «سلّم الأولويات».</div>
+    <input class="input" id="scBrFilter" placeholder="ابحث عن فرع بالاسم…" style="margin-bottom:8px">
     <div class="sc-list" id="scBranches"></div>
-
-    <h3>فروع الكود والتسميات الملوّنة</h3>
-    <div class="hint" style="margin-bottom:8px">مكتوبة في <code>category-colors.js</code> (فروع الرياضة والاقتصاد وغيرها). تعديل لونها أو إيقافها من هنا يغلب الكود،
-      و«استعادة الكود» يعيدها كما كانت. أيّها يغلب يُحدَّد من «سلّم الأولويات».</div>
-    <div class="sc-list" id="scCodeBranches"></div>
     <div class="hint" id="scInfo"></div>
   </section>
 
@@ -310,14 +312,17 @@ const MARKUP = `
 
         <h3>إضافة فرع</h3>
         <ol>
-          <li>«+ فرع»: اكتب اسم التسمية <b>حرفياً كما تكتبها في بلوغر</b>، واختر القسم الأم واللون («لون القسم الأم» ينسخه).</li>
+          <li>«+ فرع»: اكتب اسم التسمية <b>حرفياً كما تكتبها في بلوغر</b>، واختر الأم واللون («لون القسم الأم» ينسخه).
+            الأم قسم رئيسي أو <b>فرع آخر</b> (فرع تحت فرع، مثل «الدوري الإسباني» تحت «كرة قدم»). لا يمكن أن يكون الفرع أماً لأمّه أو لأحد فوقه.</li>
           <li>ضع التسمية على المقالات.</li>
           <li>الفرع الجديد يظهر في أعلى «سلّم الأولويات» حتى تنقله إلى المكان الذي تريد وتحفظ السلّم.</li>
         </ol>
 
-        <h3>فروع الكود والتسميات الملوّنة</h3>
-        <p>قائمة مستقلة أسفل الصفحة تعرض كل التسميات الملوّنة المكتوبة في <code>category-colors.js</code> (فروع الرياضة والاقتصاد وغيرها، نحو 85 تسمية).
-          القسم الأم لها مستنتج من اسم متغيّر لونها.</p>
+        <h3>شجرة الفروع</h3>
+        <p>قائمة «الفروع» تعرض كل الفروع مجمّعة تحت أقسامها الرئيسية، والفرع تحت فرعه الأم بإزاحة. فيها ما أُضيف من اللوحة، وكل التسميات الملوّنة المكتوبة في
+          <code>category-colors.js</code> (شارة «من الكود»، القسم الأم لها مستنتج من اسم متغيّر لونها). خانة البحث تعرض ما يطابق الاسم فقط.
+          الأم ترتّب الشجرة في اللوحة، ولا تغيّر شيئاً على الموقع اليوم: ما يغلب على المقالة يحدّده «سلّم الأولويات».</p>
+        <h3>فروع الكود</h3>
         <ul>
           <li><b>تعديل:</b> تغيّر اللون أو القسم الأم. يُحفظ في اللوحة فوق الكود (شارة «معدّل»)، ويبقى الفرع في مكانه من «سلّم الأولويات».</li>
           <li><b>إيقاف:</b> يحذف لون الفرع من الموقع ومن الأولوية، فتأخذ المقالة لون وسمها التالي.</li>
@@ -326,7 +331,7 @@ const MARKUP = `
 
         <h3>إعادة تسمية فرع (خطوتان)</h3>
         <ol>
-          <li>في اللوحة: «إعادة تسمية» على الفرع، واكتب الاسم الجديد. يُنقل اللون والقسم الأم إلى الاسم الجديد، ويُحذف الاسم القديم (وفرع الكود يُوقف).</li>
+          <li>في اللوحة: «إعادة تسمية» على الفرع، واكتب الاسم الجديد. يُنقل اللون والأم والفروع التابعة له إلى الاسم الجديد، ويُحذف الاسم القديم (وفرع الكود يُوقف).</li>
           <li><b>فوراً في بلوغر ← المنشورات ← التسميات:</b> غيّر التسمية القديمة إلى الجديدة <b>بالحرف نفسه</b>. بلوغر يغيّرها على كل المقالات دفعة واحدة.</li>
         </ol>
         <p>حتى تُكمل الخطوتين تفقد مقالات الفرع لونها. والاسم الجديد يظهر في أعلى «سلّم الأولويات» حتى تنقله إلى مكان الاسم القديم وتحفظ السلّم.
@@ -442,7 +447,7 @@ const MARKUP = `
             <label class="field"><span>اسم التسمية كما تكتبها في بلوغر</span>
               <input class="input" id="scBrName" maxlength="${NAME_MAX}" placeholder="سيارات">
             </label>
-            <label class="field"><span>القسم الأم</span>
+            <label class="field"><span>الأم (قسم رئيسي أو فرع)</span>
               <select class="input" id="scParent"></select>
             </label>
             <label style="display:flex;gap:8px;align-items:center">
@@ -579,11 +584,12 @@ export default {
         }).join('');
 
       const all = mergedBranches();
-      const brItem = (k) => {
+      const brItem = (k, depth) => {
         const b = all[k], parent = tags[b.parent];
         const badge = b.active === false ? ' <span class="badge b-off">موقوف</span>'
           : !b._code ? '' : b._ovr ? ' <span class="badge b-edit">معدّل</span>' : ' <span class="badge b-def">من الكود</span>';
-        return '<div class="card sc-item' + (b.active === false ? ' sc-off' : '') + '">' + swHTML(b.color) +
+        const ind = depth ? ' sc-kid" style="margin-inline-start:' + Math.min(depth, 4) * 22 + 'px' : '';
+        return '<div class="card sc-item' + (b.active === false ? ' sc-off' : '') + ind + '">' + swHTML(b.color) +
           '<div class="sc-main"><div class="sc-name">' + esc(k) + badge +
             (hiddenNow().indexOf(k) > -1 ? ' <span class="badge b-def">مخفي</span>' : '') + '</div>' +
           '<div class="sc-sub">' + (b.parent ? 'فرع من: ' + esc(parent ? parent.short : b.parent) : 'بلا قسم أم') + '</div></div>' +
@@ -595,12 +601,41 @@ export default {
               : b._ovr ? '<button class="btn btn-sm btn-danger" type="button" data-act="reset" data-kind="branch" data-key="' + esc(k) + '">استعادة الكود</button>' : '') +
           '</div></div>';
       };
-      const bk = sortBy(br).filter((k) => !codeBr[k]);
-      $('scBranches').innerHTML = bk.length ? bk.map(brItem).join('') : '<div class="card empty">لا فروع مضافة من اللوحة بعد.</div>';
-      const ck = Object.keys(codeBr).sort((a, b) => codeBr[a].order - codeBr[b].order);
-      $('scCodeBranches').innerHTML = codeErr
-        ? '<div class="card empty">تعذّرت قراءة فروع الكود: ' + esc(codeErr) + '</div>'
-        : ck.length ? ck.map(brItem).join('') : '<div class="card empty">جارٍ التحميل…</div>';
+      // شجرة الفروع (2.1): مجمّعة تحت الأقسام، والأبناء تحت آبائهم؛ الترتيب بحسب سلّم الأولويات
+      const lad = ladderBase();
+      const rank = (k) => { const i = lad.indexOf(k); return i > -1 ? i : 9999; };
+      const cmp = (a, b) => rank(a) - rank(b) || a.localeCompare(b, 'ar');
+      const kids = {};
+      Object.keys(all).forEach((k) => {
+        const p = all[k].parent || '';
+        const at = (p && p !== k && (all[p] || tags[p])) ? p : '';
+        (kids[at] = kids[at] || []).push(k);
+      });
+      const seen = new Set();
+      const walk = (k, d) => {
+        if (seen.has(k)) return '';
+        seen.add(k);
+        return brItem(k, d) + (kids[k] || []).sort(cmp).map((c) => walk(c, d + 1)).join('');
+      };
+      const q = clean($('scBrFilter').value, NAME_MAX);
+      let html = '';
+      if (q) {
+        html = Object.keys(all).filter((k) => k.indexOf(q) > -1).sort(cmp).map((k) => brItem(k, 0)).join('') ||
+          '<div class="card empty">لا فرع بهذا الاسم.</div>';
+      } else {
+        sortBy(tags).forEach((t) => {
+          if (!kids[t]) return;
+          html += '<div class="sc-group">' + swHTML(tags[t].color) + esc(tags[t].short || t) + ' <span class="sc-code">' + esc(t) + '</span></div>' +
+            kids[t].sort(cmp).map((c) => walk(c, 0)).join('');
+        });
+        if (kids['']) html += '<div class="sc-group">بلا قسم أم</div>' + kids[''].sort(cmp).map((c) => walk(c, 0)).join('');
+        // ما بقي (حلقة قديمة بين فرعين) يظهر في الأسفل كي لا يختفي
+        const rest = Object.keys(all).filter((k) => !seen.has(k)).sort(cmp);
+        if (rest.length) html += '<div class="sc-group">فروع في حلقة (صحّح الأم)</div>' + rest.map((k) => walk(k, 0)).join('');
+      }
+      $('scBranches').innerHTML = codeErr
+        ? '<div class="card empty">تعذّرت قراءة فروع الكود: ' + esc(codeErr) + '</div>' + html
+        : html || '<div class="card empty">جارٍ التحميل…</div>';
 
       $('scPlaces').innerHTML = Object.keys(PLACES).map((k) => {
         const cur = KIND_RE.test(data.places[k]) ? data.places[k] : PLACES[k][1];
@@ -632,10 +667,21 @@ export default {
       hidden: Array.isArray(data.hidden) ? data.hidden.slice() : null });
 
     /* ============ النموذج ============ */
-    function fillParents(sel) {
-      const tags = mergedTags();
-      $('scParent').innerHTML = '<option value="">— بلا قسم أم —</option>' + sortBy(tags).map((k) =>
-        '<option value="' + esc(k) + '"' + (k === sel ? ' selected' : '') + '>' + esc((tags[k].short || k) + ' (' + k + ')') + '</option>').join('');
+    // الأم: قسم رئيسي أو فرع (2.1)، عدا الفرع نفسه ومن تحته (منعاً للحلقات)
+    function fillParents(sel, self) {
+      const tags = mergedTags(), all = mergedBranches();
+      const brs = Object.keys(all).filter((k) => k !== self && !(self && isUnder(k, self, all))).sort((a, b) => a.localeCompare(b, 'ar'));
+      $('scParent').innerHTML = '<option value="">— بلا قسم أم —</option>' +
+        '<optgroup label="الأقسام الرئيسية">' + sortBy(tags).map((k) =>
+          '<option value="' + esc(k) + '"' + (k === sel ? ' selected' : '') + '>' + esc((tags[k].short || k) + ' (' + k + ')') + '</option>').join('') + '</optgroup>' +
+        '<optgroup label="الفروع">' + brs.map((k) =>
+          '<option value="' + esc(k) + '"' + (k === sel ? ' selected' : '') + '>' + esc(k) + '</option>').join('') + '</optgroup>';
+    }
+    // هل k تحت anc (في سلسلة آبائه)؟
+    function isUnder(k, anc, all) {
+      let p = all[k] && all[k].parent, n = 0;
+      while (p && all[p] && n++ < 50) { if (p === anc) return true; p = all[p].parent; }
+      return p === anc;
     }
     // fallback: متغيّر القالب الافتراضي للقسم، كي يبقى خيار «لون القالب» متاحاً بعد اختيار لون مخصص
     function setColor(color, fallback) {
@@ -685,7 +731,7 @@ export default {
         $('scDlgTitle').textContent = isNew ? 'فرع جديد' : 'تعديل ' + key;
         $('scBrName').value = isNew ? '' : key;
         $('scBrName').disabled = !isNew;
-        fillParents(b.parent || '');
+        fillParents(b.parent || '', isNew ? '' : key);
         $('scBrHidden').checked = !isNew && hiddenNow().indexOf(key) > -1;
         setColor(isNew ? '' : b.color);
         $('scOrder').value = b.order != null ? b.order : '';
@@ -731,8 +777,10 @@ export default {
         const name = edit.isNew ? clean($('scBrName').value, NAME_MAX) : edit.key;
         if (!name) { msg.textContent = 'اكتب اسم التسمية.'; return; }
         if (name.charAt(0) === '*') { msg.textContent = 'الوسم الذي يبدأ بنجمة قسم رئيسي: أضفه من «+ قسم رئيسي».'; return; }
-        if (edit.isNew && codeBr[name]) { msg.textContent = 'هذا الفرع موجود في الكود: اختر «تعديل» من قائمة فروع الكود.'; return; }
+        if (edit.isNew && codeBr[name]) { msg.textContent = 'هذا الفرع موجود في الكود: ابحث عنه في «الفروع» واختر «تعديل».'; return; }
         if (edit.isNew && next.branches[name]) { msg.textContent = 'هذا الفرع موجود.'; return; }
+        const par = $('scParent').value || '';
+        if (par === name || (par && isUnder(par, name, mergedBranches()))) { msg.textContent = 'لا يكون الفرع أماً لنفسه أو لأحد فوقه.'; return; }
         const wasOnBr = !edit.isNew && mergedBranches()[name] && mergedBranches()[name].active !== false;
         if (wasOnBr && !active && !confirm(BR_STOP_MSG(name))) return;
         next.branches[name] = { color, parent: $('scParent').value || '', order, active };
@@ -950,6 +998,13 @@ export default {
         next.priority = data.priority.map((k) => (k === key ? name : k));
         patch.priority = next.priority; ladDirty = false;
       }
+      // 2.1: الفروع التي أمّها الاسم القديم تنتقل إلى الاسم الجديد
+      Object.keys(all).forEach((k) => {
+        if (k === key || all[k].parent !== key) return;
+        const c = all[k];
+        next.branches[k] = { color: c.color, parent: name, order: c.order, active: c.active !== false };
+        patch.branches[k] = next.branches[k];
+      });
       if (isCode) {
         next.branches[key] = { color: cur.color, parent: cur.parent || '', order: cur.order, active: false };
         patch.branches[key] = next.branches[key];
@@ -987,9 +1042,11 @@ export default {
       $('scColor').disabled = !!v;
       if (v && swatchOf(v)) $('scColor').value = swatchOf(v);
     });
+    $('scBrFilter').addEventListener('input', () => render());
     $('scInherit').addEventListener('click', () => {
-      const p = mergedTags()[$('scParent').value];
-      if (!p) { $('scMsg').textContent = 'اختر القسم الأم أولاً.'; return; }
+      const pv = $('scParent').value;
+      const p = mergedTags()[pv] || mergedBranches()[pv];
+      if (!p) { $('scMsg').textContent = 'اختر الأم أولاً.'; return; }
       setColor(p.color);
       $('scMsg').textContent = '';
     });
