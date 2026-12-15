@@ -1,5 +1,6 @@
 /* ============================================================
    S24News — وحدة الخبر العاجل في لوحة التحكم (admin/js/breaking.js)
+   الإصدار 1.3 — 15 ديسمبر 2026 (دليل الاستخدام انتقل من أعلى التبويب إلى زر «؟» في رأس اللوحة: admin/js/help.js، المفتاح breaking)
    الإصدار 1.2 — 19 أكتوبر 2026 (نقل إلى «هام»: زر في أخبار اللوحة ومقالات *A ينسخ الخبر إلى
      important_news/current بنص يُعاد صياغته، ووقت الخبر الأصلي، ومدة تبدأ من الآن (يوم افتراضياً)،
      ويُنهيه في الشريط في الدفعة نفسها (خيار مفعّل). الاتجاه واحد: من العاجل إلى الهام فقط —
@@ -182,35 +183,13 @@ const MARKUP = `
       #brView tr.is-off .br-title{opacity:.55}
       #brView .br-sub{font-size:12px;opacity:.75;margin-top:2px}
       #brView .br-act{display:flex;flex-wrap:wrap;gap:6px}
-      /* دليل الاستخدام: نفس شكل دليل الكاتب في التغطية الحية */
-      #brView .br-guide{margin-bottom:14px;overflow:hidden}
-      #brView .br-guide summary{cursor:pointer;font-weight:700;list-style:none;min-height:54px;
-        padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-      #brView .br-guide summary:hover{background:rgba(119,189,29,.06)}
-      #brView .br-guide summary::-webkit-details-marker{display:none}
-      #brView .br-guide summary::after{content:'';flex:none;width:8px;height:8px;margin:0 4px 4px;
-        border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s}
-      #brView .br-guide[open] summary::after{transform:rotate(135deg);margin:4px 4px 0}
-      #brView .br-guide[open] summary{border-bottom:1px solid var(--border,rgba(127,127,127,.25))}
-      #brView .br-guide ol{margin:0;padding:14px 44px 18px 20px;line-height:2}
       #brView code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;
         background:rgba(119,189,29,.14);padding:1px 6px;border-radius:4px;font-size:.92em}
     </style>
 
     <div class="kpis" id="brKpis"></div>
 
-    <details class="card br-guide">
-      <summary>دليل الاستخدام: الخبر العاجل</summary>
-      <ol>
-        <li><b>خبر من اللوحة:</b> اكتب النص، اختر المدة (الافتراضية ساعة)، ثم «نشر». يظهر في الشريط الأحمر تحت الهيدر: فوراً لمن يفتح الموقع الآن، وخلال 5 دقائق لمن يتصفحه، و10 دقائق لمن ترك صفحته مفتوحة. وإن كان في الشريط عاجل آخر نشط يظهر أسرع (دقيقة إلى 3 دقائق). الإنهاء يختفي خلال دقيقة إلى 3 دقائق.</li>
-        <li>بلا رابط يظهر نصاً غير قابل للضغط. حين تنشر مقالته: «تعديل / ربط» ← اختر المقالة أو الصق رابطها.</li>
-        <li><b>مقالة من بلوغر:</b> أضف لها التصنيف (Label) <code>*A</code>، فتظهر في الشريط وفي التغطية الحية (إن كان فيها وسم التغطية) مدة «مقالات *A» أدناه من وقت نشرها.</li>
-        <li>خبر اللوحة المربوط بمقالة <code>*A</code> يظهر مرة واحدة بنص اللوحة ومدّتها.</li>
-        <li>«إنهاء» يزيل الخبر من الشريط فوراً (يبقى في القائمة 7 أيام)، و«تمديد» يضيف مدة جديدة.</li>
-        <li>«+ خبر سريع» العاجل في التغطية الحية يصل إلى هنا تلقائياً لمدة ساعة (يمكن إلغاء ذلك من نافذته).</li>
-        <li><b>«نقل إلى هام»:</b> حين يهدأ الحدث ويبقى أثره، انقل الخبر (من اللوحة أو مقالة <code>*A</code>) إلى صندوق «هام». أعد صياغته بقالب «هام» (الفاعل + الفعل + الأثر)، ويبقى وقته الأصلي، والمدة يوم افتراضياً من الآن. خيار «إنهاء في الشريط» مفعّل افتراضياً حتى لا يظهر في المكانين. الاتجاه واحد: تطوّر جديد لخبر هام يُكتب عاجلاً جديداً.</li>
-      </ol>
-    </details>
+    <p class="hint">طريقة العمل كاملة في هذا التبويب: زر «؟» أعلى اللوحة.</p>
 
     <div class="card br-form">
       <label class="field"><span>نص الخبر العاجل</span>
