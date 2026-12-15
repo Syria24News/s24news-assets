@@ -1,5 +1,7 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 2.0 — 15 ديسمبر 2026: «الوسوم المخفية» — قائمة الإخفاء بالاسم (customHiddenTags في misc.js) تُدار من هنا
+               وتُحفظ في hidden؛ خانة «يُخفى من وسوم المقال» في نافذة الفرع؛ إعادة التسمية تنقل الاسم في السلّم والإخفاء
    الإصدار 1.9 — 15 ديسمبر 2026: «سلّم الأولويات» — ترتيب كل التسميات (أيّها يغلب حين تحمل المقالة أكثر من تسمية)
                يُحفظ في priority ويحلّ محل priorityList في category-colors.js؛ حقل «الترتيب» أُخفي من نافذة الفرع
    الإصدار 1.8 — 15 ديسمبر 2026: فروع الكود (خريطة S24_CATEGORY_COLORS في category-colors.js) تظهر في قائمة مستقلة
@@ -22,6 +24,7 @@
                       custom: اسم مخصّص اختياري · badge: استثناء الشارة ('' يتبع الجدول | short | full | custom)
      places         = { badge, header, tab, catlist, home } ← أيّ اسم يظهر في كل مكان (short | full | custom)
      branches.<اسم> = { color, parent, order, active }               ← فروع (تسميات عادية)
+     hidden         = [ اسم, ... ]   ← الوسوم المخفية بالاسم (2.0)؛ غيابه = القائمة في misc.js. قاعدة النجمة ثابتة في misc.js
      priority       = [ اسم, ... ]   ← سلّم الأولويات (1.9): الأعلى يغلب؛ غيابه = ترتيب priorityList في category-colors.js
      updatedAt
    color: لون مخصص بصيغة #RRGGBB، أو اسم متغيّر القالب ('--sy-sport') للإبقاء على لون «تخصيص» بلوغر.
@@ -64,6 +67,20 @@ function loadDefaults() {
 // القسم الأم يُستنتج من اسم المتغيّر (--sy-sport-* ← *S، --sy-econ-* ← *E، --sy-books ← *C)، والباقي بلا قسم أم.
 let codePromise = null;
 let codePrio = [];   // سلّم الكود: priorityList في category-colors.js (1.9)
+
+// قائمة الإخفاء بالاسم في ../misc.js (2.0) — قراءة النص لا تشغيله
+let hidPromise = null;
+function loadCodeHidden() {
+  if (hidPromise) return hidPromise;
+  hidPromise = fetch('../misc.js', { cache: 'no-cache' }).then((r) => r.text()).then((t) => {
+    const m = t.match(/var codeHiddenTags = \[([\s\S]*?)\];/);
+    if (!m) throw new Error('لم أجد قائمة الإخفاء في misc.js');
+    const out = [];
+    m[1].replace(/"([^"\n]+)"/g, (all, name) => { if (out.indexOf(name) === -1) out.push(name); return all; });
+    return out;
+  }).catch((e) => { hidPromise = null; throw e; });
+  return hidPromise;
+}
 function loadCodeBranches() {
   if (codePromise) return codePromise;
   codePromise = fetch('../category-colors.js', { cache: 'no-cache' }).then((r) => r.text()).then((t) => {
@@ -214,6 +231,27 @@ const MARKUP = `
       </div>
     </div>
 
+    <h3>الوسوم المخفية</h3>
+    <details class="card sc-lad" style="margin-bottom:14px">
+      <summary id="scHidSum">عرض القائمة وتعديلها</summary>
+      <div style="padding:0 14px 14px">
+        <div class="hint" style="margin-bottom:10px">الوسوم التي لا تظهر في قائمة وسوم المقال. نوعان:<br>
+          <b>1) قاعدة النجمة (ثابتة):</b> كل وسم فيه <code>*</code> يُخفى دائماً، مثل <code>*S</code> و<code>*Fa</code>.<br>
+          <b>2) الإخفاء بالاسم (القائمة أدناه):</b> الاسم حرفياً كما في بلوغر. الشارة الملوّنة المختارة لا تُخفى ولو كان اسمها هنا.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+          <input class="input" id="scHidNew" maxlength="${NAME_MAX}" placeholder="اسم الوسم" style="flex:1 1 180px;width:auto">
+          <button class="btn btn-sm" id="scHidAdd" type="button">إضافة</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+          <button class="btn btn-primary btn-sm" id="scHidSave" type="button">حفظ القائمة</button>
+          <button class="btn btn-sm" id="scHidUndo" type="button">تراجع عن التغييرات</button>
+          <button class="btn btn-sm btn-danger" id="scHidReset" type="button">استعادة قائمة الكود</button>
+          <span class="msg" id="scHidMsg"></span>
+        </div>
+        <div id="scHidList" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      </div>
+    </details>
+
     <h3>سلّم الأولويات</h3>
     <details class="card sc-lad" style="margin-bottom:14px">
       <summary id="scLadSum">عرض السلّم وتعديله</summary>
@@ -302,6 +340,16 @@ const MARKUP = `
           <li><b>حذف</b> (لما أُضيف من اللوحة): يحذفه من الموقع. التسمية تبقى على المقالات في بلوغر.</li>
           <li><b>إعادة تسمية</b> (للفروع): انظر «إعادة تسمية فرع» أدناه.</li>
           <li><b>الترتيب في القسم الرئيسي:</b> لترتيب هذه القائمة فقط، لا يغيّر شيئاً على الموقع.</li>
+        </ul>
+
+        <h3>الوسوم المخفية</h3>
+        <p>تحت كل مقالة قائمة بوسومها. بعض الوسوم لا يظهر فيها:</p>
+        <ul>
+          <li><b>قاعدة النجمة (ثابتة):</b> كل وسم فيه <code>*</code> يُخفى دائماً، لأن رموز الأقسام (<code>*S</code>، <code>*Fa</code>…) ليست للقارئ.</li>
+          <li><b>الإخفاء بالاسم:</b> بطاقة «الوسوم المخفية»: أضف الاسم حرفياً كما في بلوغر، أو احذفه بـ ✕، ثم «حفظ القائمة». أو من نافذة الفرع: خانة «يُخفى من وسوم المقال».</li>
+          <li>الشارة الملوّنة فوق العنوان لا تُخفى أبداً، ولو كان اسمها في القائمة.</li>
+          <li>أول حفظ ينسخ قائمة الكود (<code>misc.js</code>) إلى اللوحة، ومن بعدها تُدار من هنا. «استعادة قائمة الكود» يعيدها إلى <code>misc.js</code>.</li>
+          <li>«إعادة تسمية» فرع تنقل اسمه في القائمة وفي السلّم تلقائياً.</li>
         </ul>
 
         <h3>سلّم الأولويات</h3>
@@ -397,6 +445,9 @@ const MARKUP = `
             <label class="field"><span>القسم الأم</span>
               <select class="input" id="scParent"></select>
             </label>
+            <label style="display:flex;gap:8px;align-items:center">
+              <input type="checkbox" id="scBrHidden"> <span>يُخفى من وسوم المقال (تبقى شارته الملوّنة)</span>
+            </label>
           </div>
           <div class="field">
             <span>اللون</span>
@@ -443,6 +494,7 @@ export default {
     let data = { tags: {}, branches: {}, places: {} };   // ما في الخادم (التعديلات والإضافات فقط)
     let defs = {};                            // القاموس الافتراضي من config.js
     let defsErr = '';
+    let codeHidden = [], hidErr = '';         // قائمة الإخفاء في misc.js (2.0)
     let codeBr = {}, codeErr = '';            // فروع الكود من category-colors.js (1.8)
     let edit = null;                          // { kind: 'tag'|'branch', key, isNew }
 
@@ -450,6 +502,8 @@ export default {
     async function load(force) {
       try { defs = await loadDefaults(); defsErr = ''; }
       catch (e) { defsErr = errText(e); }
+      try { codeHidden = await loadCodeHidden(); hidErr = ''; }
+      catch (e) { hidErr = errText(e); }
       try { codeBr = await loadCodeBranches(); codeErr = ''; }
       catch (e) { codeErr = errText(e); }
       try {
@@ -459,7 +513,7 @@ export default {
           if (th) { const tv = th.data(); liveColors = tv.colors || {}; liveAt = tv.at && tv.at.toMillis ? tv.at.toMillis() : 0; }
           const v = d ? d.data() : {};
           data = { tags: v.tags || {}, branches: v.branches || {}, places: v.places || {},
-            priority: Array.isArray(v.priority) ? v.priority : [], updatedAt: v.updatedAt };
+            priority: Array.isArray(v.priority) ? v.priority : [], hidden: Array.isArray(v.hidden) ? v.hidden : null, updatedAt: v.updatedAt };
           render();
         }, { force: force === true });
       } catch (e) {
@@ -530,7 +584,8 @@ export default {
         const badge = b.active === false ? ' <span class="badge b-off">موقوف</span>'
           : !b._code ? '' : b._ovr ? ' <span class="badge b-edit">معدّل</span>' : ' <span class="badge b-def">من الكود</span>';
         return '<div class="card sc-item' + (b.active === false ? ' sc-off' : '') + '">' + swHTML(b.color) +
-          '<div class="sc-main"><div class="sc-name">' + esc(k) + badge + '</div>' +
+          '<div class="sc-main"><div class="sc-name">' + esc(k) + badge +
+            (hiddenNow().indexOf(k) > -1 ? ' <span class="badge b-def">مخفي</span>' : '') + '</div>' +
           '<div class="sc-sub">' + (b.parent ? 'فرع من: ' + esc(parent ? parent.short : b.parent) : 'بلا قسم أم') + '</div></div>' +
           '<div class="sc-acts">' +
             '<button class="btn btn-sm" type="button" data-act="edit" data-kind="branch" data-key="' + esc(k) + '">تعديل</button>' +
@@ -555,6 +610,7 @@ export default {
       }).join('');
 
       renderLadder();
+      renderHidden();
       $('scInfo').textContent = (defsErr ? 'تنبيه: تعذّر قراءة القاموس الافتراضي (' + defsErr + '). ' : '') +
         (liveAt ? 'ألوان القالب مزامَنة من بلوغر تلقائياً — آخر تغيير رُصد: ' + fmtDate(liveAt) + '.'
           : 'ألوان القالب: لم تتم المزامنة التلقائية بعد، فتُعرض الدرجات المحفوظة في اللوحة.');
@@ -567,12 +623,13 @@ export default {
        next: النسخة المحلية بعد التغيير، للعرض فوراً. */
     async function persist(patch, next, okMsg) {
       const r = await commit(setDoc(sectionsRef(), Object.assign({}, patch, { updatedAt: serverTimestamp() }), { merge: true }));
-      data = { tags: next.tags, branches: next.branches, places: next.places, priority: next.priority, updatedAt: new Date() };
+      data = { tags: next.tags, branches: next.branches, places: next.places, priority: next.priority, hidden: next.hidden, updatedAt: new Date() };
       render();
       toast(r.queued ? 'حُفظ على الجهاز، ويُرسل عند عودة الاتصال' : okMsg);
     }
     const copy = () => ({ tags: Object.assign({}, data.tags), branches: Object.assign({}, data.branches),
-      places: Object.assign({}, data.places), priority: (data.priority || []).slice() });
+      places: Object.assign({}, data.places), priority: (data.priority || []).slice(),
+      hidden: Array.isArray(data.hidden) ? data.hidden.slice() : null });
 
     /* ============ النموذج ============ */
     function fillParents(sel) {
@@ -629,6 +686,7 @@ export default {
         $('scBrName').value = isNew ? '' : key;
         $('scBrName').disabled = !isNew;
         fillParents(b.parent || '');
+        $('scBrHidden').checked = !isNew && hiddenNow().indexOf(key) > -1;
         setColor(isNew ? '' : b.color);
         $('scOrder').value = b.order != null ? b.order : '';
         $('scActive').checked = b.active !== false;
@@ -679,6 +737,12 @@ export default {
         if (wasOnBr && !active && !confirm(BR_STOP_MSG(name))) return;
         next.branches[name] = { color, parent: $('scParent').value || '', order, active };
         patch = { branches: { [name]: next.branches[name] } };
+        // خانة الإخفاء (2.0): تُحفظ القائمة كاملة إن تغيّرت
+        const hid = hiddenNow().slice(), hi = hid.indexOf(name), want = $('scBrHidden').checked;
+        if (want !== (hi > -1)) {
+          if (want) hid.push(name); else hid.splice(hi, 1);
+          next.hidden = hid; patch.hidden = hid; hidDirty = false;
+        }
       }
 
       const btn = $('scSave');
@@ -728,6 +792,52 @@ export default {
       const patch = kind === 'tag' ? { tags: { [key]: deleteField() } } : { branches: { [key]: deleteField() } };
       try { await persist(patch, next, isDef || isCode ? 'استُعيد الافتراضي.' : 'حُذف.'); } catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
     }
+
+    /* ============ الوسوم المخفية (2.0) ============
+       hiddenNow: القائمة الفعّالة (المحفوظة في اللوحة، وإلا قائمة misc.js). hidWork: نسخة العمل في البطاقة. */
+    const hiddenNow = () => (Array.isArray(data.hidden) ? data.hidden : codeHidden);
+    let hidWork = [], hidDirty = false;
+    function renderHidden() {
+      if (!hidDirty) hidWork = hiddenNow().slice();
+      $('scHidSum').textContent = 'عرض القائمة وتعديلها (' + hidWork.length +
+        (hidDirty ? ' — تغييرات غير محفوظة' : '') + (Array.isArray(data.hidden) ? ' — قائمة اللوحة' : ' — قائمة الكود') + ')';
+      $('scHidList').innerHTML = hidErr && !Array.isArray(data.hidden)
+        ? '<div class="empty">تعذّرت قراءة القائمة من misc.js: ' + esc(hidErr) + '</div>'
+        : hidWork.map((k, i) => '<span class="badge b-def" style="display:inline-flex;gap:6px;align-items:center;padding:4px 8px">' + esc(k) +
+          '<button class="btn btn-sm" type="button" data-hid="' + i + '" aria-label="إزالة ' + esc(k) + '" style="min-height:0;padding:0 6px">✕</button></span>').join('');
+    }
+    $('scHidList').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-hid]');
+      if (!b) return;
+      hidWork.splice(Number(b.dataset.hid), 1); hidDirty = true; renderHidden();
+    });
+    $('scHidAdd').addEventListener('click', () => {
+      const name = clean($('scHidNew').value, NAME_MAX);
+      if (!name) return;
+      if (name.indexOf('*') > -1) { $('scHidMsg').textContent = 'الوسم الذي فيه نجمة مخفي دائماً.'; return; }
+      if (hidWork.indexOf(name) > -1) { $('scHidMsg').textContent = 'موجود في القائمة.'; return; }
+      hidWork.push(name); hidDirty = true; $('scHidNew').value = ''; $('scHidMsg').textContent = ''; renderHidden();
+    });
+    $('scHidUndo').addEventListener('click', () => { hidDirty = false; $('scHidMsg').textContent = ''; renderHidden(); });
+    $('scHidSave').addEventListener('click', async () => {
+      if (hidErr && !Array.isArray(data.hidden)) { $('scHidMsg').textContent = 'اضغط «تحديث» أولاً: قائمة الكود لم تُقرأ.'; return; }
+      const btn = $('scHidSave'), msg = $('scHidMsg');
+      const next = copy();
+      next.hidden = hidWork.slice();
+      btn.disabled = true; msg.textContent = 'جارٍ الحفظ…';
+      try {
+        await persist({ hidden: next.hidden }, next, 'حُفظت القائمة. تصل إلى الزوار خلال 6 ساعات كحد أقصى.');
+        hidDirty = false; msg.textContent = '';
+      } catch (e) { msg.textContent = ''; toast('تعذّر الحفظ: ' + errText(e), true); }
+      finally { btn.disabled = false; }
+    });
+    $('scHidReset').addEventListener('click', async () => {
+      if (!confirm('استعادة قائمة الكود؟\n\nتُحذف قائمة الإخفاء المحفوظة في اللوحة، ويعود الموقع إلى القائمة في misc.js.')) return;
+      const next = copy();
+      next.hidden = null;
+      try { await persist({ hidden: deleteField() }, next, 'استُعيدت قائمة الكود.'); hidDirty = false; }
+      catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
+    });
 
     /* ============ سلّم الأولويات (1.9) ============
        ladder: نسخة العمل (تُعرض وتُحرَّك)؛ تُبنى من data.priority إن حُفظ، وإلا من priorityList في الكود،
@@ -833,6 +943,13 @@ export default {
       next.branches[name] = { color: cur.color, parent: cur.parent || '',
         order: isCode ? Math.min(999, maxOrder(data.branches) + 10) : (Number(cur.order) || 0), active: cur.active !== false };
       const patch = { branches: { [name]: next.branches[name] } };
+      // 2.0: الاسم الجديد يأخذ مكان القديم في الإخفاء وفي السلّم المحفوظ
+      const hid = hiddenNow().slice(), hi = hid.indexOf(key);
+      if (hi > -1) { hid[hi] = name; next.hidden = hid; patch.hidden = hid; hidDirty = false; }
+      if (data.priority && data.priority.length && data.priority.indexOf(key) > -1) {
+        next.priority = data.priority.map((k) => (k === key ? name : k));
+        patch.priority = next.priority; ladDirty = false;
+      }
       if (isCode) {
         next.branches[key] = { color: cur.color, parent: cur.parent || '', order: cur.order, active: false };
         patch.branches[key] = next.branches[key];

@@ -131,7 +131,8 @@ window.S24_PLACES = window.S24_PLACES || {
 (function () {
   // v2 (15 ديسمبر 2026): الكاش صار يحفظ places أيضاً؛ تغيير المفتاح يجلب المستند من جديد مرة واحدة لكل زائر
   // v3 (15 ديسمبر 2026): ويحفظ priority (سلّم الأولويات) أيضاً
-  var KEY = 's24_sections_v3', TTL = 6 * 60 * 60 * 1000;
+  // v4 (15 ديسمبر 2026): ويحفظ hidden (الوسوم المخفية بالاسم، تقرؤها misc.js) أيضاً
+  var KEY = 's24_sections_v4', TTL = 6 * 60 * 60 * 1000;
   var DOC = 'https://firestore.googleapis.com/v1/projects/s24n-views/databases/(default)/documents/site_settings/sections';
   function col(c) { c = String(c || ''); return /^#[0-9a-fA-F]{6}$/.test(c) ? '--sy-none, ' + c : c; }
   // فك قيم Firestore REST إلى قيم عادية (نسخة صغيرة مستقلة: utils.js قد لا يكون حُمِّل بعد)
@@ -149,6 +150,10 @@ window.S24_PLACES = window.S24_PLACES || {
     if (!d || typeof d !== 'object') return;
     var t = d.tags || {}, b = d.branches || {}, pl = d.places || {};
     // سلّم الأولويات من اللوحة: category-colors.js يستعمله بدل قائمته إن وُجد
+    // الوسوم المخفية بالاسم من اللوحة: misc.js يستعملها بدل قائمته إن حُفظت (ولو فارغة)
+    if (Array.isArray(d.hidden)) {
+      window.S24_HIDDEN_TAGS = d.hidden.filter(function (k) { return typeof k === 'string' && k; });
+    }
     if (Array.isArray(d.priority) && d.priority.length) {
       window.S24_PRIORITY = d.priority.filter(function (k) { return typeof k === 'string' && k; });
     }
@@ -180,7 +185,7 @@ window.S24_PLACES = window.S24_PLACES || {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json().then(function (j) { return fv({ mapValue: { fields: j.fields || {} } }) || {}; });
     }).then(function (d) {
-      try { localStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), data: { tags: d.tags || {}, branches: d.branches || {}, places: d.places || {}, priority: Array.isArray(d.priority) ? d.priority : [] } })); } catch (e) {}
+      try { localStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), data: { tags: d.tags || {}, branches: d.branches || {}, places: d.places || {}, priority: Array.isArray(d.priority) ? d.priority : [], hidden: Array.isArray(d.hidden) ? d.hidden : null } })); } catch (e) {}
     }).catch(function (e) { console.warn('[S24 sections] تعذّر الجلب', e); });
   } catch (e) {}
 })();
