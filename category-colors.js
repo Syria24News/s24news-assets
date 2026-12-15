@@ -19,6 +19,9 @@
    [18 أكتوبر 2026] أسماء الأكواز (*X) وألوانها تأتي من القاموس الموحد
    window.S24_TAGS في config.js. التسميتان «صرف العملات والذهب» و«العملات والذهب»
    (كلتاهما مستخدمة في القالب) تأخذان اللون الذهبي --sy-gold، وأُضيف *U و*DF إلى المستوى 5.
+   [15 ديسمبر 2026] فروع الكود تظهر في لوحة 24 (تبويب «الأقسام») وتُعدَّل منها: تعديل لون فرع مكتوب هنا يغيّر لونه فقط
+   ويبقى في مكانه من الأولوية؛ الفرع الموقوف من اللوحة (S24_BRANCHES_OFF) يُحذف من الخريطة والأولوية.
+   اللوحة تقرأ خريطة S24_CATEGORY_COLORS أدناه نصاً: أبقِ كل سطر بصيغة "الاسم": "var(--متغيّر, #لون)".
    [12 ديسمبر 2026] حُذف تحديث اسم القسم ورابطه في مسار التنقل (#bc-category-*): المسار حُذف من الموقع.
    ============================================================ */
 
@@ -125,6 +128,8 @@ document.addEventListener("DOMContentLoaded", function() {
         "عالم": "var(--sy-INT)"
     }, tagColors);
     const categoryColorMap = window.S24_CATEGORY_COLORS;
+    // فروع أُوقفت من لوحة 24 (15 ديسمبر 2026)
+    Object.keys(window.S24_BRANCHES_OFF || {}).forEach(function (k) { delete categoryColorMap[k]; });
 
     const FALLBACK_IMG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200">' +
@@ -289,6 +294,7 @@ document.addEventListener("DOMContentLoaded", function() {
     // ملاحظة: تأكد أن كل وسم ستضعه في الأولويات موجود هنا وله لون
     // ============================================================
     const sectionColors = window.S24_CATEGORY_COLORS || {};
+    Object.keys(window.S24_BRANCHES_OFF || {}).forEach(function (k) { delete sectionColors[k]; });
 
    // ============================================================
     // 📝 قاموس ترجمة الأكواز إلى أسماء واضحة (حرف واحد فقط)
@@ -439,10 +445,14 @@ document.addEventListener("DOMContentLoaded", function() {
         // والأقسام الرئيسية الجديدة قبل المستوى 6، وحذف الأقسام الموقوفة من اللوحة
         const tagsNow = window.S24_TAGS || {};
         const br = window.S24_BRANCHES || {};
-        const brNames = Object.keys(br).sort(function (a, b) { return br[a].order - br[b].order; });
+        // (15 ديسمبر 2026) فرع مكتوب في القائمة أدناه يبقى في مكانه حتى لو عُدّل لونه من اللوحة؛ الصاعد إلى الأعلى فروع اللوحة الجديدة فقط،
+        // والموقوف من اللوحة يُحذف
+        const brOff = window.S24_BRANCHES_OFF || {};
+        const brNames = Object.keys(br).filter(function (k) { return priorityList.indexOf(k) === -1; })
+            .sort(function (a, b) { return br[a].order - br[b].order; });
         for (let i = priorityList.length - 1; i >= 0; i--) {
             const k = priorityList[i];
-            if (brNames.indexOf(k) > -1 || (k.charAt(0) === '*' && window.S24_TAGS && !tagsNow[k])) priorityList.splice(i, 1);
+            if (brOff[k] || (k.charAt(0) === '*' && window.S24_TAGS && !tagsNow[k])) priorityList.splice(i, 1);
         }
         priorityList.unshift.apply(priorityList, brNames);
         const lvl6 = priorityList.indexOf("عالم");

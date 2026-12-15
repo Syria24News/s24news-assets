@@ -1,5 +1,7 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 1.8 — 15 ديسمبر 2026: فروع الكود (خريطة S24_CATEGORY_COLORS في category-colors.js) تظهر في قائمة مستقلة
+               وتُعدَّل ألوانها وتُوقف وتُستعاد، وزر «إعادة تسمية» لكل فرع (ثم تُغيَّر التسمية في بلوغر)
    الإصدار 1.7 — 15 ديسمبر 2026: تأكيد قبل إيقاف قسم رئيسي، وتنبيه في نافذة القسم الافتراضي المعدَّل،
                ومنع حفظ الأقسام الرئيسية إن تعذّرت قراءة القاموس الافتراضي من config.js
    الإصدار 1.6 — 15 ديسمبر 2026: زر «؟» يفتح دليل «طريقة العمل في الأقسام» (نافذة scHelp، نص ثابت بلا أي قراءة)
@@ -21,6 +23,8 @@
      updatedAt
    color: لون مخصص بصيغة #RRGGBB، أو اسم متغيّر القالب ('--sy-sport') للإبقاء على لون «تخصيص» بلوغر.
 
+   فروع الكود تُقرأ نصاً من ../category-colors.js؛ تعديل أحدها يُحفظ في branches بالاسم نفسه فيغلب الكود،
+   وإيقافه يُحفظ active: false فيحذفه الموقع من الألوان والأولوية (S24_BRANCHES_OFF في config.js).
    الأقسام الافتراضية تُقرأ من القاموس في ../config.js (window.S24_TAGS)، واللوحة لا تحفظ
    إلا ما عدّلته أو أضفته؛ «استعادة الافتراضي» تحذف التعديل فيعود القسم كما في config.js.
    الموقع (config.js) يطبّق المستند فوق القاموس من كاش الزائر، ويحدّثه كل 6 ساعات.
@@ -51,6 +55,28 @@ function loadDefaults() {
     return out;
   }).catch((e) => { defaultsPromise = null; throw e; });
   return defaultsPromise;
+}
+
+// فروع الكود (1.8): خريطة S24_CATEGORY_COLORS في ../category-colors.js — قراءة النص لا تشغيله.
+// القسم الأم يُستنتج من اسم المتغيّر (--sy-sport-* ← *S، --sy-econ-* ← *E، --sy-books ← *C)، والباقي بلا قسم أم.
+let codePromise = null;
+function loadCodeBranches() {
+  if (codePromise) return codePromise;
+  codePromise = fetch('../category-colors.js', { cache: 'no-cache' }).then((r) => r.text()).then((t) => {
+    const m = t.match(/window\.S24_CATEGORY_COLORS\s*=\s*window\.S24_CATEGORY_COLORS\s*\|\|\s*Object\.assign\(\{([\s\S]*?)\n\s*\},\s*tagColors\)/);
+    if (!m) throw new Error('لم أجد خريطة الألوان في category-colors.js');
+    const out = {};
+    let i = 0;
+    m[1].replace(/"([^"\n]+)"\s*:\s*"var\(([^)"]+)\)"/g, (all, name, color) => {
+      if (out[name]) return all;
+      const v = color.trim();
+      out[name] = { color: v, order: ++i,
+        parent: /^--sy-sport-/.test(v) ? '*S' : /^--sy-econ-/.test(v) ? '*E' : /^--sy-books\b/.test(v) ? '*C' : '' };
+      return all;
+    });
+    return out;
+  }).catch((e) => { codePromise = null; throw e; });
+  return codePromise;
 }
 
 // درجات ألوان القالب للعرض في اللوحة (اللوحة لا ترى «تخصيص» بلوغر مباشرة):
@@ -180,7 +206,11 @@ const MARKUP = `
 
     <h3>الفروع المضافة من اللوحة</h3>
     <div class="sc-list" id="scBranches"></div>
-    <div class="hint" style="margin-bottom:12px">الفروع المكتوبة في الكود (مثل فروع الاقتصاد «عملات وصرف» و«طاقة وموارد») تعمل كما هي ولا تظهر هنا. إن أضفت فرعاً بالاسم نفسه هنا، يغلب إعداد اللوحة.</div>
+
+    <h3>فروع الكود والتسميات الملوّنة</h3>
+    <div class="hint" style="margin-bottom:8px">مكتوبة في <code>category-colors.js</code> (فروع الرياضة والاقتصاد وغيرها). تعديل لونها أو إيقافها من هنا يغلب الكود،
+      و«استعادة الكود» يعيدها كما كانت. ترتيبها (أيّها يغلب) ثابت في الكود.</div>
+    <div class="sc-list" id="scCodeBranches"></div>
     <div class="hint" id="scInfo"></div>
   </section>
 
@@ -215,7 +245,24 @@ const MARKUP = `
           <li>«+ فرع»: اكتب اسم التسمية <b>حرفياً كما تكتبها في بلوغر</b>، واختر القسم الأم واللون («لون القسم الأم» ينسخه).</li>
           <li>ضع التسمية على المقالات. الترتيب في الفروع مهم: الأصغر يغلب حين تحمل المقالة أكثر من فرع.</li>
         </ol>
-        <p>الفروع المكتوبة في الكود (مثل فروع الرياضة والاقتصاد) تعمل كما هي ولا تظهر في هذه القائمة. إن أضفت فرعاً بالاسم نفسه هنا يغلب إعداد اللوحة.</p>
+        <p>فروع اللوحة تتقدّم في الأولوية على فروع الكود، وفيما بينها الأصغر ترتيباً يغلب.</p>
+
+        <h3>فروع الكود والتسميات الملوّنة</h3>
+        <p>قائمة مستقلة أسفل الصفحة تعرض كل التسميات الملوّنة المكتوبة في <code>category-colors.js</code> (فروع الرياضة والاقتصاد وغيرها، نحو 85 تسمية).
+          القسم الأم لها مستنتج من اسم متغيّر لونها.</p>
+        <ul>
+          <li><b>تعديل:</b> تغيّر اللون أو القسم الأم. يُحفظ في اللوحة فوق الكود (شارة «معدّل»)، ويبقى الفرع في مكانه من الأولوية. حقل الترتيب مقفل لها.</li>
+          <li><b>إيقاف:</b> يحذف لون الفرع من الموقع ومن الأولوية، فتأخذ المقالة لون وسمها التالي.</li>
+          <li><b>استعادة الكود:</b> يحذف تعديل اللوحة فيعود الفرع كما في الكود.</li>
+        </ul>
+
+        <h3>إعادة تسمية فرع (خطوتان)</h3>
+        <ol>
+          <li>في اللوحة: «إعادة تسمية» على الفرع، واكتب الاسم الجديد. يُنقل اللون والقسم الأم إلى الاسم الجديد، ويُحذف الاسم القديم (وفرع الكود يُوقف).</li>
+          <li><b>فوراً في بلوغر ← المنشورات ← التسميات:</b> غيّر التسمية القديمة إلى الجديدة <b>بالحرف نفسه</b>. بلوغر يغيّرها على كل المقالات دفعة واحدة.</li>
+        </ol>
+        <p>حتى تُكمل الخطوتين تفقد مقالات الفرع لونها. والفرع المُعاد تسميته من فروع الكود يصير فرع لوحة، فيتقدّم في الأولوية على فروع الكود.
+          الأقسام الرئيسية لا تحتاج هذا: تسميتها في بلوغر هي الرمز (<code>*S</code>) ولا تتغيّر، واسمها الظاهر يُعدَّل من «تعديل».</p>
 
         <h3>الأزرار على كل قسم وفرع</h3>
         <ul>
@@ -223,6 +270,7 @@ const MARKUP = `
           <li><b>إيقاف / تشغيل:</b> الإيقاف يزيل القسم من القاموس على الموقع: تختفي شارته ولونه، ورأس صفحته يعرض الرمز (<code>*X</code>) بدل الاسم. المقالات لا تُمسّ.</li>
           <li><b>استعادة الافتراضي</b> (للأقسام الأصلية): يحذف تعديل اللوحة فيعود القسم كما في <code>config.js</code>.</li>
           <li><b>حذف</b> (لما أُضيف من اللوحة): يحذفه من الموقع. التسمية تبقى على المقالات في بلوغر.</li>
+          <li><b>إعادة تسمية</b> (للفروع): انظر «إعادة تسمية فرع» أدناه.</li>
           <li><b>الترتيب في القسم الرئيسي:</b> لترتيب هذه القائمة فقط، لا يغيّر شيئاً على الموقع.</li>
         </ul>
 
@@ -246,14 +294,15 @@ const MARKUP = `
           <li>روابط القائمة العلوية والجانبية: «التنسيق» في بلوغر.</li>
           <li>درجات متغيرات الألوان: «تخصيص» بلوغر.</li>
           <li>أولوية الأقسام الرئيسية حين تحمل المقالة أكثر من قسم: ثابتة في <code>category-colors.js</code>.</li>
-          <li>الفروع المكتوبة في الكود: في <code>category-colors.js</code>.</li>
+          <li>إضافة فرع جديد إلى الكود أو تغيير ترتيب فروع الكود: في <code>category-colors.js</code> (الإضافة من اللوحة تكفي عادة).</li>
+          <li>اسم التسمية على المقالات: في بلوغر ← التسميات.</li>
         </ul>
 
         <h3>قبل أن تحفظ</h3>
         <ul>
           <li>لا تغيّر رمز قسم عليه مقالات (الرمز لا يُعدَّل أصلاً بعد الإنشاء).</li>
           <li>اسم الفرع يطابق التسمية في بلوغر حرفاً بحرف، وإلا فلن يعمل.</li>
-          <li>إيقاف قسم رئيسي (بالزر أو بإلغاء «مفعّل») يطلب تأكيداً أولاً.</li>
+          <li>إيقاف قسم رئيسي أو فرع (بالزر أو بإلغاء «مفعّل») يطلب تأكيداً أولاً.</li>
           <li>إن لم تستطع اللوحة قراءة الأقسام الافتراضية من <code>config.js</code> (تنبيه أسفل الصفحة)، يُمنع حفظ الأقسام الرئيسية حتى تضغط «تحديث» وتنجح القراءة، كي لا يُضاف قسم برمز موجود أصلاً فيطغى عليه. الفروع تُحفظ عادياً.</li>
           <li>كل حفظ يكتب ما تغيّر فقط، فلا يمحو تعديل مدير آخر. لكن اضغط «تحديث» قبل العمل لترى آخر ما حفظه غيرك.</li>
         </ul>
@@ -354,12 +403,15 @@ export default {
     let data = { tags: {}, branches: {}, places: {} };   // ما في الخادم (التعديلات والإضافات فقط)
     let defs = {};                            // القاموس الافتراضي من config.js
     let defsErr = '';
+    let codeBr = {}, codeErr = '';            // فروع الكود من category-colors.js (1.8)
     let edit = null;                          // { kind: 'tag'|'branch', key, isNew }
 
     /* ============ القراءة ============ */
     async function load(force) {
       try { defs = await loadDefaults(); defsErr = ''; }
       catch (e) { defsErr = errText(e); }
+      try { codeBr = await loadCodeBranches(); codeErr = ''; }
+      catch (e) { codeErr = errText(e); }
       try {
         await smartLoad(collection(db, 'site_settings'), 'sections', (snap) => {
           const d = snap.docs.find((x) => x.id === 'sections');
@@ -384,6 +436,15 @@ export default {
       });
       return out;
     }
+    // الفروع كما يراها الموقع: الكود + تعديل اللوحة (1.8)
+    function mergedBranches() {
+      const out = {};
+      Object.keys(codeBr).forEach((k) => { out[k] = Object.assign({ active: true }, codeBr[k], { _code: true }); });
+      Object.keys(data.branches).forEach((k) => {
+        out[k] = Object.assign({ active: true }, out[k] || {}, data.branches[k], { _code: !!codeBr[k], _ovr: true });
+      });
+      return out;
+    }
     const sortBy = (obj) => Object.keys(obj).sort((a, b) => (Number(obj[a].order) || 0) - (Number(obj[b].order) || 0));
 
     /* ============ العرض ============ */
@@ -400,7 +461,8 @@ export default {
       const nTags = Object.keys(tags).length, nNew = Object.keys(data.tags).filter((k) => !defs[k]).length;
       $('scKpis').innerHTML =
         kpi('أقسام رئيسية', nTags) + kpi('أُضيفت من اللوحة', nNew) +
-        kpi('فروع اللوحة', Object.keys(br).length) +
+        kpi('فروع اللوحة', Object.keys(br).filter((k) => !codeBr[k]).length) +
+        kpi('فروع الكود', Object.keys(codeBr).length) +
         kpi('آخر تعديل', data.updatedAt ? fmtDate(data.updatedAt) : '—');
 
       $('scTags').innerHTML = defsErr && !nTags
@@ -421,18 +483,28 @@ export default {
             '</div></div>';
         }).join('');
 
-      const bk = sortBy(br);
-      $('scBranches').innerHTML = bk.length ? bk.map((k) => {
-        const b = br[k], parent = tags[b.parent];
+      const all = mergedBranches();
+      const brItem = (k) => {
+        const b = all[k], parent = tags[b.parent];
+        const badge = b.active === false ? ' <span class="badge b-off">موقوف</span>'
+          : !b._code ? '' : b._ovr ? ' <span class="badge b-edit">معدّل</span>' : ' <span class="badge b-def">من الكود</span>';
         return '<div class="card sc-item' + (b.active === false ? ' sc-off' : '') + '">' + swHTML(b.color) +
-          '<div class="sc-main"><div class="sc-name">' + esc(k) + (b.active === false ? ' <span class="badge b-off">موقوف</span>' : '') + '</div>' +
+          '<div class="sc-main"><div class="sc-name">' + esc(k) + badge + '</div>' +
           '<div class="sc-sub">' + (b.parent ? 'فرع من: ' + esc(parent ? parent.short : b.parent) : 'بلا قسم أم') + '</div></div>' +
           '<div class="sc-acts">' +
             '<button class="btn btn-sm" type="button" data-act="edit" data-kind="branch" data-key="' + esc(k) + '">تعديل</button>' +
             '<button class="btn btn-sm" type="button" data-act="toggle" data-kind="branch" data-key="' + esc(k) + '">' + (b.active === false ? 'تشغيل' : 'إيقاف') + '</button>' +
-            '<button class="btn btn-sm btn-danger" type="button" data-act="reset" data-kind="branch" data-key="' + esc(k) + '">حذف</button>' +
+            '<button class="btn btn-sm" type="button" data-act="rename" data-kind="branch" data-key="' + esc(k) + '">إعادة تسمية</button>' +
+            (!b._code ? '<button class="btn btn-sm btn-danger" type="button" data-act="reset" data-kind="branch" data-key="' + esc(k) + '">حذف</button>'
+              : b._ovr ? '<button class="btn btn-sm btn-danger" type="button" data-act="reset" data-kind="branch" data-key="' + esc(k) + '">استعادة الكود</button>' : '') +
           '</div></div>';
-      }).join('') : '<div class="card empty">لا فروع مضافة من اللوحة بعد.</div>';
+      };
+      const bk = sortBy(br).filter((k) => !codeBr[k]);
+      $('scBranches').innerHTML = bk.length ? bk.map(brItem).join('') : '<div class="card empty">لا فروع مضافة من اللوحة بعد.</div>';
+      const ck = Object.keys(codeBr).sort((a, b) => codeBr[a].order - codeBr[b].order);
+      $('scCodeBranches').innerHTML = codeErr
+        ? '<div class="card empty">تعذّرت قراءة فروع الكود: ' + esc(codeErr) + '</div>'
+        : ck.length ? ck.map(brItem).join('') : '<div class="card empty">جارٍ التحميل…</div>';
 
       $('scPlaces').innerHTML = Object.keys(PLACES).map((k) => {
         const cur = KIND_RE.test(data.places[k]) ? data.places[k] : PLACES[k][1];
@@ -491,6 +563,7 @@ export default {
       $('scOrderLbl').textContent = kind === 'tag'
         ? 'الترتيب في قائمة اللوحة فقط (لا يغيّر شيئاً على الموقع)'
         : 'الترتيب (الأصغر يظهر أولاً، ويغلب عند تعدد الوسوم على مقالة واحدة)';
+      $('scOrder').disabled = false;
       // تنبيه القسم الافتراضي: يظهر عند تعديل قسم موجود في config.js
       $('scDefNote').hidden = !(kind === 'tag' && !isNew && defs[key]);
       if (kind === 'tag') {
@@ -507,7 +580,12 @@ export default {
         $('scOrder').value = t.order != null ? t.order : '';
         $('scActive').checked = t.active !== false;
       } else {
-        const b = isNew ? { order: maxOrder(data.branches) + 10, active: true } : data.branches[key];
+        const b = isNew ? { order: maxOrder(data.branches) + 10, active: true } : mergedBranches()[key];
+        const isCode = !isNew && !!codeBr[key];
+        $('scOrder').disabled = isCode;
+        $('scOrderLbl').textContent = isCode
+          ? 'الترتيب (فروع الكود: أولويتها ثابتة في category-colors.js)'
+          : 'الترتيب (الأصغر يظهر أولاً، ويغلب عند تعدد الوسوم على مقالة واحدة)';
         $('scDlgTitle').textContent = isNew ? 'فرع جديد' : 'تعديل ' + key;
         $('scBrName').value = isNew ? '' : key;
         $('scBrName').disabled = !isNew;
@@ -556,7 +634,10 @@ export default {
         const name = edit.isNew ? clean($('scBrName').value, NAME_MAX) : edit.key;
         if (!name) { msg.textContent = 'اكتب اسم التسمية.'; return; }
         if (name.charAt(0) === '*') { msg.textContent = 'الوسم الذي يبدأ بنجمة قسم رئيسي: أضفه من «+ قسم رئيسي».'; return; }
+        if (edit.isNew && codeBr[name]) { msg.textContent = 'هذا الفرع موجود في الكود: اختر «تعديل» من قائمة فروع الكود.'; return; }
         if (edit.isNew && next.branches[name]) { msg.textContent = 'هذا الفرع موجود.'; return; }
+        const wasOnBr = !edit.isNew && mergedBranches()[name] && mergedBranches()[name].active !== false;
+        if (wasOnBr && !active && !confirm(BR_STOP_MSG(name))) return;
         next.branches[name] = { color, parent: $('scParent').value || '', order, active };
         patch = { branches: { [name]: next.branches[name] } };
       }
@@ -577,6 +658,7 @@ export default {
     const DEFS_MSG = 'تعذّرت قراءة الأقسام الافتراضية من config.js، فحفظ الأقسام الرئيسية متوقف. اضغط «تحديث» ثم أعد المحاولة.';
     const STOP_MSG = (name) => 'إيقاف قسم «' + name + '»؟\n\nعلى الموقع: تختفي شارته ولونه من المقالات، ورأس صفحته يعرض الرمز بدل الاسم. ' +
       'المقالات نفسها لا تُمسّ، و«تشغيل» يعيده.';
+    const BR_STOP_MSG = (name) => 'إيقاف فرع «' + name + '»؟\n\nعلى الموقع: يختفي لونه، فتأخذ مقالاته لون وسمها التالي. المقالات نفسها لا تُمسّ، و«تشغيل» يعيده.';
 
     async function toggle(kind, key) {
       const next = copy();
@@ -588,7 +670,10 @@ export default {
           desc: cur.desc, color: cur.color, order: cur.order };
         next.tags[key] = Object.assign({}, base, { active: cur.active === false });
       } else {
-        next.branches[key] = Object.assign({}, next.branches[key], { active: next.branches[key].active === false });
+        const cur = mergedBranches()[key];
+        if (cur.active !== false && !confirm(BR_STOP_MSG(key))) return;
+        const base = next.branches[key] || { color: cur.color, parent: cur.parent || '', order: cur.order };
+        next.branches[key] = Object.assign({}, base, { active: cur.active === false });
       }
       const patch = kind === 'tag' ? { tags: { [key]: next.tags[key] } } : { branches: { [key]: next.branches[key] } };
       try { await persist(patch, next, 'تم.'); } catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
@@ -596,11 +681,43 @@ export default {
 
     async function reset(kind, key) {
       const isDef = kind === 'tag' && defs[key];
-      if (!confirm(isDef ? 'استعادة «' + key + '» كما في الإعداد الافتراضي؟' : 'حذف «' + key + '» من اللوحة؟')) return;
+      const isCode = kind === 'branch' && codeBr[key];
+      if (!confirm(isDef ? 'استعادة «' + key + '» كما في الإعداد الافتراضي؟'
+        : isCode ? 'استعادة فرع «' + key + '» كما في الكود؟' : 'حذف «' + key + '» من اللوحة؟')) return;
       const next = copy();
       if (kind === 'tag') delete next.tags[key]; else delete next.branches[key];
       const patch = kind === 'tag' ? { tags: { [key]: deleteField() } } : { branches: { [key]: deleteField() } };
-      try { await persist(patch, next, isDef ? 'استُعيد الافتراضي.' : 'حُذف.'); } catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
+      try { await persist(patch, next, isDef || isCode ? 'استُعيد الافتراضي.' : 'حُذف.'); } catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
+    }
+
+    /* ============ إعادة تسمية فرع (1.8) ============
+       الاسم الجديد يأخذ اللون والقسم الأم؛ القديم يُحذف (فرع لوحة) أو يُوقف (فرع كود).
+       ثم يغيّر المستخدم التسمية في بلوغر ← التسميات (بلوغر يغيّرها على كل المقالات دفعة واحدة). */
+    async function rename(key) {
+      const all = mergedBranches(), cur = all[key];
+      if (!cur) return;
+      const name = clean(prompt('الاسم الجديد لفرع «' + key + '» (حرفياً كما سيُكتب في بلوغر):', key) || '', NAME_MAX);
+      if (!name || name === key) return;
+      if (name.charAt(0) === '*') { toast('الاسم الذي يبدأ بنجمة قسم رئيسي، لا فرع.', true); return; }
+      if (all[name]) { toast('يوجد فرع بهذا الاسم: «' + name + '».', true); return; }
+      if (!confirm('إعادة تسمية «' + key + '» إلى «' + name + '»؟\n\nبعد الحفظ غيّر التسمية في بلوغر أيضاً (المنشورات ← التسميات). ' +
+        'حتى تفعل، تفقد مقالات هذا الفرع لونها.')) return;
+      const next = copy();
+      const isCode = !!codeBr[key];
+      next.branches[name] = { color: cur.color, parent: cur.parent || '',
+        order: isCode ? Math.min(999, maxOrder(data.branches) + 10) : (Number(cur.order) || 0), active: cur.active !== false };
+      const patch = { branches: { [name]: next.branches[name] } };
+      if (isCode) {
+        next.branches[key] = { color: cur.color, parent: cur.parent || '', order: cur.order, active: false };
+        patch.branches[key] = next.branches[key];
+      } else {
+        delete next.branches[key];
+        patch.branches[key] = deleteField();
+      }
+      try {
+        await persist(patch, next, 'أُعيدت التسمية في اللوحة.');
+        alert('الخطوة الثانية الآن:\n\nفي بلوغر ← المنشورات ← التسميات، غيّر «' + key + '» إلى «' + name + '» بالحرف نفسه.');
+      } catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
     }
 
     /* ============ الأحداث ============ */
@@ -640,6 +757,7 @@ export default {
       if (act === 'edit') openForm(kind, key);
       else if (act === 'toggle') toggle(kind, key);
       else if (act === 'reset') reset(kind, key);
+      else if (act === 'rename') rename(key);
     });
 
     reload = () => load(false);

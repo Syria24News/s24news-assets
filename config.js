@@ -114,6 +114,8 @@ window.S24_TAGS = window.S24_TAGS || {
    - إن تعذّر الجلب أو لم يوجد مستند: يبقى القاموس أعلاه كما هو.
    لون مخصص #RRGGBB يُحوَّل إلى '--sy-none, #RRGGBB' ليعمل داخل var() كبقية المتغيرات. */
 window.S24_BRANCHES = window.S24_BRANCHES || {};
+// فروع موقوفة من اللوحة (15 ديسمبر 2026): category-colors.js يحذفها من الألوان والأولوية، فيُوقَف بها فرع مكتوب في الكود أيضاً
+window.S24_BRANCHES_OFF = window.S24_BRANCHES_OFF || {};
 /* ============ 2-أ) أماكن الظهور — أيّ اسم يظهر في كل مكان (15 نوفمبر 2026) ============
    القيم: 'short' (القصير) أو 'full' (الكامل) أو 'custom' (المخصّص، وإن كان فارغاً فالقصير).
    تُغيَّر من تبويب «الأقسام» في لوحة 24 (حقل places)، وهذه القيم الافتراضية.
@@ -158,7 +160,7 @@ window.S24_PLACES = window.S24_PLACES || {
     });
     Object.keys(b).forEach(function (k) {
       var x = b[k] || {};
-      if (x.active === false) return;
+      if (x.active === false) { window.S24_BRANCHES_OFF[k] = true; return; }
       window.S24_BRANCHES[k] = { color: col(x.color) || '--sy-green', parent: x.parent || '', order: Number(x.order) || 0 };
     });
   }
