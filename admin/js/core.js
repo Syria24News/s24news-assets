@@ -55,8 +55,27 @@ export { GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAut
 
 export const $ = (id) => document.getElementById(id);
 
-export function isAdmin(user) {
-  return !!user && String(user.email || '').toLowerCase() === CFG.admin;
+/* ============ صلاحية الدخول (15 ديسمبر 2026) ============
+   - المالك (CFG.admin) يدخل دائماً، دون أي قراءة.
+   - أي بريد آخر يدخل إذا وُجد له مستند panel_admins/<البريد>، وتكتبه اللوحة المركزية
+     تلقائياً لكل مستخدم نشط بصلاحية «مدير» وتحذفه عند الإيقاف أو الحذف أو تخفيض الصلاحية.
+     قواعد Firestore تتحقق من القائمة نفسها، فهذا الفحص للواجهة فقط.
+   - الكلفة: قراءة واحدة عند فتح اللوحة. النتيجة تُحفظ على الجهاز حتى يفتح التطبيق دون اتصال. */
+const ADMIN_OK = 's24_admin_ok_';
+export async function isAdmin(user) {
+  if (!user || !user.email) return false;
+  const email = String(user.email).toLowerCase();
+  if (email === CFG.admin) return true;
+  try {
+    const ok = (await getDoc(doc(db, 'panel_admins', email))).exists();
+    if (ok) lsSet(ADMIN_OK + email, '1');
+    else { try { localStorage.removeItem(ADMIN_OK + email); } catch (e) {} }
+    return ok;
+  } catch (e) {
+    // الصلاحية مرفوضة صراحة ← لا دخول. غير ذلك (دون اتصال) ← آخر نتيجة محفوظة على الجهاز
+    if (String((e && e.code) || '').includes('permission-denied')) return false;
+    return lsGet(ADMIN_OK + email) === '1';
+  }
 }
 
 /* ============ النصوص ============ */

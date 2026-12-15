@@ -428,11 +428,14 @@ function showView(name) {
   document.body.classList.toggle('has-nav', name === 'app');
 }
 
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
   $('btnSignOut').hidden = !user;
   $('userEmail').textContent = user ? user.email : '';
   if (!user) return showView('login');
-  if (!isAdmin(user)) return showView('denied');
+  // isAdmin تسأل قائمة panel_admins لغير المالك (قراءة واحدة) — انظر js/core.js
+  const allowed = await isAdmin(user);
+  if (auth.currentUser !== user) return;   // تغيّر الحساب أثناء الانتظار
+  if (!allowed) return showView('denied');
   showView('app');
   openModule();
 });
