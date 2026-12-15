@@ -1,5 +1,6 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 1.4 — 15 ديسمبر 2026: الحفظ بالحقل (دمج) بدل كتابة المستند كاملاً، فلا يمحو حفظٌ تعديلَ مدير آخر
    الإصدار 1.3 — 15 نوفمبر 2026: الاسم المخصّص، واستثناء شارة القسم، وجدول «أماكن الظهور» (places)
    الإصدار 1.2 — 10 نوفمبر 2026: تذكير ظاهر (وفي نافذة القسم) بإضافة الاسم القصير إلى سكربت تحويل
                الرابط العربي أول <head> في القالب
@@ -21,7 +22,7 @@
    الموقع (config.js) يطبّق المستند فوق القاموس من كاش الزائر، ويحدّثه كل 6 ساعات.
    ============================================================ */
 import { db, $, esc, clean, fmtDate, toast, errText, smartLoad, commit,
-  collection, doc, setDoc, serverTimestamp } from './core.js';
+  collection, doc, setDoc, serverTimestamp, deleteField } from './core.js';
 
 const sectionsRef = () => doc(db, 'site_settings', 'sections');
 const CODE_RE = /^\*[A-Za-z]{1,4}$/;
@@ -357,12 +358,14 @@ export default {
           : 'ألوان القالب: لم تتم المزامنة التلقائية بعد، فتُعرض الدرجات المحفوظة في اللوحة.');
     }
 
-    /* ============ الحفظ (المستند كاملاً — مستخدم واحد) ============ */
-    async function persist(next, okMsg) {
-      const places = next.places || data.places || {};
-      const payload = { tags: next.tags, branches: next.branches, places, updatedAt: serverTimestamp() };
-      const r = await commit(setDoc(sectionsRef(), payload));
-      data = { tags: next.tags, branches: next.branches, places, updatedAt: new Date() };
+    /* ============ الحفظ (بالحقل — 1.4) ============
+       patch: ما تغيّر فقط، مثل { tags: { '*N': {...} } } أو { branches: { 'كتب': deleteField() } } أو { places }.
+       setDoc مع merge يدمجه في المستند (وينشئه إن لم يوجد)، فلا يمسّ بقية الأقسام والفروع:
+       مديران يعدّلان قسمين مختلفين في الوقت نفسه لا يمحو أحدهما تعديل الآخر.
+       next: النسخة المحلية بعد التغيير، للعرض فوراً. */
+    async function persist(patch, next, okMsg) {
+      const r = await commit(setDoc(sectionsRef(), Object.assign({}, patch, { updatedAt: serverTimestamp() }), { merge: true }));
+      data = { tags: next.tags, branches: next.branches, places: next.places, updatedAt: new Date() };
       render();
       toast(r.queued ? 'حُفظ على الجهاز، ويُرسل عند عودة الاتصال' : okMsg);
     }
@@ -437,6 +440,7 @@ export default {
       const color = chosenColor();
       if (!color) { msg.textContent = 'اختر لوناً.'; return; }
       const next = copy();
+      let patch;
 
       if (edit.kind === 'tag') {
         const code = edit.isNew ? $('scCode').value.trim() : edit.key;
@@ -450,18 +454,20 @@ export default {
         if (!short) { msg.textContent = 'اكتب الاسم القصير.'; return; }
         if (badge === 'custom' && !custom) { msg.textContent = 'اكتب الاسم المخصّص، أو اختر اسماً آخر للشارة.'; return; }
         next.tags[code] = { short, full, custom, badge, desc, color, order, active };
+        patch = { tags: { [code]: next.tags[code] } };
       } else {
         const name = edit.isNew ? clean($('scBrName').value, NAME_MAX) : edit.key;
         if (!name) { msg.textContent = 'اكتب اسم التسمية.'; return; }
         if (name.charAt(0) === '*') { msg.textContent = 'الوسم الذي يبدأ بنجمة قسم رئيسي: أضفه من «+ قسم رئيسي».'; return; }
         if (edit.isNew && next.branches[name]) { msg.textContent = 'هذا الفرع موجود.'; return; }
         next.branches[name] = { color, parent: $('scParent').value || '', order, active };
+        patch = { branches: { [name]: next.branches[name] } };
       }
 
       const btn = $('scSave');
       btn.disabled = true; msg.textContent = 'جارٍ الحفظ…';
       try {
-        await persist(next, 'حُفظ. يصل إلى الزوار خلال 6 ساعات كحد أقصى.');
+        await persist(patch, next, 'حُفظ. يصل إلى الزوار خلال 6 ساعات كحد أقصى.');
         $('scDlg').close();
       } catch (e) {
         msg.textContent = '';
@@ -479,7 +485,8 @@ export default {
       } else {
         next.branches[key] = Object.assign({}, next.branches[key], { active: next.branches[key].active === false });
       }
-      try { await persist(next, 'تم.'); } catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
+      const patch = kind === 'tag' ? { tags: { [key]: next.tags[key] } } : { branches: { [key]: next.branches[key] } };
+      try { await persist(patch, next, 'تم.'); } catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
     }
 
     async function reset(kind, key) {
@@ -487,7 +494,8 @@ export default {
       if (!confirm(isDef ? 'استعادة «' + key + '» كما في الإعداد الافتراضي؟' : 'حذف «' + key + '» من اللوحة؟')) return;
       const next = copy();
       if (kind === 'tag') delete next.tags[key]; else delete next.branches[key];
-      try { await persist(next, isDef ? 'استُعيد الافتراضي.' : 'حُذف.'); } catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
+      const patch = kind === 'tag' ? { tags: { [key]: deleteField() } } : { branches: { [key]: deleteField() } };
+      try { await persist(patch, next, isDef ? 'استُعيد الافتراضي.' : 'حُذف.'); } catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
     }
 
     /* ============ الأحداث ============ */
@@ -502,7 +510,7 @@ export default {
         if (PLACES[sel.dataset.place] && KIND_RE.test(sel.value)) next.places[sel.dataset.place] = sel.value;
       });
       btn.disabled = true; msg.textContent = 'جارٍ الحفظ…';
-      try { await persist(next, 'حُفظت أماكن الظهور. تصل إلى الزوار خلال 6 ساعات كحد أقصى.'); msg.textContent = ''; }
+      try { await persist({ places: next.places }, next, 'حُفظت أماكن الظهور. تصل إلى الزوار خلال 6 ساعات كحد أقصى.'); msg.textContent = ''; }
       catch (e) { msg.textContent = ''; toast('تعذّر الحفظ: ' + errText(e), true); }
       finally { btn.disabled = false; }
     });

@@ -16,7 +16,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signO
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, getDocs, getDocsFromCache, getDocsFromServer, getDoc, doc, setDoc, updateDoc, deleteDoc,
-  writeBatch, query, where, orderBy, limit, serverTimestamp, Timestamp, waitForPendingWrites }
+  writeBatch, query, where, orderBy, limit, serverTimestamp, Timestamp, deleteField, waitForPendingWrites }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export const CFG = {
@@ -51,7 +51,7 @@ export const db = _db;
 // إعادة تصدير دوال Firebase حتى تستورد الوحدات من مكان واحد
 export { GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged,
   collection, getDocs, getDocsFromCache, getDocsFromServer, getDoc, doc, setDoc, updateDoc, deleteDoc,
-  writeBatch, query, where, orderBy, limit, serverTimestamp, Timestamp };
+  writeBatch, query, where, orderBy, limit, serverTimestamp, Timestamp, deleteField };
 
 export const $ = (id) => document.getElementById(id);
 
