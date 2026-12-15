@@ -1,5 +1,7 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 1.9 — 15 ديسمبر 2026: «سلّم الأولويات» — ترتيب كل التسميات (أيّها يغلب حين تحمل المقالة أكثر من تسمية)
+               يُحفظ في priority ويحلّ محل priorityList في category-colors.js؛ حقل «الترتيب» أُخفي من نافذة الفرع
    الإصدار 1.8 — 15 ديسمبر 2026: فروع الكود (خريطة S24_CATEGORY_COLORS في category-colors.js) تظهر في قائمة مستقلة
                وتُعدَّل ألوانها وتُوقف وتُستعاد، وزر «إعادة تسمية» لكل فرع (ثم تُغيَّر التسمية في بلوغر)
    الإصدار 1.7 — 15 ديسمبر 2026: تأكيد قبل إيقاف قسم رئيسي، وتنبيه في نافذة القسم الافتراضي المعدَّل،
@@ -20,6 +22,7 @@
                       custom: اسم مخصّص اختياري · badge: استثناء الشارة ('' يتبع الجدول | short | full | custom)
      places         = { badge, header, tab, catlist, home } ← أيّ اسم يظهر في كل مكان (short | full | custom)
      branches.<اسم> = { color, parent, order, active }               ← فروع (تسميات عادية)
+     priority       = [ اسم, ... ]   ← سلّم الأولويات (1.9): الأعلى يغلب؛ غيابه = ترتيب priorityList في category-colors.js
      updatedAt
    color: لون مخصص بصيغة #RRGGBB، أو اسم متغيّر القالب ('--sy-sport') للإبقاء على لون «تخصيص» بلوغر.
 
@@ -60,11 +63,15 @@ function loadDefaults() {
 // فروع الكود (1.8): خريطة S24_CATEGORY_COLORS في ../category-colors.js — قراءة النص لا تشغيله.
 // القسم الأم يُستنتج من اسم المتغيّر (--sy-sport-* ← *S، --sy-econ-* ← *E، --sy-books ← *C)، والباقي بلا قسم أم.
 let codePromise = null;
+let codePrio = [];   // سلّم الكود: priorityList في category-colors.js (1.9)
 function loadCodeBranches() {
   if (codePromise) return codePromise;
   codePromise = fetch('../category-colors.js', { cache: 'no-cache' }).then((r) => r.text()).then((t) => {
     const m = t.match(/window\.S24_CATEGORY_COLORS\s*=\s*window\.S24_CATEGORY_COLORS\s*\|\|\s*Object\.assign\(\{([\s\S]*?)\n\s*\},\s*tagColors\)/);
     if (!m) throw new Error('لم أجد خريطة الألوان في category-colors.js');
+    const pm = t.match(/const priorityList = \[([\s\S]*?)\];/);
+    codePrio = [];
+    if (pm) pm[1].replace(/^\s*"([^"\n]+)",?\s*$/gm, (all, name) => { if (codePrio.indexOf(name) === -1) codePrio.push(name); return all; });
     const out = {};
     let i = 0;
     m[1].replace(/"([^"\n]+)"\s*:\s*"var\(([^)"]+)\)"/g, (all, name, color) => {
@@ -80,7 +87,7 @@ function loadCodeBranches() {
 }
 
 // درجات ألوان القالب للعرض في اللوحة (اللوحة لا ترى «تخصيص» بلوغر مباشرة):
-// 1) liveColors: المزامنة التلقائية — اللوحة المركزية تقرأ ألوان الصفحة الرئيسية كل ساعة
+// 1) liveColors: المزامنة التلقائية — اللوحة المركزية تقرأ ألوان الصفحة الرئيسية مرة يومياً (إن تغيّرت)
 //    وتحفظها في site_settings/theme (themeColorsSync_ في Syria24News-Control-Panel.gs)
 // 2) THEME_COLORS: نسخة احتياطية ثابتة (18 أكتوبر 2026) إن لم تتم المزامنة بعد
 let liveColors = {}, liveAt = 0;
@@ -161,6 +168,12 @@ const MARKUP = `
       #scHelp .sc-help h3:first-child{margin-top:0}
       #scHelp .sc-help p,#scHelp .sc-help li{line-height:1.9}
       #scHelp .sc-help ul,#scHelp .sc-help ol{margin:0;padding-inline-start:22px}
+      #scView .sc-ladder{display:flex;flex-direction:column;gap:6px}
+      #scView .sc-lrow{display:flex;align-items:center;gap:10px;padding:8px 12px}
+      #scView .sc-lnum{width:30px;flex:none;text-align:center;font-weight:700;color:var(--muted)}
+      #scView .sc-lrow .sc-sw{width:20px;height:20px;border-radius:5px}
+      #scView details.sc-lad > summary{cursor:pointer;font-weight:700;padding:12px 14px;list-style:none}
+      #scView details.sc-lad > summary::-webkit-details-marker{display:none}
       #scView .sc-places{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
       @media (max-width:640px){#scView .sc-item{flex-wrap:wrap}#scView .sc-acts{width:100%;justify-content:flex-start}}
     </style>
@@ -201,6 +214,23 @@ const MARKUP = `
       </div>
     </div>
 
+    <h3>سلّم الأولويات</h3>
+    <details class="card sc-lad" style="margin-bottom:14px">
+      <summary id="scLadSum">عرض السلّم وتعديله</summary>
+      <div style="padding:0 14px 14px">
+        <div class="hint" style="margin-bottom:10px">حين تحمل المقالة أكثر من تسمية، تظهر شارة <b>الأعلى</b> في السلّم ولونه.
+          حرّك بـ ▲ ▼ أو «نقل» إلى رقم، ثم «حفظ السلّم». الفرع أو القسم الجديد غير الموجود في السلّم يأخذ موضعاً افتراضياً (الفرع في الأعلى، والقسم قبل «عالم») حتى تنقله.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+          <button class="btn btn-primary btn-sm" id="scLadSave" type="button">حفظ السلّم</button>
+          <button class="btn btn-sm" id="scLadUndo" type="button">تراجع عن التغييرات</button>
+          <button class="btn btn-sm btn-danger" id="scLadReset" type="button">استعادة ترتيب الكود</button>
+          <span class="msg" id="scLadMsg"></span>
+        </div>
+        <div class="sc-ladder" id="scLadder"></div>
+        <div id="scLadOut" style="margin-top:12px"></div>
+      </div>
+    </details>
+
     <h3>الأقسام الرئيسية</h3>
     <div class="sc-list" id="scTags"></div>
 
@@ -209,7 +239,7 @@ const MARKUP = `
 
     <h3>فروع الكود والتسميات الملوّنة</h3>
     <div class="hint" style="margin-bottom:8px">مكتوبة في <code>category-colors.js</code> (فروع الرياضة والاقتصاد وغيرها). تعديل لونها أو إيقافها من هنا يغلب الكود،
-      و«استعادة الكود» يعيدها كما كانت. ترتيبها (أيّها يغلب) ثابت في الكود.</div>
+      و«استعادة الكود» يعيدها كما كانت. أيّها يغلب يُحدَّد من «سلّم الأولويات».</div>
     <div class="sc-list" id="scCodeBranches"></div>
     <div class="hint" id="scInfo"></div>
   </section>
@@ -243,15 +273,15 @@ const MARKUP = `
         <h3>إضافة فرع</h3>
         <ol>
           <li>«+ فرع»: اكتب اسم التسمية <b>حرفياً كما تكتبها في بلوغر</b>، واختر القسم الأم واللون («لون القسم الأم» ينسخه).</li>
-          <li>ضع التسمية على المقالات. الترتيب في الفروع مهم: الأصغر يغلب حين تحمل المقالة أكثر من فرع.</li>
+          <li>ضع التسمية على المقالات.</li>
+          <li>الفرع الجديد يظهر في أعلى «سلّم الأولويات» حتى تنقله إلى المكان الذي تريد وتحفظ السلّم.</li>
         </ol>
-        <p>فروع اللوحة تتقدّم في الأولوية على فروع الكود، وفيما بينها الأصغر ترتيباً يغلب.</p>
 
         <h3>فروع الكود والتسميات الملوّنة</h3>
         <p>قائمة مستقلة أسفل الصفحة تعرض كل التسميات الملوّنة المكتوبة في <code>category-colors.js</code> (فروع الرياضة والاقتصاد وغيرها، نحو 85 تسمية).
           القسم الأم لها مستنتج من اسم متغيّر لونها.</p>
         <ul>
-          <li><b>تعديل:</b> تغيّر اللون أو القسم الأم. يُحفظ في اللوحة فوق الكود (شارة «معدّل»)، ويبقى الفرع في مكانه من الأولوية. حقل الترتيب مقفل لها.</li>
+          <li><b>تعديل:</b> تغيّر اللون أو القسم الأم. يُحفظ في اللوحة فوق الكود (شارة «معدّل»)، ويبقى الفرع في مكانه من «سلّم الأولويات».</li>
           <li><b>إيقاف:</b> يحذف لون الفرع من الموقع ومن الأولوية، فتأخذ المقالة لون وسمها التالي.</li>
           <li><b>استعادة الكود:</b> يحذف تعديل اللوحة فيعود الفرع كما في الكود.</li>
         </ul>
@@ -261,7 +291,7 @@ const MARKUP = `
           <li>في اللوحة: «إعادة تسمية» على الفرع، واكتب الاسم الجديد. يُنقل اللون والقسم الأم إلى الاسم الجديد، ويُحذف الاسم القديم (وفرع الكود يُوقف).</li>
           <li><b>فوراً في بلوغر ← المنشورات ← التسميات:</b> غيّر التسمية القديمة إلى الجديدة <b>بالحرف نفسه</b>. بلوغر يغيّرها على كل المقالات دفعة واحدة.</li>
         </ol>
-        <p>حتى تُكمل الخطوتين تفقد مقالات الفرع لونها. والفرع المُعاد تسميته من فروع الكود يصير فرع لوحة، فيتقدّم في الأولوية على فروع الكود.
+        <p>حتى تُكمل الخطوتين تفقد مقالات الفرع لونها. والاسم الجديد يظهر في أعلى «سلّم الأولويات» حتى تنقله إلى مكان الاسم القديم وتحفظ السلّم.
           الأقسام الرئيسية لا تحتاج هذا: تسميتها في بلوغر هي الرمز (<code>*S</code>) ولا تتغيّر، واسمها الظاهر يُعدَّل من «تعديل».</p>
 
         <h3>الأزرار على كل قسم وفرع</h3>
@@ -272,6 +302,17 @@ const MARKUP = `
           <li><b>حذف</b> (لما أُضيف من اللوحة): يحذفه من الموقع. التسمية تبقى على المقالات في بلوغر.</li>
           <li><b>إعادة تسمية</b> (للفروع): انظر «إعادة تسمية فرع» أدناه.</li>
           <li><b>الترتيب في القسم الرئيسي:</b> لترتيب هذه القائمة فقط، لا يغيّر شيئاً على الموقع.</li>
+        </ul>
+
+        <h3>سلّم الأولويات</h3>
+        <p>المقالة قد تحمل أكثر من تسمية (مثل «كرة قدم» و«دوري الأبطال» و<code>*S</code>). السلّم يحدّد أيّها تظهر شارته ولونه: <b>الأعلى يغلب</b>.</p>
+        <ul>
+          <li>افتح «عرض السلّم وتعديله»، وحرّك بـ ▲ ▼، أو «نقل» واكتب رقم الموضع، ثم «حفظ السلّم». يُحفظ الترتيب كله دفعة واحدة.</li>
+          <li>التسمية الموقوفة تظهر باهتة وتبقى في مكانها، فإن شغّلتها عادت إليه.</li>
+          <li>الفرع أو القسم الجديد غير المحفوظ في السلّم يأخذ موضعاً افتراضياً: الفرع في الأعلى، والقسم الرئيسي قبل «عالم».</li>
+          <li>«خارج السلّم»: تسميات ملوّنة في الكود لا تدخل في المفاضلة اليوم. «إلى السلّم» يضيفها إلى آخره.</li>
+          <li>«استعادة ترتيب الكود» يحذف ترتيبك فيعود الموقع إلى <code>priorityList</code> في <code>category-colors.js</code>. وما دام ترتيبك محفوظاً، فأي تغيير لاحق في ترتيب الكود لا يظهر.</li>
+          <li>السلّم لا يغيّر ترتيب قائمة الأقسام الثمانية ولا القائمة العلوية.</li>
         </ul>
 
         <h3>أماكن الظهور</h3>
@@ -293,8 +334,7 @@ const MARKUP = `
           <li>قائمة <code>map</code> في سكربت أول <code>&lt;head&gt;</code> في القالب.</li>
           <li>روابط القائمة العلوية والجانبية: «التنسيق» في بلوغر.</li>
           <li>درجات متغيرات الألوان: «تخصيص» بلوغر.</li>
-          <li>أولوية الأقسام الرئيسية حين تحمل المقالة أكثر من قسم: ثابتة في <code>category-colors.js</code>.</li>
-          <li>إضافة فرع جديد إلى الكود أو تغيير ترتيب فروع الكود: في <code>category-colors.js</code> (الإضافة من اللوحة تكفي عادة).</li>
+          <li>إضافة فرع جديد إلى الكود: في <code>category-colors.js</code> (الإضافة من اللوحة تكفي عادة).</li>
           <li>اسم التسمية على المقالات: في بلوغر ← التسميات.</li>
         </ul>
 
@@ -370,7 +410,7 @@ const MARKUP = `
               <button class="btn btn-sm" id="scInherit" type="button">لون القسم الأم</button>
             </div>
           </div>
-          <label class="field"><span id="scOrderLbl">الترتيب</span>
+          <label class="field" id="scOrderWrap"><span id="scOrderLbl">الترتيب</span>
             <input class="input" id="scOrder" type="number" min="0" max="999" step="1">
           </label>
           <label style="display:flex;gap:8px;align-items:center">
@@ -418,7 +458,8 @@ export default {
           const th = snap.docs.find((x) => x.id === 'theme');
           if (th) { const tv = th.data(); liveColors = tv.colors || {}; liveAt = tv.at && tv.at.toMillis ? tv.at.toMillis() : 0; }
           const v = d ? d.data() : {};
-          data = { tags: v.tags || {}, branches: v.branches || {}, places: v.places || {}, updatedAt: v.updatedAt };
+          data = { tags: v.tags || {}, branches: v.branches || {}, places: v.places || {},
+            priority: Array.isArray(v.priority) ? v.priority : [], updatedAt: v.updatedAt };
           render();
         }, { force: force === true });
       } catch (e) {
@@ -513,6 +554,7 @@ export default {
             NAME_KINDS[n] + (n === PLACES[k][1] ? ' (الافتراضي)' : '') + '</option>').join('') + '</select></label>';
       }).join('');
 
+      renderLadder();
       $('scInfo').textContent = (defsErr ? 'تنبيه: تعذّر قراءة القاموس الافتراضي (' + defsErr + '). ' : '') +
         (liveAt ? 'ألوان القالب مزامَنة من بلوغر تلقائياً — آخر تغيير رُصد: ' + fmtDate(liveAt) + '.'
           : 'ألوان القالب: لم تتم المزامنة التلقائية بعد، فتُعرض الدرجات المحفوظة في اللوحة.');
@@ -525,12 +567,12 @@ export default {
        next: النسخة المحلية بعد التغيير، للعرض فوراً. */
     async function persist(patch, next, okMsg) {
       const r = await commit(setDoc(sectionsRef(), Object.assign({}, patch, { updatedAt: serverTimestamp() }), { merge: true }));
-      data = { tags: next.tags, branches: next.branches, places: next.places, updatedAt: new Date() };
+      data = { tags: next.tags, branches: next.branches, places: next.places, priority: next.priority, updatedAt: new Date() };
       render();
       toast(r.queued ? 'حُفظ على الجهاز، ويُرسل عند عودة الاتصال' : okMsg);
     }
     const copy = () => ({ tags: Object.assign({}, data.tags), branches: Object.assign({}, data.branches),
-      places: Object.assign({}, data.places) });
+      places: Object.assign({}, data.places), priority: (data.priority || []).slice() });
 
     /* ============ النموذج ============ */
     function fillParents(sel) {
@@ -564,6 +606,8 @@ export default {
         ? 'الترتيب في قائمة اللوحة فقط (لا يغيّر شيئاً على الموقع)'
         : 'الترتيب (الأصغر يظهر أولاً، ويغلب عند تعدد الوسوم على مقالة واحدة)';
       $('scOrder').disabled = false;
+      // 1.9: أولوية الفروع من «سلّم الأولويات»، فحقل الترتيب للأقسام الرئيسية وحدها (ترتيب قائمة اللوحة)
+      $('scOrderWrap').hidden = kind !== 'tag';
       // تنبيه القسم الافتراضي: يظهر عند تعديل قسم موجود في config.js
       $('scDefNote').hidden = !(kind === 'tag' && !isNew && defs[key]);
       if (kind === 'tag') {
@@ -581,11 +625,6 @@ export default {
         $('scActive').checked = t.active !== false;
       } else {
         const b = isNew ? { order: maxOrder(data.branches) + 10, active: true } : mergedBranches()[key];
-        const isCode = !isNew && !!codeBr[key];
-        $('scOrder').disabled = isCode;
-        $('scOrderLbl').textContent = isCode
-          ? 'الترتيب (فروع الكود: أولويتها ثابتة في category-colors.js)'
-          : 'الترتيب (الأصغر يظهر أولاً، ويغلب عند تعدد الوسوم على مقالة واحدة)';
         $('scDlgTitle').textContent = isNew ? 'فرع جديد' : 'تعديل ' + key;
         $('scBrName').value = isNew ? '' : key;
         $('scBrName').disabled = !isNew;
@@ -689,6 +728,93 @@ export default {
       const patch = kind === 'tag' ? { tags: { [key]: deleteField() } } : { branches: { [key]: deleteField() } };
       try { await persist(patch, next, isDef || isCode ? 'استُعيد الافتراضي.' : 'حُذف.'); } catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
     }
+
+    /* ============ سلّم الأولويات (1.9) ============
+       ladder: نسخة العمل (تُعرض وتُحرَّك)؛ تُبنى من data.priority إن حُفظ، وإلا من priorityList في الكود،
+       ثم تُضاف إليها الفروع والأقسام غير الموجودة في مواضعها الافتراضية (كما يفعل category-colors.js). */
+    let ladder = [], ladDirty = false;
+    function ladderBase() {
+      const tags = mergedTags(), brs = mergedBranches();
+      const known = (k) => typeof k === 'string' && (tags[k] || brs[k] || codePrio.indexOf(k) > -1);
+      const src = (data.priority && data.priority.length) ? data.priority : codePrio;
+      const base = src.filter((k, i, a) => known(k) && a.indexOf(k) === i);
+      const newBr = Object.keys(data.branches).filter((k) => base.indexOf(k) === -1)
+        .sort((a, b) => (Number(data.branches[a].order) || 0) - (Number(data.branches[b].order) || 0));
+      base.unshift.apply(base, newBr);
+      Object.keys(tags).forEach((k) => {
+        if (base.indexOf(k) === -1) { const w = base.indexOf('عالم'); base.splice(w > -1 ? w : base.length, 0, k); }
+      });
+      return base;
+    }
+    function renderLadder() {
+      if (!ladDirty) ladder = ladderBase();
+      const tags = mergedTags(), brs = mergedBranches();
+      $('scLadSum').textContent = 'عرض السلّم وتعديله (' + ladder.length + (ladDirty ? ' — تغييرات غير محفوظة' : '') +
+        (data.priority && data.priority.length ? ' — ترتيب اللوحة' : ' — ترتيب الكود') + ')';
+      $('scLadder').innerHTML = !ladder.length ? '<div class="empty">جارٍ التحميل…</div>' : ladder.map((k, i) => {
+        const t = tags[k], b = brs[k];
+        const off = (t && t.active === false) || (b && b.active === false);
+        const label = t ? esc(t.short || k) + ' <span class="sc-code">' + esc(k) + '</span>' : esc(k);
+        return '<div class="card sc-lrow' + (off ? ' sc-off' : '') + '"><span class="sc-lnum">' + (i + 1) + '</span>' +
+          swHTML((t || b || {}).color) + '<span class="sc-main">' + label + (off ? ' <span class="badge b-off">موقوف</span>' : '') + '</span>' +
+          '<span class="sc-acts">' +
+            '<button class="btn btn-sm" type="button" data-lad="up" data-i="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="أعلى">▲</button>' +
+            '<button class="btn btn-sm" type="button" data-lad="down" data-i="' + i + '"' + (i < ladder.length - 1 ? '' : ' disabled') + ' aria-label="أسفل">▼</button>' +
+            '<button class="btn btn-sm" type="button" data-lad="to" data-i="' + i + '">نقل</button>' +
+          '</span></div>';
+      }).join('');
+      // تسميات ملوّنة في الكود لا تدخل في المفاضلة (ليست في السلّم)
+      const out = Object.keys(codeBr).filter((k) => ladder.indexOf(k) === -1);
+      $('scLadOut').innerHTML = out.length ? '<div class="hint" style="margin-bottom:6px"><b>خارج السلّم</b> (لونها فقط، لا تدخل في المفاضلة):</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px">' + out.map((k) =>
+          '<button class="btn btn-sm" type="button" data-lad="add" data-k="' + esc(k) + '">' + esc(k) + ' ← إلى السلّم</button>').join('') + '</div>' : '';
+    }
+    function ladMove(from, to) {
+      to = Math.max(0, Math.min(ladder.length - 1, to));
+      if (from === to) return;
+      const k = ladder.splice(from, 1)[0];
+      ladder.splice(to, 0, k);
+      ladDirty = true; $('scLadMsg').textContent = '';
+      renderLadder();
+    }
+    $('scLadder').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-lad]');
+      if (!b) return;
+      const i = Number(b.dataset.i);
+      if (b.dataset.lad === 'up') ladMove(i, i - 1);
+      else if (b.dataset.lad === 'down') ladMove(i, i + 1);
+      else if (b.dataset.lad === 'to') {
+        const n = parseInt(prompt('انقل «' + ladder[i] + '» إلى الموضع (1–' + ladder.length + '):', String(i + 1)), 10);
+        if (n) ladMove(i, n - 1);
+      }
+    });
+    $('scLadOut').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-lad="add"]');
+      if (!b) return;
+      ladder.push(b.dataset.k); ladDirty = true; renderLadder();
+    });
+    $('scLadUndo').addEventListener('click', () => { ladDirty = false; $('scLadMsg').textContent = ''; renderLadder(); });
+    $('scLadSave').addEventListener('click', async () => {
+      if (!ladder.length) return;
+      const btn = $('scLadSave'), msg = $('scLadMsg');
+      const next = copy();
+      next.priority = ladder.slice();
+      btn.disabled = true; msg.textContent = 'جارٍ الحفظ…';
+      try {
+        await persist({ priority: next.priority }, next, 'حُفظ السلّم. يصل إلى الزوار خلال 6 ساعات كحد أقصى.');
+        ladDirty = false; msg.textContent = ''; renderLadder();
+      } catch (e) { msg.textContent = ''; toast('تعذّر الحفظ: ' + errText(e), true); }
+      finally { btn.disabled = false; }
+    });
+    $('scLadReset').addEventListener('click', async () => {
+      if (!confirm('استعادة ترتيب الكود؟\n\nيُحذف السلّم المحفوظ في اللوحة، ويعود الموقع إلى ترتيب priorityList في category-colors.js.')) return;
+      const next = copy();
+      next.priority = [];
+      try {
+        await persist({ priority: deleteField() }, next, 'استُعيد ترتيب الكود.');
+        ladDirty = false; renderLadder();
+      } catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
+    });
 
     /* ============ إعادة تسمية فرع (1.8) ============
        الاسم الجديد يأخذ اللون والقسم الأم؛ القديم يُحذف (فرع لوحة) أو يُوقف (فرع كود).
