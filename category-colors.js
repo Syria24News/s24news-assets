@@ -318,6 +318,10 @@ document.addEventListener("DOMContentLoaded", function() {
         "الطقس": "الطقس اليوم",
         "صرف العملات والذهب": "سعر صرف العملات والذهب"
     });
+    // «الاسم الظاهر» للفرع من لوحة 24 (تبويب «الأقسام») يغلب الترجمات أعلاه (15 ديسمبر 2026)
+    Object.keys(window.S24_BRANCHES || {}).forEach(function (k) {
+        if (window.S24_BRANCHES[k].label) labelTranslations[k] = window.S24_BRANCHES[k].label;
+    });
 
     /* --- دالة تنظيف النصوص العربية --- */
     function normalizeArabic(text) {

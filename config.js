@@ -172,7 +172,8 @@ window.S24_PLACES = window.S24_PLACES || {
     Object.keys(b).forEach(function (k) {
       var x = b[k] || {};
       if (x.active === false) { window.S24_BRANCHES_OFF[k] = true; return; }
-      window.S24_BRANCHES[k] = { color: col(x.color) || '--sy-green', parent: x.parent || '', order: Number(x.order) || 0 };
+      window.S24_BRANCHES[k] = { color: col(x.color) || '--sy-green', parent: x.parent || '', order: Number(x.order) || 0,
+        label: typeof x.label === 'string' ? x.label.trim() : '' };   // label: الاسم الظاهر للزوار (2.2)
     });
   }
   var rec = null;
@@ -229,6 +230,9 @@ window.labelMap = window.S24TagNames('full');
   try { current = decodeURIComponent(location.pathname.slice(PREFIX.length)); } catch (e) { return; }
 
   function aliasOf(k) { return String(window.S24_TAGS[k][0]).trim().replace(/\s+/g, '-'); }
+  // فرع له «اسم ظاهر» في لوحة 24: يظهر في عنوان التبويب بدل التسمية (15 ديسمبر 2026)
+  var br = window.S24_BRANCHES[current];
+  if (br && br.label) document.title = document.title.replace(current, br.label);
   if (!window.S24_TAGS[current] || SKIP[current]) return;
 
   document.title = document.title.replace(current, window.S24TagName(current, 'tab'));

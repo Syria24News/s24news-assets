@@ -1,5 +1,7 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 2.2 — 15 ديسمبر 2026: «الاسم الظاهر» للفرع (label): يغيّر ما يراه الزائر على الشارة ورأس صفحة التسمية وعنوان التبويب
+               دون تغيير التسمية في بلوغر؛ فارغ = اسم التسمية (أو ترجمة الكود في category-colors.js)
    الإصدار 2.1 — 15 ديسمبر 2026: الفروع في شجرة واحدة مجمّعة تحت أقسامها (فروع اللوحة والكود معاً) مع بحث بالاسم؛
                القسم الأم يقبل فرعاً (فرع تحت فرع) مع منع الحلقات؛ إعادة التسمية تنقل الفروع الأبناء إلى الاسم الجديد
    الإصدار 2.0 — 15 ديسمبر 2026: «الوسوم المخفية» — قائمة الإخفاء بالاسم (customHiddenTags في misc.js) تُدار من هنا
@@ -25,7 +27,7 @@
      tags.<رمز>     = { short, full, custom, badge, color, desc, order, active }   ← أقسام رئيسية (*X)
                       custom: اسم مخصّص اختياري · badge: استثناء الشارة ('' يتبع الجدول | short | full | custom)
      places         = { badge, header, tab, catlist, home } ← أيّ اسم يظهر في كل مكان (short | full | custom)
-     branches.<اسم> = { color, parent, order, active }               ← فروع (تسميات عادية)؛ parent: رمز قسم أو اسم فرع (2.1)
+     branches.<اسم> = { color, parent, order, active, label }        ← فروع (تسميات عادية)؛ parent: رمز قسم أو اسم فرع (2.1)؛ label: الاسم الظاهر (2.2)
      hidden         = [ اسم, ... ]   ← الوسوم المخفية بالاسم (2.0)؛ غيابه = القائمة في misc.js. قاعدة النجمة ثابتة في misc.js
      priority       = [ اسم, ... ]   ← سلّم الأولويات (1.9): الأعلى يغلب؛ غيابه = ترتيب priorityList في category-colors.js
      updatedAt
@@ -69,6 +71,7 @@ function loadDefaults() {
 // القسم الأم يُستنتج من اسم المتغيّر (--sy-sport-* ← *S، --sy-econ-* ← *E، --sy-books ← *C)، والباقي بلا قسم أم.
 let codePromise = null;
 let codePrio = [];   // سلّم الكود: priorityList في category-colors.js (1.9)
+let codeLabel = {};  // ترجمات الكود الثابتة: Object.assign(labelTranslations, {...}) في category-colors.js (2.2)
 
 // قائمة الإخفاء بالاسم في ../misc.js (2.0) — قراءة النص لا تشغيله
 let hidPromise = null;
@@ -90,6 +93,9 @@ function loadCodeBranches() {
     if (!m) throw new Error('لم أجد خريطة الألوان في category-colors.js');
     const pm = t.match(/const priorityList = \[([\s\S]*?)\];/);
     codePrio = [];
+    codeLabel = {};
+    const lm = t.match(/Object\.assign\(labelTranslations, \{([\s\S]*?)\}\);/);
+    if (lm) lm[1].replace(/"([^"\n]+)"\s*:\s*"([^"\n]+)"/g, (all, k, v) => { codeLabel[k] = v; return all; });
     if (pm) pm[1].replace(/^\s*"([^"\n]+)",?\s*$/gm, (all, name) => { if (codePrio.indexOf(name) === -1) codePrio.push(name); return all; });
     const out = {};
     let i = 0;
@@ -314,6 +320,7 @@ const MARKUP = `
         <ol>
           <li>«+ فرع»: اكتب اسم التسمية <b>حرفياً كما تكتبها في بلوغر</b>، واختر الأم واللون («لون القسم الأم» ينسخه).
             الأم قسم رئيسي أو <b>فرع آخر</b> (فرع تحت فرع، مثل «الدوري الإسباني» تحت «كرة قدم»). لا يمكن أن يكون الفرع أماً لأمّه أو لأحد فوقه.</li>
+          <li>«الاسم الظاهر» اختياري: اتركه فارغاً ليظهر اسم التسمية كما هو.</li>
           <li>ضع التسمية على المقالات.</li>
           <li>الفرع الجديد يظهر في أعلى «سلّم الأولويات» حتى تنقله إلى المكان الذي تريد وتحفظ السلّم.</li>
         </ol>
@@ -329,9 +336,15 @@ const MARKUP = `
           <li><b>استعادة الكود:</b> يحذف تعديل اللوحة فيعود الفرع كما في الكود.</li>
         </ul>
 
+        <h3>الاسم الظاهر للفرع</h3>
+        <p>يغيّر ما يراه الزائر فقط: الشارة على المقالة، ورأس صفحة التسمية، وعنوان تبويب المتصفح. التسمية في بلوغر والمقالات لا تُلمس،
+          فلا خطوة ثانية. مثال: التسمية «الطقس» تظهر «الطقس اليوم». فارغ = اسم التسمية، أو ترجمة الكود إن وُجدت (تظهر رمادية في الخانة، والاسم الظاهر يغلبها).
+          قائمة وسوم المقال أسفل الخبر تبقى باسم التسمية.</p>
+        <p><b>متى تستعمل أيّهما؟</b> تريد تغيير الكلمة على الموقع فقط ← «الاسم الظاهر». تريد تغيير التسمية نفسها على المقالات ← «إعادة تسمية».</p>
+
         <h3>إعادة تسمية فرع (خطوتان)</h3>
         <ol>
-          <li>في اللوحة: «إعادة تسمية» على الفرع، واكتب الاسم الجديد. يُنقل اللون والأم والفروع التابعة له إلى الاسم الجديد، ويُحذف الاسم القديم (وفرع الكود يُوقف).</li>
+          <li>في اللوحة: «إعادة تسمية» على الفرع، واكتب الاسم الجديد. يُنقل اللون والأم والاسم الظاهر والفروع التابعة له إلى الاسم الجديد، ويُحذف الاسم القديم (وفرع الكود يُوقف).</li>
           <li><b>فوراً في بلوغر ← المنشورات ← التسميات:</b> غيّر التسمية القديمة إلى الجديدة <b>بالحرف نفسه</b>. بلوغر يغيّرها على كل المقالات دفعة واحدة.</li>
         </ol>
         <p>حتى تُكمل الخطوتين تفقد مقالات الفرع لونها. والاسم الجديد يظهر في أعلى «سلّم الأولويات» حتى تنقله إلى مكان الاسم القديم وتحفظ السلّم.
@@ -446,6 +459,9 @@ const MARKUP = `
           <div id="scBrFields" style="display:flex;flex-direction:column;gap:14px">
             <label class="field"><span>اسم التسمية كما تكتبها في بلوغر</span>
               <input class="input" id="scBrName" maxlength="${NAME_MAX}" placeholder="سيارات">
+            </label>
+            <label class="field"><span>الاسم الظاهر للزوار (اختياري — لا يغيّر التسمية في بلوغر)</span>
+              <input class="input" id="scBrLabel" maxlength="${NAME_MAX}">
             </label>
             <label class="field"><span>الأم (قسم رئيسي أو فرع)</span>
               <select class="input" id="scParent"></select>
@@ -592,7 +608,8 @@ export default {
         return '<div class="card sc-item' + (b.active === false ? ' sc-off' : '') + ind + '">' + swHTML(b.color) +
           '<div class="sc-main"><div class="sc-name">' + esc(k) + badge +
             (hiddenNow().indexOf(k) > -1 ? ' <span class="badge b-def">مخفي</span>' : '') + '</div>' +
-          '<div class="sc-sub">' + (b.parent ? 'فرع من: ' + esc(parent ? parent.short : b.parent) : 'بلا قسم أم') + '</div></div>' +
+          '<div class="sc-sub">' + (b.parent ? 'فرع من: ' + esc(parent ? parent.short : b.parent) : 'بلا قسم أم') +
+            ((b.label || codeLabel[k]) ? ' · يظهر للزوار: «' + esc(b.label || codeLabel[k]) + '»' : '') + '</div></div>' +
           '<div class="sc-acts">' +
             '<button class="btn btn-sm" type="button" data-act="edit" data-kind="branch" data-key="' + esc(k) + '">تعديل</button>' +
             '<button class="btn btn-sm" type="button" data-act="toggle" data-kind="branch" data-key="' + esc(k) + '">' + (b.active === false ? 'تشغيل' : 'إيقاف') + '</button>' +
@@ -620,7 +637,7 @@ export default {
       const q = clean($('scBrFilter').value, NAME_MAX);
       let html = '';
       if (q) {
-        html = Object.keys(all).filter((k) => k.indexOf(q) > -1).sort(cmp).map((k) => brItem(k, 0)).join('') ||
+        html = Object.keys(all).filter((k) => k.indexOf(q) > -1 || (all[k].label || '').indexOf(q) > -1).sort(cmp).map((k) => brItem(k, 0)).join('') ||
           '<div class="card empty">لا فرع بهذا الاسم.</div>';
       } else {
         sortBy(tags).forEach((t) => {
@@ -731,6 +748,8 @@ export default {
         $('scDlgTitle').textContent = isNew ? 'فرع جديد' : 'تعديل ' + key;
         $('scBrName').value = isNew ? '' : key;
         $('scBrName').disabled = !isNew;
+        $('scBrLabel').value = (!isNew && b.label) || '';
+        $('scBrLabel').placeholder = (!isNew && codeLabel[key]) || 'فارغ = اسم التسمية نفسه';
         fillParents(b.parent || '', isNew ? '' : key);
         $('scBrHidden').checked = !isNew && hiddenNow().indexOf(key) > -1;
         setColor(isNew ? '' : b.color);
@@ -783,7 +802,9 @@ export default {
         if (par === name || (par && isUnder(par, name, mergedBranches()))) { msg.textContent = 'لا يكون الفرع أماً لنفسه أو لأحد فوقه.'; return; }
         const wasOnBr = !edit.isNew && mergedBranches()[name] && mergedBranches()[name].active !== false;
         if (wasOnBr && !active && !confirm(BR_STOP_MSG(name))) return;
-        next.branches[name] = { color, parent: $('scParent').value || '', order, active };
+        let label = clean($('scBrLabel').value, NAME_MAX);
+        if (label === name) label = '';
+        next.branches[name] = { color, parent: $('scParent').value || '', order, active, label };
         patch = { branches: { [name]: next.branches[name] } };
         // خانة الإخفاء (2.0): تُحفظ القائمة كاملة إن تغيّرت
         const hid = hiddenNow().slice(), hi = hid.indexOf(name), want = $('scBrHidden').checked;
@@ -989,7 +1010,8 @@ export default {
       const next = copy();
       const isCode = !!codeBr[key];
       next.branches[name] = { color: cur.color, parent: cur.parent || '',
-        order: isCode ? Math.min(999, maxOrder(data.branches) + 10) : (Number(cur.order) || 0), active: cur.active !== false };
+        order: isCode ? Math.min(999, maxOrder(data.branches) + 10) : (Number(cur.order) || 0), active: cur.active !== false,
+        label: cur.label && cur.label !== name ? cur.label : '' };
       const patch = { branches: { [name]: next.branches[name] } };
       // 2.0: الاسم الجديد يأخذ مكان القديم في الإخفاء وفي السلّم المحفوظ
       const hid = hiddenNow().slice(), hi = hid.indexOf(key);
@@ -1002,7 +1024,7 @@ export default {
       Object.keys(all).forEach((k) => {
         if (k === key || all[k].parent !== key) return;
         const c = all[k];
-        next.branches[k] = { color: c.color, parent: name, order: c.order, active: c.active !== false };
+        next.branches[k] = { color: c.color, parent: name, order: c.order, active: c.active !== false, label: c.label || '' };
         patch.branches[k] = next.branches[k];
       });
       if (isCode) {
