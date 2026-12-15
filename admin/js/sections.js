@@ -1,5 +1,7 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 1.7 — 15 ديسمبر 2026: تأكيد قبل إيقاف قسم رئيسي، وتنبيه في نافذة القسم الافتراضي المعدَّل،
+               ومنع حفظ الأقسام الرئيسية إن تعذّرت قراءة القاموس الافتراضي من config.js
    الإصدار 1.6 — 15 ديسمبر 2026: زر «؟» يفتح دليل «طريقة العمل في الأقسام» (نافذة scHelp، نص ثابت بلا أي قراءة)
    الإصدار 1.5 — 15 ديسمبر 2026: نص حقل «الترتيب» للقسم الرئيسي (لا أثر له على الموقع)، وحذف ذكر مسار التنقّل (حُذف من الموقع)
    الإصدار 1.4 — 15 ديسمبر 2026: الحفظ بالحقل (دمج) بدل كتابة المستند كاملاً، فلا يمحو حفظٌ تعديلَ مدير آخر
@@ -251,6 +253,8 @@ const MARKUP = `
         <ul>
           <li>لا تغيّر رمز قسم عليه مقالات (الرمز لا يُعدَّل أصلاً بعد الإنشاء).</li>
           <li>اسم الفرع يطابق التسمية في بلوغر حرفاً بحرف، وإلا فلن يعمل.</li>
+          <li>إيقاف قسم رئيسي (بالزر أو بإلغاء «مفعّل») يطلب تأكيداً أولاً.</li>
+          <li>إن لم تستطع اللوحة قراءة الأقسام الافتراضية من <code>config.js</code> (تنبيه أسفل الصفحة)، يُمنع حفظ الأقسام الرئيسية حتى تضغط «تحديث» وتنجح القراءة، كي لا يُضاف قسم برمز موجود أصلاً فيطغى عليه. الفروع تُحفظ عادياً.</li>
           <li>كل حفظ يكتب ما تغيّر فقط، فلا يمحو تعديل مدير آخر. لكن اضغط «تحديث» قبل العمل لترى آخر ما حفظه غيرك.</li>
         </ul>
       </div>
@@ -265,6 +269,8 @@ const MARKUP = `
       </div>
       <div class="dlg-body">
         <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="hint warn" id="scDefNote" hidden>هذا قسم افتراضي من <code>config.js</code>. حفظه هنا يحفظ نسخة كاملة منه،
+            فأي تعديل لاحق عليه في <code>config.js</code> لن يظهر على الموقع حتى تضغط «استعادة الافتراضي».</div>
           <div id="scTagFields" style="display:flex;flex-direction:column;gap:14px">
             <label class="field"><span>الرمز (يبدأ بنجمة ثم 1–4 أحرف لاتينية، مثل <code>*N</code>)</span>
               <input class="input" id="scCode" dir="ltr" maxlength="5" placeholder="*N">
@@ -485,6 +491,8 @@ export default {
       $('scOrderLbl').textContent = kind === 'tag'
         ? 'الترتيب في قائمة اللوحة فقط (لا يغيّر شيئاً على الموقع)'
         : 'الترتيب (الأصغر يظهر أولاً، ويغلب عند تعدد الوسوم على مقالة واحدة)';
+      // تنبيه القسم الافتراضي: يظهر عند تعديل قسم موجود في config.js
+      $('scDefNote').hidden = !(kind === 'tag' && !isNew && defs[key]);
       if (kind === 'tag') {
         const t = isNew ? { order: maxOrder(tags) + 10, active: true } : tags[key];
         $('scDlgTitle').textContent = isNew ? 'قسم رئيسي جديد' : 'تعديل ' + (t.short || key);
@@ -529,6 +537,7 @@ export default {
       let patch;
 
       if (edit.kind === 'tag') {
+        if (!defsReady()) { msg.textContent = DEFS_MSG; return; }
         const code = edit.isNew ? $('scCode').value.trim() : edit.key;
         const short = clean($('scShort').value, NAME_MAX);
         const full = clean($('scFull').value, NAME_MAX) || short;
@@ -539,6 +548,8 @@ export default {
         if (edit.isNew && mergedTags()[code]) { msg.textContent = 'هذا الرمز موجود. اختر «تعديل» من القائمة.'; return; }
         if (!short) { msg.textContent = 'اكتب الاسم القصير.'; return; }
         if (badge === 'custom' && !custom) { msg.textContent = 'اكتب الاسم المخصّص، أو اختر اسماً آخر للشارة.'; return; }
+        const wasOn = !edit.isNew && mergedTags()[code] && mergedTags()[code].active !== false;
+        if (wasOn && !active && !confirm(STOP_MSG(short || code))) return;
         next.tags[code] = { short, full, custom, badge, desc, color, order, active };
         patch = { tags: { [code]: next.tags[code] } };
       } else {
@@ -561,10 +572,18 @@ export default {
       } finally { btn.disabled = false; }
     }
 
+    // حماية (1.7): بدون القاموس الافتراضي لا تعرف اللوحة الرموز الموجودة، فقد يُضاف قسم برمز موجود فيطغى عليه
+    const defsReady = () => !defsErr && Object.keys(defs).length > 0;
+    const DEFS_MSG = 'تعذّرت قراءة الأقسام الافتراضية من config.js، فحفظ الأقسام الرئيسية متوقف. اضغط «تحديث» ثم أعد المحاولة.';
+    const STOP_MSG = (name) => 'إيقاف قسم «' + name + '»؟\n\nعلى الموقع: تختفي شارته ولونه من المقالات، ورأس صفحته يعرض الرمز بدل الاسم. ' +
+      'المقالات نفسها لا تُمسّ، و«تشغيل» يعيده.';
+
     async function toggle(kind, key) {
       const next = copy();
       if (kind === 'tag') {
+        if (!defsReady()) { toast(DEFS_MSG, true); return; }
         const cur = mergedTags()[key];
+        if (cur.active !== false && !confirm(STOP_MSG(cur.short || key))) return;
         const base = next.tags[key] || { short: cur.short, full: cur.full, custom: cur.custom || '', badge: cur.badge || '',
           desc: cur.desc, color: cur.color, order: cur.order };
         next.tags[key] = Object.assign({}, base, { active: cur.active === false });
