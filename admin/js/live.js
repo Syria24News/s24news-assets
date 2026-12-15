@@ -1,5 +1,6 @@
 /* ============================================================
    S24News — وحدة التغطية الحية في لوحة التحكم (admin/js/live.js)
+   الإصدار 1.8 — 15 ديسمبر 2026 (دليل الكاتب انتقل من أعلى التبويب إلى زر «؟» في رأس اللوحة: admin/js/help.js، المفتاح live)
    الإصدار 1.7.1 — 27 نوفمبر 2026 (الصندوق صار في كل الصفحات مع live-player.js 2.22: عنوان السطر ودليل الكاتب)
    الإصدار 1.7 — 26 نوفمبر 2026 (صندوق التغطية في العمود الأيسر بالرئيسية — يتطلب Syria24_Coverage_Sync 2.8
      وlive-player.js 2.21: سطر «العمود الأيسر في الرئيسية» يختار تلقائي / تغطية بعينها / إيقاف، ويُحفظ في الحقل side
@@ -87,19 +88,6 @@ const MARKUP = `
       #liveView .lv-date{min-width:96px}
       @media (min-width:1200px){#liveView .lv-date{white-space:nowrap}}
       #liveView .lv-arc-h{font-size:17px;margin:22px 0 4px}
-      /* دليل الكاتب: إطار بمسافات داخلية مريحة، وفاصل عن شريط الأدوات تحته */
-      #liveView .lv-guide{margin-bottom:14px;overflow:hidden}
-      #liveView .lv-guide summary{cursor:pointer;font-weight:700;list-style:none;min-height:54px;
-        padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-      #liveView .lv-guide summary:hover{background:rgba(119,189,29,.06)}
-      #liveView .lv-guide summary::-webkit-details-marker{display:none}
-      /* سهم الفتح في نهاية السطر: للأسفل مغلقاً، وللأعلى مفتوحاً */
-      #liveView .lv-guide summary::after{content:'';flex:none;width:8px;height:8px;margin:0 4px 4px;
-        border-left:2px solid currentColor;border-bottom:2px solid currentColor;
-        transform:rotate(-45deg);transition:transform .2s}
-      #liveView .lv-guide[open] summary::after{transform:rotate(135deg);margin:4px 4px 0}
-      #liveView .lv-guide[open] summary{border-bottom:1px solid var(--border,rgba(127,127,127,.25))}
-      #liveView .lv-guide ol{margin:0;padding:14px 44px 18px 20px;line-height:2}
       #liveView code,#lvDlgNews code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;
         background:rgba(119,189,29,.14);padding:1px 6px;border-radius:4px;font-size:.92em}
       #lvDlgNews .lv-item{padding:12px 0;border-bottom:1px solid rgba(127,127,127,.22)}
@@ -112,26 +100,7 @@ const MARKUP = `
 
     <div class="kpis" id="lvKpis"></div>
 
-    <details class="card lv-guide">
-      <summary>دليل الكاتب: نشر خبر في التغطية الحية</summary>
-      <ol>
-        <li>اكتب الخبر في بلوغر. <b>العنوان وحده</b> يظهر في الخط الزمني، فاجعله خبراً كاملاً قصيراً.</li>
-        <li>انتقل إلى وضع HTML والصق وسم المجموعة، مثل <code>&lt;!-- COVERAGE: gr1 --&gt;</code> (زر «نسخ الوسم» في كل مجموعة أدناه).</li>
-        <li>للعاجل: أضف التصنيف (Label) <code>*A</code> فقط (لا تكتبه في العنوان). يظهر الخبر أحمر في التغطية وفي شريط العاجل تحت الهيدر معاً.</li>
-        <li>انشر. ما دامت التغطية نشطة يظهر الخبر خلال 5 دقائق، أو فوراً بزر «زامن الآن». التغطية التي لم يصلها خبر منذ 24 ساعة تتوقف مزامنتها التلقائية توفيراً للحصة (المثبّتة لا تتوقف): بعد نشر خبر فيها اضغط «زامن الآن» مرة فتعود.</li>
-        <li>لتصحيح خبر: عدّله في بلوغر. لإخفائه من الصفحة دون حذف المقالة: زر «الأخبار» في مجموعته.</li>
-        <li>لبدء تغطية جديدة في الخانة نفسها: زر «تغطية جديدة» (الأخبار السابقة تختفي من صفحتها وتبقى محفوظة في الأرشيف أسفل الصفحة).</li>
-        <li><b>تغطية تجريبية أو خاطئة:</b> بعد أرشفتها، زر «حذف» في جدول الأرشيف يحذفها مع أخبارها نهائياً (مقالات بلوغر لا تتأثر). احذف مقالات التجربة من بلوغر أيضاً أو أزل منها رمز التغطية، حتى لا يعيدها تعديلٌ لاحق خبراً يتيماً. للتغطيات الحقيقية استخدم «إخفاء».</li>
-        <li><b>خبر سريع عاجل:</b> يصل إلى شريط العاجل تحت الهيدر لمدة ساعة (يُلغى من نافذته)، ويُدار هناك من قسم «الخبر العاجل».</li>
-        <li><b>خبر سريع بلا مقالة:</b> زر «+ خبر سريع» في المجموعة. يظهر فوراً دون مزامنة، ونصه غير قابل للضغط.
-          حين تنشر مقالته لاحقاً: «الأخبار» ← «تعديل» على الخبر السريع ← اختر المقالة، فيصبح قابلاً للضغط ولا يتكرر.</li>
-        <li><b>وقت الخبر السريع:</b> حقل «وقت الخبر» (التاريخ والساعة معاً) عند النشر، ويُعدَّل لاحقاً من «تعديل / ربط».
-          فارغ = الآن، ويُقبل وقت سابق حتى بداية التغطية الحالية، ولا يُقبل وقت لاحق. الربط بمقالة لا يغيّر الوقت.</li>
-        <li><b>العمود الأيسر:</b> آخر 4 أخبار من التغطية المختارة، على الكمبيوتر فقط، في كل الصفحات (في الرئيسية تحت المشغّل الجانبي، وفي غيرها أول العمود)، ما عدا صفحات التغطية والبث والتغطيات والقرآن والفيديوهات القصيرة ومقالات الآيات.
-          «تلقائي» = المثبّتة، وإلا الأحدث خبراً. إن اخترت تغطية بعينها ثم انتهت أو لم يصلها خبر منذ 24 ساعة، يعرض الصندوق التغطية النشطة الأخرى، فإن لم توجد يختفي.
-          «إيقاف» يخفيه دائماً. يتحدّث عند القراء خلال 5 دقائق تقريباً.</li>
-      </ol>
-    </details>
+    <p class="hint">دليل الكاتب وطريقة العمل كاملة في هذا التبويب: زر «؟» أعلى اللوحة.</p>
 
     <div class="card toolbar">
       <span class="hint" id="lvSyncInfo"></span>
