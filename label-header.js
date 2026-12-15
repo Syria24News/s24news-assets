@@ -60,7 +60,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 
                 // 🔴 جديد: ترجمة إذا كان كوداً
                 // اسم رأس الصفحة حسب «أماكن الظهور» في لوحة 24 (15 نوفمبر 2026)
+                // وللفرع: «الاسم الظاهر» من لوحة 24 إن وُجد (15 ديسمبر 2026)
                 var displayName = (window.S24TagName && window.S24TagName(cleanTagName, 'header'))
+                    || (panelBr[cleanTagName] && panelBr[cleanTagName].label)
                     || labelTranslations[cleanTagName] || cleanTagName;
                 var pageColor = colorMap[cleanTagName] || "--sy-green";
                 var description = descriptionMap[cleanTagName] || 
