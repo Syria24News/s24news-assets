@@ -1,5 +1,6 @@
 /* ============================================================
    S24News — وحدة «هام» في لوحة التحكم (admin/js/important.js)
+   الإصدار 1.4 — 15 ديسمبر 2026 (دليل الاستخدام انتقل من أعلى التبويب إلى زر «؟» في رأس اللوحة: admin/js/help.js، المفتاح important)
    الإصدار 1.3 — 19 أكتوبر 2026 (الأخبار المنقولة من تبويب العاجل «نقل إلى هام» تظهر هنا بعبارة «منقول من العاجل»؛
      src = 'breaking' وref = معرّف خبر الشريط أو post:<معرّف مقالة *A>، ووقت الخبر = وقته الأصلي في العاجل)
    الإصدار 1.2 — 18 أكتوبر 2026 (قائمة الربط: آخر 20 مقالة من الموقع بأي تصنيف)
@@ -130,17 +131,6 @@ const MARKUP = `
       #imView tr.is-over .im-title{opacity:.75}
       #imView .im-sub{font-size:12px;opacity:.75;margin-top:2px}
       #imView .im-act{display:flex;flex-wrap:wrap;gap:6px}
-      /* دليل الاستخدام: نفس شكل دليل الكاتب في التغطية الحية والعاجل */
-      #imView .im-guide{margin-bottom:14px;overflow:hidden}
-      #imView .im-guide summary{cursor:pointer;font-weight:700;list-style:none;min-height:54px;
-        padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-      #imView .im-guide summary:hover{background:rgba(119,189,29,.06)}
-      #imView .im-guide summary::-webkit-details-marker{display:none}
-      #imView .im-guide summary::after{content:'';flex:none;width:8px;height:8px;margin:0 4px 4px;
-        border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s}
-      #imView .im-guide[open] summary::after{transform:rotate(135deg);margin:4px 4px 0}
-      #imView .im-guide[open] summary{border-bottom:1px solid var(--border,rgba(127,127,127,.25))}
-      #imView .im-guide ol{margin:0;padding:14px 44px 18px 20px;line-height:2}
       /* معاينة ترويسة الصندوق كما تظهر في الموقع */
       #imView .im-prev{display:inline-flex;align-items:center;gap:10px;font-weight:700}
       #imView .im-prev b{background:var(--brand,#77bd1d);color:#fff;padding:3px 12px;border-radius:4px}
@@ -151,19 +141,7 @@ const MARKUP = `
 
     <div class="kpis" id="imKpis"></div>
 
-    <details class="card im-guide">
-      <summary>دليل الاستخدام: هام</summary>
-      <ol>
-        <li><b>خبر من اللوحة:</b> اكتب النص، اختر المدة (الافتراضية يوم)، ثم «نشر». يظهر في صندوق «هام» في الصفحة الرئيسية: فوراً لمن يفتحها الآن، وخلال 5 دقائق لمن يتصفح الموقع، و10 دقائق لمن ترك الرئيسية مفتوحة. وإن كان في الصندوق خبر آخر يظهر أسرع (دقيقتان إلى 5 دقائق). الإنهاء يختفي خلال دقيقتين إلى 5 دقائق.</li>
-        <li>بلا رابط يظهر نصاً غير قابل للضغط. حين تنشر مقالته: «تعديل / ربط» ← اختر المقالة أو الصق رابطها.</li>
-        <li><b>مقالة من بلوغر:</b> أضف لها التصنيف (Label) <code>*I</code>، فتظهر في الصندوق مدة «مقالات *I» أدناه من وقت نشرها.</li>
-        <li>خبر اللوحة المربوط بمقالة <code>*I</code> يظهر مرة واحدة بنص اللوحة ومدّتها.</li>
-        <li>الصندوق يعرض أحدث ${SHOW_MAX} أخبار فقط، ويختفي كلياً حين لا يوجد خبر هام.</li>
-        <li><b>وقت الخبر:</b> اختر أي وقت عند النشر أو في «تعديل / ربط». وقت سابق يظهر فوراً به، ووقت لاحق يُجدوَل.</li>
-        <li>«إنهاء» يزيل الخبر من الصندوق فوراً (يبقى في القائمة 7 أيام)، و«تمديد» يضيف مدة جديدة.</li>
-        <li><b>من العاجل إلى هنا:</b> زر «نقل إلى هام» في تبويب «عاجل» ينقل الخبر بنص تعيد صياغته ووقته الأصلي، ويُنهيه في الشريط. يظهر هنا بعبارة «منقول من العاجل». لا يوجد نقل معاكس: تطوّر جديد لخبر هام يُكتب عاجلاً جديداً.</li>
-      </ol>
-    </details>
+    <p class="hint">طريقة العمل كاملة في هذا التبويب: زر «؟» أعلى اللوحة.</p>
 
     <div class="card im-form">
       <label class="field"><span>نص الخبر الهام</span>
