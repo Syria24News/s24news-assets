@@ -125,7 +125,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (it.hidden === true || !it.title) return;
       var start = Number(it.start) || 0, end = Number(it.end) || 0;
       if (!end || now < start || now >= end) return;
-      out.push({ title: it.title, link: it.url || '', time: start });
+      out.push({ title: it.title, link: /^https:\/\/www\.syria24\.news\//.test(String(it.url || '')) ? it.url : '', time: start });
     });
 
     posts.forEach(function (p) {
