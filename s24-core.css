@@ -1894,7 +1894,8 @@ body.item-page .post-body .separator.s24-cover-injected[style*="display: none"] 
 .sy-section-header .sy-section-desc { margin: 12px 0 0; padding: 12px 0 0; font-size: 14px; border-top: 1px solid var(--border-color, #eee); }
 .sy-section-header:has(.sy-mosaic-container, .sy-related-list) .sy-section-desc { display: none; }
 .sy-section-header .sy-mosaic-container { margin: 16px 0 0; }
-.sy-section-header .sy-related-list { margin-bottom: 0; }
+.sy-section-header .sy-related-list { margin: 16px 0 0; }
+.sy-section-header .sy-related-title + .sy-related-list { margin-top: 0; }
 @media (min-width: 1024px) {
 .sy-section-header { margin-inline: calc(-1 * var(--s24-mc-pad, 15px)); }
 .main-container:has(#subcats-wrapper) .sy-section-header { margin-inline: 0; }

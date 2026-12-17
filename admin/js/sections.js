@@ -1,5 +1,7 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 2.7 — 17 ديسمبر 2026: تنسيق نافذة التعديل (المسافات وإطار مجموعة الأزرار كانت مكتوبة لـ #scView والنافذة خارجه)،
+               وأرقام «الترتيب» لاتينية (lang="en")
    الإصدار 2.6 — 17 ديسمبر 2026: «استعادة الافتراضي» لا تمسّ أزرار رأس القسم: تعيد الاسم والوصف واللون والشارة والتشغيل فقط،
                ولا تظهر إلا إن اختلف أحدها عن config.js (نسخ الأزرار وحده لا يجعل القسم «معدّلاً»)؛ وشارة «أزرار من اللوحة»
    الإصدار 2.5 — 17 ديسمبر 2026: أزرار رأس القسم: لون للزر آخر السطر (#RRGGBB أو --sy-…)، وخانة «تظهر فقط في صفحات أزرارها»
@@ -199,12 +201,12 @@ const MARKUP = `
       #scView .b-def{background:rgba(127,127,127,.15);color:var(--muted)}
       #scView .b-off{background:rgba(231,20,20,.12);color:#c0392b}
       #scView h3{margin:6px 0 10px;font-size:17px}
-      #scView .sc-color{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-      #scView .sc-color input[type=color]{width:56px;height:40px;padding:2px;border-radius:8px;border:1px solid var(--border);background:none}
-      #scView .sc-two{display:flex;gap:10px;flex-wrap:wrap}
-      #scView .sc-bgrp{border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
-      #scView .sc-bgrp textarea{min-height:110px;resize:vertical}
-      #scView .sc-two .field{flex:1 1 200px;min-width:0}
+      :is(#scView,#scDlg) .sc-color{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+      :is(#scView,#scDlg) .sc-color input[type=color]{width:56px;height:40px;padding:2px;border-radius:8px;border:1px solid var(--border);background:none}
+      :is(#scView,#scDlg) .sc-two{display:flex;gap:10px;flex-wrap:wrap}
+      :is(#scView,#scDlg) .sc-bgrp{border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:12px}
+      :is(#scView,#scDlg) .sc-bgrp textarea{min-height:110px;resize:vertical}
+      :is(#scView,#scDlg) .sc-two .field{flex:1 1 200px;min-width:0}
       #scView .sc-ladder{display:flex;flex-direction:column;gap:6px}
       #scView .sc-lrow{display:flex;align-items:center;gap:10px;padding:8px 12px}
       #scView .sc-lnum{width:30px;flex:none;text-align:center;font-weight:700;color:var(--muted)}
@@ -375,7 +377,7 @@ const MARKUP = `
             </div>
           </div>
           <label class="field" id="scOrderWrap"><span id="scOrderLbl">الترتيب</span>
-            <input class="input" id="scOrder" type="number" min="0" max="999" step="1">
+            <input class="input" id="scOrder" type="number" lang="en" dir="ltr" min="0" max="999" step="1">
           </label>
           <label style="display:flex;gap:8px;align-items:center">
             <input type="checkbox" id="scActive" checked> <span>مفعّل</span>
