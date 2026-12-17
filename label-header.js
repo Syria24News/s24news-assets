@@ -95,6 +95,13 @@ function s24PanelButtons(header) {
     return true;
 }
 
+// أزرار جاءت من جلب جديد بعد رسم الصفحة (config.js): إعادة الرسم في الرأس الموجود
+document.addEventListener('s24:header-btns', function () {
+    if (location.pathname.indexOf('/search/label/') === -1) return;
+    var header = document.getElementById('dynamic-tag-header') || document.querySelector('.sy-section-header');
+    if (header && s24PanelButtons(header)) s24MarkActiveButton(header);
+});
+
 document.addEventListener("DOMContentLoaded", function() {
     if (window.location.href.indexOf("/search/label/") > -1) {  
         try {
