@@ -450,6 +450,16 @@ window.addEventListener('error', function (e) {
     @media(min-width:769px){
         .app-body{flex-direction:row-reverse;}
     }
+    /* v6.8: دليل «؟» — نافذة ثابتة النص، بلا حركة عند المرور */
+    .s24-help{margin:auto;border:1px solid var(--border);border-radius:14px;padding:0;max-width:640px;width:calc(100% - 24px);max-height:86vh;background:var(--card);color:var(--text);font-family:inherit;}
+    .s24-help::backdrop{background:rgba(0,0,0,.55);}
+    .s24-help .hh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card);}
+    .s24-help .hh b{flex:1;font-size:15px;}
+    .s24-help .hb{padding:6px 18px 16px;overflow:auto;max-height:calc(86vh - 96px);font-size:13.5px;line-height:1.9;}
+    .s24-help h3{font-size:14px;color:var(--green);margin:14px 0 4px;}
+    .s24-help ul,.s24-help ol{padding-right:20px;margin:0;}
+    .s24-help li{margin:2px 0;}
+    .s24-help .hf{padding:8px 16px;border-top:1px solid var(--border);font-size:11px;color:#888;}
     </style>
 </head>
 <body>
@@ -466,6 +476,7 @@ window.addEventListener('error', function (e) {
     <span id="imagesCountBadge">0 عنصر</span>
     <button class="hdr-btn" id="btnUndo" type="button" disabled title="تراجع (Ctrl+Z)">↶</button>
     <button class="hdr-btn" id="btnRedo" type="button" disabled title="إعادة (Ctrl+Y)">↷</button>
+    <button class="hdr-btn" id="btnHelp" type="button" title="طريقة العمل" aria-label="طريقة العمل">؟</button>
     <button class="theme-toggle" id="themeToggle" type="button">
       <span id="themeIcon">☀️</span>
       <span class="toggle-label" id="themeLabel">نهاري</span>
@@ -956,11 +967,14 @@ window.addEventListener('error', function (e) {
           <div id="geminiLinkStatus" style="font-size:11px;margin-top:8px;"></div>
           <div class="field-group" style="margin-top:12px;">
             <div class="field"><label class="field-label">نموذج النص (العناوين)</label>
-              <input type="text" id="geminiTextModel" placeholder="gemini-3.5-flash" autocomplete="off" spellcheck="false" style="direction:ltr;text-align:left;" /></div>
+              <input type="text" id="geminiTextModel" list="geminiTextModels" placeholder="gemini-3.5-flash" autocomplete="off" spellcheck="false" style="direction:ltr;text-align:left;" /></div>
             <div class="field"><label class="field-label">نموذج الصوت (TTS)</label>
-              <input type="text" id="geminiTtsModel" placeholder="gemini-3.1-flash-tts-preview" autocomplete="off" spellcheck="false" style="direction:ltr;text-align:left;" /></div>
+              <input type="text" id="geminiTtsModel" list="geminiTtsModels" placeholder="gemini-3.1-flash-tts-preview" autocomplete="off" spellcheck="false" style="direction:ltr;text-align:left;" /></div>
           </div>
-          <div style="font-size:11px;color:#888;line-height:1.6;">اتركهما فارغين لاستخدام الافتراضي. إذا أوقفت Google نموذجًا وظهر خطأ «not found»، اكتب اسم النموذج الجديد هنا دون تعديل الكود.</div>
+          <div style="font-size:11px;color:#888;line-height:1.6;">اتركهما فارغين لاستخدام الافتراضي. إذا أوقفت Google نموذجًا وظهر خطأ «not found»، اكتب اسم النموذج الجديد هنا دون تعديل الكود (القائمة تقترح الأسماء المعروفة في ديسمبر 2026).</div>
+          <!-- v6.8: اقتراحات فقط — الحقل يقبل أي اسم -->
+          <datalist id="geminiTextModels"><option value="gemini-3.5-flash"><option value="gemini-3.6-flash"><option value="gemini-3.8-flash"><option value="gemini-3.5-flash-lite"></datalist>
+          <datalist id="geminiTtsModels"><option value="gemini-3.1-flash-tts-preview"><option value="gemini-3.8-flash-lite-tts"><option value="gemini-3.8-flash-tts"></datalist>
         </div>
 
         <div class="card">
@@ -1766,6 +1780,48 @@ window.addEventListener('error', function (e) {
 });
 
 </script>
+<dialog class="s24-help" id="helpDlg" dir="rtl">
+  <div class="hh"><b>طريقة العمل في الاستوديو</b><button class="hdr-btn" type="button" id="helpClose" title="إغلاق">✕</button></div>
+  <div class="hb">
+    <h3>فيديو خبر في خمس خطوات</h3>
+    <ol>
+      <li><b>الميديا:</b> «+ صور» و«+ فيديو» (أو اسحب الملفات إلى الشبكة، أو الصق صورة بـ Ctrl+V). رتّب بالسحب، واضغط أي عنصر لتعديله: المدة والنص والحركة والانتقال، وللفيديو: القص والصوت.</li>
+      <li><b>الطبقات:</b> الشعار، وشريط الأخبار (افصل الأخبار بـ ★)، ونوع الخبر ومكانه. «✨ توليد العناوين» يكتب الشريط من ملخص تكتبه أنت.</li>
+      <li><b>الصوت:</b> موسيقى خلفية (تنخفض وحدها أثناء مقاطع الفيديو)، وتعليق صوتي: سجّله بالميكروفون، أو اكتب النص واضغط «🎙️ توليد» ليقرأه صوت Gemini.</li>
+      <li><b>التصدير:</b> اختر المقاس حسب المنصة (ريلز 9:16، يوتيوب 16:9، مقال الموقع 1200×675). «تصدير دفعة واحدة» يصنع عدة مقاسات بضغطة. «القوالب الجاهزة» تحفظ إعداداتك (عاجل، تقرير…) لتطبيقها بنقرة.</li>
+      <li>اضغط <b>▶️ صنع الفيديو</b>: الملف ينزل إلى مجلد التنزيلات مباشرة.</li>
+    </ol>
+
+    <h3>قبل التصدير</h3>
+    <ul>
+      <li>شاهد «المعاينة الحية» على اليسار: هي نفسها ما سيُصدَّر.</li>
+      <li>في ريلز (9:16) تُبعد «المنطقة الآمنة» (تبويب التصدير) النص والشريط والشعار عن أزرار المنصة تلقائياً. اتركها على «تلقائي».</li>
+      <li>الصيغة الموصى بها «⚡ MP4 سريع»: أسرع من مدة الفيديو، وتعمل على كل المنصات. تحتاج Chrome أو Edge حديثاً.</li>
+    </ul>
+
+    <h3>ما يضيع بلا تنبيه</h3>
+    <ul>
+      <li><b>«حفظ المشروع» لا يحفظ الفيديوهات ولا الموسيقى ولا التعليق ولا الأوترو.</b> يحفظ الصور والنصوص والإعدادات والشعار والغلاف فقط. احتفظ بملفاتك الأصلية لترفعها من جديد.</li>
+      <li>«مشروع جديد» يفرغ كل شيء ولا يمكن التراجع عنه.</li>
+      <li>التراجع (↶ أو Ctrl+Z) يحفظ 50 خطوة، ويُمسح عند فتح مشروع أو بدء مشروع جديد.</li>
+      <li>إغلاق التبويب قبل «حفظ المشروع» يضيع العمل (يظهر تحذير المتصفح).</li>
+    </ul>
+
+    <h3>إذا ظهرت مشكلة</h3>
+    <ul>
+      <li><b>«غير مربوط» أو «افتحها من مربّعها»:</b> افتح الاستوديو مرة واحدة من مربع «الاستوديو» في اللوحة المركزية على هذا الجهاز.</li>
+      <li><b>«تعذّر التصدير السريع… يُكمل بالمحرك التقليدي»:</b> ليس خطأ، الفيديو سيُصنع بالوقت الحقيقي. لا تنتقل إلى تبويب آخر حتى ينتهي.</li>
+      <li><b>خطأ «not found» في العناوين أو التعليق:</b> أوقفت Google النموذج. اكتب اسم النموذج الجديد في الإعدادات ← «إعدادات الذكاء الاصطناعي». للتعليق جرّب <span dir="ltr">gemini-3.8-flash-lite-tts</span>.</li>
+      <li><b>«لا ردّ من خادم اللوحة» في تعليق طويل:</b> قسّم النص إلى جزأين أقصر (حد الخادم نحو دقيقة).</li>
+      <li><b>الميكروفون لا يعمل:</b> اسمح للموقع باستعمال الميكروفون من إعدادات المتصفح، وأغلق أي تطبيق آخر يستعمله.</li>
+      <li><b>شريط أحمر أسفل الشاشة:</b> خطأ في الأداة. انسخ نصه وأرسله.</li>
+    </ul>
+
+    <h3>الكلفة</h3>
+    <p>كل شيء يعمل على جهازك مجاناً. العناوين والتعليق الصوتي فقط تمرّ عبر خادم اللوحة إلى Gemini بالحصة المجانية، وكل ضغطة طلب واحد.</p>
+  </div>
+  <div class="hf">آخر تحديث لهذا الدليل: 17 ديسمبر 2026 · v6.8</div>
+</dialog>
 <script>
 (function () {
     // ============================================================
@@ -1938,7 +1994,15 @@ window.addEventListener('error', function (e) {
     // سجل التغييرات v5.1:
     //  • إصلاح: إذا منع المتصفح التخزين المحلي داخل إطار اللوحة (حظر ملفات الطرف الثالث)، كانت الأداة
     //    تتوقف عند أول قراءة للإعدادات فلا يعمل زر ليلي/نهاري ولا ما بعده — صارت تعمل بذاكرة مؤقتة.
-    const APP_VERSION = 'S24News_Studio_v6.7';
+    // سجل التغييرات v6.8 (17 ديسمبر 2026 — دراسة الفيديو في اللوحة المركزية):
+    //  • التعليق الصوتي: يقبل نماذج Gemini TTS الجديدة (3.8 فما بعد) التي ترجع ملف WAV كاملاً وتختار الصوت بـ voiceConfig.voice،
+    //    إلى جانب النموذج الحالي (3.1، PCM خام). كان النموذج الحالي «قديماً» عند Google، والجديد كان سيُغلَّف مرتين.
+    //  • العناوين: يُجمع نص الرد من كل أجزائه (بلا أجزاء «التفكير») بدل الجزء الأول فقط.
+    //  • تسجيل الميكروفون يُحفظ بنوعه الحقيقي (آيفون يسجّل MP4) بدل WebM دائماً.
+    //  • حُذفت ثانية سوداء بعد الأوترو، والشريط لا يُرسم فوق الأوترو ولا فوق السواد الأخير (يتلاشى معهما).
+    //  • المدة المعروضة (الترويسة والعمود والدفعة) صارت حساباً واحداً يطابق الملف المصدَّر (كانت تنقص ثانية).
+    //  • زر «؟» في الترويسة: دليل عملي (خطوات، ما يضيع بلا تنبيه، حلول المشكلات، الكلفة).
+    const APP_VERSION = 'S24News_Studio_v6.8';
     let isExporting = false;
     let deleteItem; // تُعرَّف لاحقًا (كانت متغيرًا عامًّا ضمنيًا)
     const appVersionLabel = document.getElementById('appVersionLabel');
@@ -2020,9 +2084,16 @@ window.addEventListener('error', function (e) {
         const prompt = ("أنت محرر أخبار محترف في قناة إخبارية رائدة. قم بصياغة 3 إلى 5 عناوين إخبارية احترافية، جذابة ومناسبة لشريط الأخبار العاجلة بناءً على الملخص التالي:\n\"" + (summary) + "\"\n\nشروط الصياغة:\n1. صياغة باللغة العربية الفصحى الإخبارية الرصينة والجذابة.\n2. يجب فصل العناوين الإخبارية عن بعضها البعض برمز النجمة ★ فقط.\n3. لا تضف أي نص تمهيدي أو خاتمة أو ترقيم، فقط العناوين مفصولة برمز ★.");
 
         const data = await callGeminiAPI(getModel('geminiTextModel', 's24_gemini_text_model', GEMINI_TEXT_MODEL_DEFAULT), { contents: [{ parts: [{ text: prompt }] }] });
-        const headlines = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        // v6.8: نماذج Gemini الحديثة قد تقسم الرد على عدة أجزاء (وبعضها «تفكير» لا يُعرض) — تُجمع أجزاء النص كلها
+        const headlines = geminiText(data);
         if (!headlines.trim()) throw new Error('لم يرجع Gemini أي نص. حاول مرة أخرى.');
         return headlines.trim();
+    }
+
+    // v6.8: نص الرد كاملاً من كل أجزائه، بلا أجزاء «التفكير»
+    function geminiText(data) {
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        return parts.filter(p => p && typeof p.text === 'string' && !p.thought).map(p => p.text).join('');
     }
 
     // يبني ملف WAV صالح من صوت PCM خام (24kHz/16bit/mono) يرجعه Gemini TTS —
@@ -2075,21 +2146,35 @@ window.addEventListener('error', function (e) {
         return 'downloaded';
     }
 
+    // v6.8: يقبل الصيغتين — نماذج 3.1 ترجع PCM خامًا (يُغلَّف هنا بترويسة WAV)، ونماذج 3.8 فما بعد ترجع ملف WAV كاملًا
+    // (يُستعمل كما هو؛ تغليفه مرة ثانية كان يضيف «طقّة» في أوله). وطريقة اختيار الصوت تغيّرت في النماذج الجديدة
+    // (voiceConfig.voice بدل voiceConfig.prebuiltVoiceConfig.voiceName): تُجرَّب القديمة، وإن رفضها النموذج تُعاد بالجديدة.
     async function generateTTSWithAI(text, voiceName) {
-        const data = await callGeminiAPI(getModel('geminiTtsModel', 's24_gemini_tts_model', GEMINI_TTS_MODEL_DEFAULT), {
+        const model = getModel('geminiTtsModel', 's24_gemini_tts_model', GEMINI_TTS_MODEL_DEFAULT);
+        const body = vc => ({
             contents: [{ parts: [{ text }] }],
-            generationConfig: {
-                responseModalities: ['AUDIO'],
-                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
-            }
+            generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: vc } }
         });
-        const part = data?.candidates?.[0]?.content?.parts?.[0];
-        const base64Pcm = part?.inlineData?.data;
-        if (!base64Pcm) throw new Error('لم يرجع Gemini أي صوت. حاول مرة أخرى.');
-        const mimeType = part?.inlineData?.mimeType || 'audio/L16;codec=pcm;rate=24000';
+        let data;
+        try {
+            data = await callGeminiAPI(model, body({ prebuiltVoiceConfig: { voiceName } }));
+        } catch (e) {
+            if (!/prebuilt|voice_?config|unknown name|invalid json|invalid argument/i.test(String(e && e.message))) throw e;
+            data = await callGeminiAPI(model, body({ voice: voiceName }));
+        }
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const part = parts.find(p => p && p.inlineData && p.inlineData.data);
+        const b64 = part?.inlineData?.data;
+        if (!b64) throw new Error('لم يرجع Gemini أي صوت. حاول مرة أخرى.');
+        const mimeType = String(part.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000');
+        if (/wav/i.test(mimeType) || atob(b64.slice(0, 8)).slice(0, 4) === 'RIFF') {
+            const bin = atob(b64), bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new Blob([bytes], { type: 'audio/wav' });
+        }
         const rateMatch = /rate=(\d+)/.exec(mimeType);
         const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-        return pcmToWavBlob(base64Pcm, sampleRate);
+        return pcmToWavBlob(b64, sampleRate);
     }
 
     // مشتركة بين تسجيل الميكروفون والتعليق المولَّد بالذكاء الاصطناعي: تجهّز المشغّل
@@ -2486,11 +2571,7 @@ window.addEventListener('error', function (e) {
 
     function updateTotalDuration() {
         if (!imageItems.length) { totalDurationDiv.textContent = ''; return; }
-        let total = imageItems.reduce((s, it) => {
-            if (it.type === 'video') return s + Math.max(0, it.trimEnd - it.trimStart);
-            return s + it.duration;
-        }, 0);
-        if (outroVideoFile) total += (outroVideo && outroVideo.duration) || (outroPreviewVideo && outroPreviewVideo.duration) || 0;
+        const total = projectSeconds(); // v6.8: حساب واحد للمدة في كل مكان
         totalDurationDiv.textContent = ("⏱ المدة الإجمالية التقريبية: " + (total.toFixed(1)) + " ثانية");
         const imgs  = imageItems.filter(x => x.type !== 'video').length;
         const vids  = imageItems.filter(x => x.type === 'video').length;
@@ -2571,7 +2652,8 @@ window.addEventListener('error', function (e) {
             voiceChunks = [];
             mediaRecorder.ondataavailable = e => { if (e.data.size > 0) voiceChunks.push(e.data); };
             mediaRecorder.onstop = async () => {
-                const blob = new Blob(voiceChunks, { type: 'audio/webm' });
+                // v6.8: النوع الحقيقي للتسجيل (آيفون يسجّل MP4 لا WebM)
+                const blob = new Blob(voiceChunks, { type: (mediaRecorder && mediaRecorder.mimeType) || 'audio/webm' });
                 await setVoiceFromBlob(blob);
             };
             mediaRecorder.start();
@@ -4221,7 +4303,8 @@ window.addEventListener('error', function (e) {
         if (outroVideo && outroVideo.readyState >= 1) {
             outroStartFrame  = imageTotalFrames - (imageItems.length > 0 ? imageItems[imageItems.length-1].ft : 0);
             outroFrames      = Math.floor(outroVideo.duration * fps);
-            finalTotalFrames = outroStartFrame + outroFrames + Math.floor(fps);
+            // v6.8: الأوترو يتلاشى وحده في ثانيته الأخيرة — حُذفت ثانية سوداء كانت تُضاف بعده (والشريط ظاهر فوقها)
+            finalTotalFrames = outroStartFrame + outroFrames;
         } else {
             outroVideo = null;
             finalTotalFrames = imageTotalFrames + Math.floor(0.5 * fps);
@@ -4349,7 +4432,21 @@ window.addEventListener('error', function (e) {
             ctx.restore();
         }
 
-        drawTicker(timestamp, frameIdx);
+        // v6.8: الشريط يختفي مع دخول الأوترو (الخاتمة لا يغطيها شريط)، ويتلاشى مع آخر عنصر حين لا أوترو
+        let tickerAlpha = 1;
+        if (outroVideo && frameIdx >= outroStartFrame) {
+            tickerAlpha = frameIdx < imageTotalFrames
+                ? 1 - (frameIdx - outroStartFrame) / Math.max(imageTotalFrames - outroStartFrame, 1) : 0;
+        } else if (!outroVideo && imageItems.length) {
+            const last = imageItems[imageItems.length - 1], fadeStart = last.startFrame + last.fi;
+            if (frameIdx >= fadeStart) tickerAlpha = Math.max(0, 1 - (frameIdx - fadeStart) / Math.max(last.ft, 1));
+        }
+        if (tickerAlpha > 0) {
+            ctx.save();
+            ctx.globalAlpha = tickerAlpha;
+            drawTicker(timestamp, frameIdx);
+            ctx.restore();
+        }
     }
 
     // 🗑️ v4.15: أُزيلت دالة "معاينة سريعة" (preview) بالكامل — تم دمج كل مهامها بالمعاينة الحية
@@ -5094,15 +5191,7 @@ window.addEventListener('error', function (e) {
         v('infoTextsVal', imageItems.filter(x => x.textSettings?.text?.trim()).length);
         v('infoExportsVal', typeof exportCount !== 'undefined' ? exportCount : 0);
 
-        let totalSec = 0;
-        imageItems.forEach(it => {
-            if (it.type === 'video') {
-                totalSec += Math.max(0, (it.trimEnd || it.videoEl?.duration || 0) - (it.trimStart || 0));
-            } else {
-                totalSec += (it.duration || 0);
-            }
-        });
-        if (outroVideo && outroVideo.duration) totalSec += outroVideo.duration;
+        const totalSec = projectSeconds(); // v6.8: حساب واحد للمدة في كل مكان
 
         v('infoDuration', totalSec > 0 ? fmtDuration(totalSec) : '—');
 
@@ -5964,10 +6053,13 @@ window.addEventListener('error', function (e) {
     function selectedBatch() {
         return Array.from(batchBox.querySelectorAll('input:checked')).map(i => getPresets().find(p => p.key === i.value)).filter(Boolean);
     }
+    // v6.8: مدة الملف المصدَّر كما يبنيها prepareTimeline: مجموع العناصر، ثم الأوترو كاملاً،
+    // أو ثانية في الآخر حين لا أوترو (تلاشي آخر عنصر نصف ثانية + نصف ثانية سوداء). كانت تنقص ثانية.
     function projectSeconds() {
-        let t = imageItems.reduce((s, it) => s + (it.type === 'video' ? Math.max(0, it.trimEnd - it.trimStart) : (it.duration || 0)), 0);
-        if (outroVideoFile) t += (outroVideo && outroVideo.duration) || (outroPreviewVideo && outroPreviewVideo.duration) || 0;
-        return t;
+        if (!imageItems.length) return 0;
+        let t = imageItems.reduce((s, it) => s + (it.type === 'video' ? Math.max(0, (it.trimEnd || 0) - (it.trimStart || 0)) : (it.duration || 0)), 0);
+        const od = outroVideoFile ? ((outroVideo && outroVideo.duration) || (outroPreviewVideo && outroPreviewVideo.duration) || 0) : 0;
+        return t + (od > 0 ? od : 1);
     }
     function mmss(sec) { sec = Math.round(sec); return ("" + (Math.floor(sec / 60)) + ":" + (String(sec % 60).padStart(2, '0')) + ""); }
     function updateBatchEstimate() {
@@ -6434,6 +6526,16 @@ window.addEventListener('error', function (e) {
     document.getElementById('btnNewProject')?.addEventListener('click', resetProject);
     document.getElementById('btnNewProject2')?.addEventListener('click', resetProject);
     resetHistory();   // لقطة البداية
+
+    // v6.8: دليل «؟»
+    (function () {
+        const dlg = document.getElementById('helpDlg');
+        const btn = document.getElementById('btnHelp');
+        if (!dlg || !btn) return;
+        btn.addEventListener('click', () => { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
+        document.getElementById('helpClose')?.addEventListener('click', () => dlg.close());
+        dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    })();
 
 })();
 </script>
