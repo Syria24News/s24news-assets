@@ -2553,9 +2553,14 @@ body.item-page .post-body .s24-vp.s24-vp .video-js video {
 .s24-shorts-btn svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
 .s24-shorts-center-play svg { width: 28px; height: 28px; fill: #fff; margin-inline-start: 3px; }
 body.sidebar-toggled .s24n-cookie-container { visibility: hidden !important; }
+/* نافذة ملفات الارتباط على الكمبيوتر (17 ديسمبر 2026): شريط رفيع بعرض الصفحة ملتصق بالأسفل، لا يغطي أي عمود */
 @media (min-width: 1024px) {
-.s24n-cookie-container { left: 20px !important; bottom: 80px !important; width: 280px !important; transform: translateY(20px) !important; }
+html .s24n-cookie-container { left: 0 !important; right: 0 !important; bottom: 0 !important; width: auto !important; max-width: none !important; transform: translateY(100%) !important; border: 0; border-top: 1px solid var(--border-color, #e5e5e5); border-radius: 0; box-shadow: 0 -2px 12px rgba(0,0,0,0.08); padding: 12px 24px; align-items: center; justify-content: center; gap: 18px; }
+.s24n-cookie-container[style*="block"] { display: flex !important; }
 .s24n-cookie-container.show { transform: translateY(0) !important; }
+.s24n-cookie-container .s24n-cookie-title { margin: 0; font-size: 14px; white-space: nowrap; }
+.s24n-cookie-container .s24n-cookie-text { margin: 0; font-size: 13px; line-height: 1.6 !important; }
+.s24n-cookie-container .s24n-cookie-btn { width: auto; padding: 8px 34px; font-size: 15px; flex-shrink: 0; }
 }
 html[dir="rtl"] .search-form__input {
     padding-left: 2.8rem !important;
