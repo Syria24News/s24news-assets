@@ -1,5 +1,7 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 2.4 — 17 ديسمبر 2026: «أزرار رأس القسم» في نافذة القسم الرئيسي: مجموعات (عنوان + شكل + أسماء التسميات)
+               تُحفظ في tags.<رمز>.buttons، وlabel-header.js يرسمها في رأس صفحة القسم بدل أزرار القالب
    الإصدار 2.3 — 15 ديسمبر 2026: نص دليل «طريقة العمل في الأقسام» انتقل إلى admin/js/help.js (المفتاح sections)،
                وزر «؟» هنا يفتح النافذة المشتركة نفسها التي يفتحها زر «؟» في رأس اللوحة
    الإصدار 2.2 — 15 ديسمبر 2026: «الاسم الظاهر» للفرع (label): يغيّر ما يراه الزائر على الشارة ورأس صفحة التسمية وعنوان التبويب
@@ -27,6 +29,7 @@
 
    مستند واحد يقرؤه الموقع: site_settings/sections
      tags.<رمز>     = { short, full, custom, badge, color, desc, order, active }   ← أقسام رئيسية (*X)
+                      + buttons = [ { title, style: 'tiles'|'list', items: [ { n, t } ] } ] (2.4): أزرار رأس القسم
                       custom: اسم مخصّص اختياري · badge: استثناء الشارة ('' يتبع الجدول | short | full | custom)
      places         = { badge, header, tab, catlist, home } ← أيّ اسم يظهر في كل مكان (short | full | custom)
      branches.<اسم> = { color, parent, order, active, label }        ← فروع (تسميات عادية)؛ parent: رمز قسم أو اسم فرع (2.1)؛ label: الاسم الظاهر (2.2)
@@ -49,6 +52,7 @@ const sectionsRef = () => doc(db, 'site_settings', 'sections');
 const CODE_RE = /^\*[A-Za-z]{1,4}$/;
 const HEX_RE = /^#[0-9a-fA-F]{6}$/;
 const NAME_MAX = 40, DESC_MAX = 140;
+const BTN_GROUPS_MAX = 8, BTN_ITEMS_MAX = 60;   // أزرار رأس القسم (2.4)
 
 // القاموس الافتراضي من config.js على الموقع نفسه (GitHub Pages) — قراءة النص لا تشغيله
 let defaultsPromise = null;
@@ -193,6 +197,8 @@ const MARKUP = `
       #scView .sc-color{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
       #scView .sc-color input[type=color]{width:56px;height:40px;padding:2px;border-radius:8px;border:1px solid var(--border);background:none}
       #scView .sc-two{display:flex;gap:10px;flex-wrap:wrap}
+      #scView .sc-bgrp{border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+      #scView .sc-bgrp textarea{min-height:110px;resize:vertical}
       #scView .sc-two .field{flex:1 1 200px;min-width:0}
       #scView .sc-ladder{display:flex;flex-direction:column;gap:6px}
       #scView .sc-lrow{display:flex;align-items:center;gap:10px;padding:8px 12px}
@@ -328,6 +334,13 @@ const MARKUP = `
             <label class="field"><span>الوصف (تحت رأس صفحة القسم)</span>
               <input class="input" id="scDesc" maxlength="${DESC_MAX}" placeholder="أخبار البيئة والمناخ والطاقة النظيفة">
             </label>
+            <div class="field">
+              <span>أزرار رأس القسم (اختياري)</span>
+              <span class="hint">كل سطر زر واحد: اسم التسمية كما في بلوغر (مثل <code>*L</code> أو <code>دمشق</code>)،
+                أو <code>الاسم = النص الظاهر</code>. بلا مجموعات = تبقى أزرار القالب كما هي.</span>
+              <div id="scBtnGroups" style="display:flex;flex-direction:column;gap:10px"></div>
+              <div><button class="btn btn-sm" id="scBtnAdd" type="button">+ مجموعة أزرار</button></div>
+            </div>
           </div>
           <div id="scBrFields" style="display:flex;flex-direction:column;gap:14px">
             <label class="field"><span>اسم التسمية كما تكتبها في بلوغر</span>
@@ -613,6 +626,7 @@ export default {
         $('scCustom').value = t.custom || '';
         $('scBadge').value = KIND_RE.test(t.badge) ? t.badge : '';
         $('scDesc').value = t.desc || '';
+        renderBtnGroups(isNew ? [] : t.buttons);
         setColor(isNew ? '' : t.color, defs[key] && defs[key].color);
         $('scOrder').value = t.order != null ? t.order : '';
         $('scActive').checked = t.active !== false;
@@ -630,6 +644,45 @@ export default {
         $('scActive').checked = b.active !== false;
       }
       $('scDlg').showModal();
+    }
+    /* ---- أزرار رأس القسم (2.4) ---- */
+    function btnGroupHTML(g) {
+      const lines = (g.items || []).map((it) => it.n + (it.t ? ' = ' + it.t : '')).join('\n');
+      return '<div class="sc-bgrp">' +
+        '<div class="sc-two">' +
+          '<input class="input sc-bt" style="flex:1;min-width:160px" maxlength="' + NAME_MAX + '" placeholder="عنوان المجموعة (اختياري)" value="' + esc(g.title || '') + '">' +
+          '<select class="input sc-bs" style="width:auto">' +
+            '<option value="tiles"' + (g.style !== 'list' ? ' selected' : '') + '>مربعات ملوّنة</option>' +
+            '<option value="list"' + (g.style === 'list' ? ' selected' : '') + '>أزرار عادية</option>' +
+          '</select>' +
+          '<button class="btn btn-sm sc-bdel" type="button">حذف المجموعة</button>' +
+        '</div>' +
+        '<textarea class="input sc-bi" rows="5" placeholder="زر في كل سطر">' + esc(lines) + '</textarea>' +
+      '</div>';
+    }
+    function renderBtnGroups(groups) {
+      $('scBtnGroups').innerHTML = (Array.isArray(groups) ? groups : []).map(btnGroupHTML).join('');
+    }
+    // يُرجع { groups } أو { error }
+    function readBtnGroups() {
+      const groups = [];
+      for (const box of $('scBtnGroups').querySelectorAll('.sc-bgrp')) {
+        const seen = {}, items = [];
+        box.querySelector('.sc-bi').value.split('\n').forEach((line) => {
+          const i = line.indexOf('=');
+          const n = clean(i > -1 ? line.slice(0, i) : line, NAME_MAX);
+          const t = i > -1 ? clean(line.slice(i + 1), NAME_MAX) : '';
+          if (!n || seen[n]) return;
+          seen[n] = 1;
+          items.push(t && t !== n ? { n, t } : { n });
+        });
+        if (!items.length) continue;
+        if (items.length > BTN_ITEMS_MAX) return { error: 'المجموعة الواحدة تتسع لـ ' + BTN_ITEMS_MAX + ' زراً على الأكثر.' };
+        groups.push({ title: clean(box.querySelector('.sc-bt').value, NAME_MAX),
+          style: box.querySelector('.sc-bs').value === 'list' ? 'list' : 'tiles', items });
+      }
+      if (groups.length > BTN_GROUPS_MAX) return { error: 'الحد ' + BTN_GROUPS_MAX + ' مجموعات لكل قسم.' };
+      return { groups };
     }
     function maxOrder(obj) {
       return Object.keys(obj).reduce((m, k) => Math.max(m, Number(obj[k].order) || 0), 0);
@@ -661,9 +714,11 @@ export default {
         if (edit.isNew && mergedTags()[code]) { msg.textContent = 'هذا الرمز موجود. اختر «تعديل» من القائمة.'; return; }
         if (!short) { msg.textContent = 'اكتب الاسم القصير.'; return; }
         if (badge === 'custom' && !custom) { msg.textContent = 'اكتب الاسم المخصّص، أو اختر اسماً آخر للشارة.'; return; }
+        const bt = readBtnGroups();
+        if (bt.error) { msg.textContent = bt.error; return; }
         const wasOn = !edit.isNew && mergedTags()[code] && mergedTags()[code].active !== false;
         if (wasOn && !active && !confirm(STOP_MSG(short || code))) return;
-        next.tags[code] = { short, full, custom, badge, desc, color, order, active };
+        next.tags[code] = { short, full, custom, badge, desc, color, order, active, buttons: bt.groups };
         patch = { tags: { [code]: next.tags[code] } };
       } else {
         const name = edit.isNew ? clean($('scBrName').value, NAME_MAX) : edit.key;
@@ -712,7 +767,7 @@ export default {
         const cur = mergedTags()[key];
         if (cur.active !== false && !confirm(STOP_MSG(cur.short || key))) return;
         const base = next.tags[key] || { short: cur.short, full: cur.full, custom: cur.custom || '', badge: cur.badge || '',
-          desc: cur.desc, color: cur.color, order: cur.order };
+          desc: cur.desc, color: cur.color, order: cur.order, buttons: Array.isArray(cur.buttons) ? cur.buttons : [] };
         next.tags[key] = Object.assign({}, base, { active: cur.active === false });
       } else {
         const cur = mergedBranches()[key];
@@ -919,6 +974,18 @@ export default {
     $('scReload').addEventListener('click', () => load(true));
     $('scHelpBtn').addEventListener('click', () => openHelp('sections'));
     $('scSave').addEventListener('click', save);
+    $('scBtnAdd').addEventListener('click', () => {
+      if ($('scBtnGroups').querySelectorAll('.sc-bgrp').length >= BTN_GROUPS_MAX) { $('scMsg').textContent = 'الحد ' + BTN_GROUPS_MAX + ' مجموعات لكل قسم.'; return; }
+      $('scBtnGroups').insertAdjacentHTML('beforeend', btnGroupHTML({ style: 'tiles', items: [] }));
+    });
+    // الحذف من النافذة فقط؛ لا يُحفظ شيء حتى «حفظ»
+    $('scBtnGroups').addEventListener('click', (e) => {
+      const del = e.target.closest('.sc-bdel');
+      if (!del) return;
+      const box = del.closest('.sc-bgrp');
+      if (box.querySelector('.sc-bi').value.trim() && !confirm('حذف هذه المجموعة من النافذة؟ لا يُحفظ الحذف حتى تضغط «حفظ».')) return;
+      box.remove();
+    });
     $('scPlacesSave').addEventListener('click', async () => {
       const next = copy(), msg = $('scPlacesMsg'), btn = $('scPlacesSave');
       next.places = {};

@@ -25,6 +25,76 @@ function s24MarkActiveButton(header) {
     });
 }
 
+// أزرار رأس القسم من تبويب «الأقسام» في لوحة 24 (17 ديسمبر 2026)
+// window.S24_HEADER_BTNS (من config.js): { '*Sy': [ { title, style: 'tiles' | 'list', items: [ { n: اسم التسمية, t: النص الظاهر } ] } ] }
+// يظهر في صفحة القسم نفسه وفي صفحة أيّ زر من أزراره، ويحلّ محل أزرار القالب في رأس الصفحة.
+// القسم الذي لا أزرار له في اللوحة لا يُمسّ (تبقى أزرار القالب احتياطاً). يُرجع true إن رسم شيئاً.
+function s24PanelButtons(header) {
+    var all = window.S24_HEADER_BTNS || {};
+    var here;
+    try { here = decodeURIComponent(location.pathname.split('/search/label/')[1] || '').replace(/\/$/, '').replace(/\+/g, ' '); }
+    catch (e) { return false; }
+    if (!here) return false;
+    var code = null;
+    Object.keys(all).some(function (k) {
+        var hit = k === here || (all[k] || []).some(function (g) {
+            return g && Array.isArray(g.items) && g.items.some(function (it) { return it && it.n === here; });
+        });
+        if (hit) code = k;
+        return hit;
+    });
+    if (!code) return false;
+    var tags = window.S24_TAGS || {}, br = window.S24_BRANCHES || {}, cc = window.S24_CATEGORY_COLORS || {};
+    var secColor = (tags[code] && tags[code][2]) || '--sy-green';
+    // لون الزر: لون القسم الرئيسي أو الفرع من اللوحة، ثم ألوان الكود، ثم لون القسم صاحب الرأس
+    function colorOf(n) {
+        if (tags[n] && tags[n][2]) return 'var(' + tags[n][2] + ')';
+        if (br[n] && br[n].color) return 'var(' + br[n].color + ')';
+        if (typeof cc[n] === 'string' && /^var\(/.test(cc[n])) return cc[n];
+        return 'var(' + secColor + ')';
+    }
+    // النص الظاهر: المكتوب في اللوحة، ثم الاسم القصير للقسم الرئيسي، ثم «الاسم الظاهر» للفرع، ثم اسم التسمية
+    function textOf(it) {
+        return it.t || (tags[it.n] && tags[it.n][0]) || (br[it.n] && br[it.n].label) || it.n;
+    }
+    var frag = document.createDocumentFragment();
+    all[code].forEach(function (g) {
+        if (!g || !Array.isArray(g.items)) return;
+        var items = g.items.filter(function (it) { return it && typeof it.n === 'string' && it.n; });
+        if (!items.length) return;
+        if (g.title) {
+            var h = document.createElement('h3');
+            h.className = 'sy-related-title';
+            h.textContent = String(g.title);
+            frag.appendChild(h);
+        }
+        var tiles = g.style !== 'list';
+        var box = document.createElement('div');
+        box.className = tiles ? 'sy-mosaic-container' : 'sy-related-list';
+        items.forEach(function (it) {
+            var a = document.createElement('a');
+            a.className = tiles ? 'sy-mosaic-item' : 'sy-related-btn';
+            a.href = '/search/label/' + encodeURIComponent(it.n);
+            if (tiles) {
+                a.style.setProperty('--mosaic-color', colorOf(it.n));
+                var sp = document.createElement('span');
+                sp.className = 'sy-mosaic-text';
+                sp.textContent = textOf(it);
+                a.appendChild(sp);
+            } else {
+                a.textContent = textOf(it);
+            }
+            box.appendChild(a);
+        });
+        frag.appendChild(box);
+    });
+    if (!frag.childNodes.length) return false;
+    // إزالة أزرار القالب من الرأس ثم وضع أزرار اللوحة مكانها (آخر الرأس، كما في القالب)
+    header.querySelectorAll('.sy-mosaic-container, .sy-related-title, .sy-related-list').forEach(function (el) { el.remove(); });
+    header.appendChild(frag);
+    return true;
+}
+
 document.addEventListener("DOMContentLoaded", function() {
     if (window.location.href.indexOf("/search/label/") > -1) {  
         try {
@@ -33,6 +103,7 @@ document.addEventListener("DOMContentLoaded", function() {
             var existingHeader = document.querySelector('.sy-section-header');
             
             if (existingHeader) {
+                s24PanelButtons(existingHeader);
                 s24MarkActiveButton(existingHeader);
                 if (storiesSection) {
                     storiesSection.insertAdjacentElement('afterend', existingHeader);
@@ -85,6 +156,9 @@ document.addEventListener("DOMContentLoaded", function() {
                 } else if (blogPostsArea) {
                     blogPostsArea.insertAdjacentHTML("afterbegin", headerHTML);
                 }
+                // أزرار رأس القسم من لوحة 24 لصفحة لا رأس لها في القالب
+                var dynHeader = document.getElementById('dynamic-tag-header');
+                if (dynHeader && s24PanelButtons(dynHeader)) s24MarkActiveButton(dynHeader);
             }
         } catch (e) {}
     }
