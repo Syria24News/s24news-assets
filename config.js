@@ -173,6 +173,9 @@ window.S24_TAGS = window.S24_TAGS || {
 window.S24_BRANCHES = window.S24_BRANCHES || {};
 // فروع موقوفة من اللوحة (15 ديسمبر 2026): category-colors.js يحذفها من الألوان والأولوية، فيُوقَف بها فرع مكتوب في الكود أيضاً
 window.S24_BRANCHES_OFF = window.S24_BRANCHES_OFF || {};
+// أزرار رأس القسم من لوحة 24 (17 ديسمبر 2026): tags.<رمز>.buttons ← { '*Sy': [ { title, style, items: [ { n, t } ] } ] }
+// label-header.js يرسمها بدل أزرار القالب في رأس القسم؛ القسم الذي لا أزرار له في اللوحة يبقى على أزرار القالب
+window.S24_HEADER_BTNS = window.S24_HEADER_BTNS || {};
 /* ============ 2-أ) أماكن الظهور — أيّ اسم يظهر في كل مكان (15 نوفمبر 2026) ============
    القيم: 'short' (القصير) أو 'full' (الكامل) أو 'custom' (المخصّص، وإن كان فارغاً فالقصير).
    تُغيَّر من تبويب «الأقسام» في لوحة 24 (حقل places)، وهذه القيم الافتراضية.
@@ -221,6 +224,7 @@ window.S24_PLACES = window.S24_PLACES || {
       var x = t[k] || {};
       if (!/^\*[A-Za-z]{1,4}$/.test(k)) return;
       if (x.active === false) { delete window.S24_TAGS[k]; return; }
+      if (Array.isArray(x.buttons) && x.buttons.length) window.S24_HEADER_BTNS[k] = x.buttons;
       var base = window.S24_TAGS[k] || [];
       window.S24_TAGS[k] = [x.short || base[0] || k, x.full || base[1] || x.short || k,
         col(x.color) || base[2] || '--sy-green', x.desc != null ? x.desc : (base[3] || ''),
