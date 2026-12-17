@@ -540,6 +540,27 @@ window.addEventListener('error', function (e) {
 
       <div class="tab-panel active" id="tab-media">
 
+        <!-- v7.0: مقالة إلى فيديو — رابط مقالة من الموقع يصير مشروعاً جاهزاً -->
+        <div class="card" id="articleCard" style="border-color:var(--blue);">
+          <div class="card-title"><span class="ct-icon">📰</span> مقالة إلى فيديو <span class="ct-badge">جديد</span></div>
+          <p style="font-size:12px;color:#888;margin-bottom:10px;line-height:1.7;">الصق رابط مقالة من syria24.news: تُضاف صورها، ونص قصير لكل لقطة، والعنوان في الشريط، والمكان، والغلاف. ثم عدّل ما تريد قبل التصدير.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="articleUrl" dir="ltr" placeholder="https://www.syria24.news/2026/12/....html" style="flex:1;min-width:220px;" autocomplete="off" spellcheck="false" />
+            <button type="button" class="btn btn-blue btn-sm" id="btnArticleFetch">📥 جلب المقالة</button>
+          </div>
+          <div class="field-group cols-2" style="margin-top:10px;">
+            <div class="field"><label class="field-label">عدد اللقطات</label>
+              <select id="articleSlides"><option value="auto" selected>تلقائي (حسب الصور والنص)</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="8">8</option></select></div>
+            <div class="field"><label class="field-label">المشروع الحالي</label>
+              <select id="articleMode"><option value="replace" selected>استبدال العناصر الحالية</option><option value="append">إضافة بعد العناصر الحالية</option></select></div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;margin-top:4px;">
+            <input type="checkbox" id="articleUseAI" /> ✨ اختصار بالذكاء الاصطناعي: Gemini يكتب نصوص اللقطات وعناوين الشريط ونص التعليق الصوتي
+          </label>
+          <div id="articleStatus" style="font-size:12px;margin-top:8px;line-height:1.7;"></div>
+        </div>
+
+
         <div class="card" style="border-color:var(--green);">
           <div class="card-title"><span class="ct-icon">📸</span> صورة الغلاف (Thumbnail) <span class="ct-badge">اختياري</span></div>
           <p style="font-size:12px;color:#888;margin-bottom:10px;">لن تظهر في الفيديو — تُحفظ كـ PNG منفصل لرفعه على يوتيوب والمنصات.</p>
@@ -6526,6 +6547,263 @@ window.addEventListener('error', function (e) {
     document.getElementById('btnNewProject')?.addEventListener('click', resetProject);
     document.getElementById('btnNewProject2')?.addEventListener('click', resetProject);
     resetHistory();   // لقطة البداية
+
+    // ============================================================
+    // 📰 v7.0: مقالة إلى فيديو
+    // المصدر: خلاصة بلوجر نفسها برابط المقالة (?path=) — مجانية ولا تمس أي حصة.
+    // الخلاصة لا تسمح بالقراءة من نطاق آخر (CORS) فتُطلب بطريقة json-in-script كما في عدّاد الإشارات،
+    // وخادم صور بلوجر يسمح بها (Access-Control-Allow-Origin: *) فتُرسم الصور في الفيديو دون أن «يتلوّث» القماش.
+    // ما عولج بعد دراسة 150 مقالة حقيقية (17 ديسمبر 2026): روابط الموسوعة [[مصطلح|شرح]]، والصورة المكسورة
+    // [رابط_الصورة] والمكررة، ومقاطع يوتيوب والتغريدات (لا تدخل الفيديو)، وأرقام المراجع والجداول وصناديق
+    // الموسوعة وتذييل بلوجر، والسطر الأول الغامق الذي يبدأ بالمكان («فلوريدا – …»)، والمقالة بصورة واحدة.
+    // ============================================================
+    const ARTICLE_HOST = 'https://www.syria24.news';
+    const ARTICLE_SECTIONS = { '*A': 'عاجل', '*Sy': 'سوريا', '*L': 'محلي', '*P': 'سياسي', '*SW': 'سوريا والعالم', '*AN': 'عربي',
+        '*WN': 'أخبار العالم', '*E': 'اقتصاد', '*S': 'رياضة', '*M': 'منوعات', '*Z': 'تقارير', '*C': 'ثقافة', '*D': 'تعليم',
+        '*H': 'صحة', '*U': 'وثائق', '*DF': 'وثائقي' };
+    const ARTICLE_KB = ['zoom-in', 'pan-left', 'zoom-out', 'pan-right', 'pan-up', 'pan-down'];
+
+    // مسار المقالة من الرابط الملصق: يقبل www وبدونها وblogspot و?m=1 و#… ؛ يرفض غير مقالات الموقع
+    function articlePath(raw) {
+        let u;
+        try { u = new URL(String(raw || '').trim()); } catch (e) { return null; }
+        if (!/(^|\.)syria24\.news$|\.blogspot\.com$/i.test(u.hostname)) return null;
+        const p = decodeURIComponent(u.pathname);
+        return /^\/\d{4}\/\d{2}\/[^\/]+\.html$/.test(p) ? p : null;
+    }
+
+    // طلب json-in-script: سكربت مؤقت بدالة رد فريدة، مع مهلة
+    function articleJsonp(url, ms) {
+        return new Promise((resolve, reject) => {
+            const cb = '__s24art' + Date.now() + Math.floor(Math.random() * 1e6);
+            const s = document.createElement('script');
+            let done = false;
+            const finish = (err, val) => {
+                if (done) return; done = true;
+                clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove();
+                err ? reject(err) : resolve(val);
+            };
+            const t = setTimeout(() => finish(new Error('لا ردّ من الموقع — تحقق من الاتصال وأعد المحاولة.')), ms || 20000);
+            window[cb] = d => finish(null, d);
+            // بلوجر يرد 404 «Entry not found» لرابط لا مقالة له — والمتصفح لا يفرّق بينه وبين انقطاع الشبكة
+            s.onerror = () => finish(new Error('لم أجد مقالة منشورة بهذا الرابط (أو تعذّر الوصول إلى الموقع). انسخ الرابط من شريط العنوان في صفحة المقالة وأعد المحاولة.'));
+            s.src = url + (url.indexOf('?') > -1 ? '&' : '?') + 'callback=' + cb;
+            document.head.appendChild(s);
+        });
+    }
+
+    // [[مصطلح|شرح]] ← مصطلح، ومسافات موحّدة
+    function articleCleanText(t) {
+        return String(t || '')
+            .replace(/\[\[([^\[\]|]+)\|[^\[\]]*\]\]/g, '$1')
+            .replace(/\[\[([^\[\]]+)\]\]/g, '$1')
+            .replace(/\[\d+\]/g, '')
+            .replace(/\s+/g, ' ').trim();
+    }
+
+    // رابط صورة بلوجر بحجم 1600 ومفتاحها بلا الحجم (لحذف المكرر)
+    function articleImg(src) {
+        src = String(src || '').trim();
+        if (!/^https:\/\//i.test(src)) return null;              // [رابط_الصورة] وما شابه
+        const sized = src.replace(/\/(s|w)\d+(-[a-z0-9-]+)?\/(?=[^\/]+$)/i, '/s1600/');
+        return { url: sized, key: sized.replace('/s1600/', '/') };
+    }
+
+    // جمل قصيرة تصلح نصاً للقطة (حتى 150 حرفاً تقريباً)
+    function articleSentences(paras) {
+        const out = [];
+        paras.forEach(p => {
+            p.split(/(?<=[.!؟?])\s+/).forEach(s => {
+                s = s.trim();
+                if (s.length < 20) return;
+                // الجملة الطويلة: أولها حتى أقرب فاصلة (أو كلمة) قبل 150 حرفاً، وتُترك بقيتها —
+                // بقيتها وحدها تبدأ من منتصف الفكرة («بعدما…») فلا تصلح لقطة مستقلة
+                if (s.length > 170) {
+                    let cut = s.lastIndexOf('،', 150);
+                    if (cut < 60) cut = s.lastIndexOf(' ', 150);
+                    if (cut < 60) cut = 150;
+                    s = s.slice(0, cut).trim().replace(/[،,]$/, '') + '…';
+                }
+                out.push(s);
+            });
+        });
+        return out;
+    }
+
+    function articleParse(entry) {
+        const title = articleCleanText(entry.title && entry.title.$t);
+        const link = ((entry.link || []).find(l => l.rel === 'alternate') || {}).href || '';
+        const labels = (entry.category || []).map(c => c.term);
+        const doc = new DOMParser().parseFromString('<div>' + ((entry.content && entry.content.$t) || '') + '</div>', 'text/html');
+        const root = doc.body;
+        const notes = [];
+        const yt = root.querySelectorAll('iframe[src*="youtube"], iframe.BLOG_video_class').length;
+        const tw = root.querySelectorAll('blockquote.twitter-tweet').length;
+        if (yt) notes.push(yt + ' مقطع يوتيوب لا يدخل الفيديو (يوتيوب لا يسمح بذلك) — ارفعه بزر «+ فيديو» إن كان عندك ملفه');
+        if (tw) notes.push(tw + ' تغريدة لا تدخل الفيديو');
+        // الصور قبل حذف أي شيء، بترتيبها في المقالة، بلا مكسور ولا مكرر
+        const seen = new Set(), images = [];
+        let broken = 0;
+        root.querySelectorAll('img').forEach(im => {
+            const r = articleImg(im.getAttribute('src'));
+            if (!r) { broken++; return; }
+            if (seen.has(r.key)) return;
+            seen.add(r.key); images.push(r.url);
+        });
+        if (broken) notes.push(broken + ' صورة مكسورة الرابط في المقالة تُركت');
+        root.querySelectorAll('.blogger-post-footer, sup, aside, table, script, style, iframe, blockquote.twitter-tweet, figure, ' +
+            '.s24-enc-refs, .s24-aliases, .s24-ending, .s24-ending-divider, .s24-bio-infobox, .s24-enc-infobox, .s24-enc-note, ' +
+            '.s24-enc-hatnote, .s24-enc-seealso, .s24-enc-timeline, .s24-enc-data, .s24-enc-table-wrap, .s24-live-age').forEach(n => n.remove());
+        let paras = Array.from(root.querySelectorAll('p, li')).map(n => articleCleanText(n.textContent)).filter(t => t.length >= 20);
+        // المكان في أول سطر: «فلوريدا – …» (كلمتان أو ثلاث بلا أرقام قبل الشرطة)
+        let location = '';
+        if (paras.length) {
+            const m = /^([^\d–—\-:،.]{2,30}?)\s*[–—-]\s+(.+)$/.exec(paras[0]);
+            if (m && m[1].trim().split(/\s+/).length <= 3) { location = m[1].trim(); paras[0] = m[2]; }
+        }
+        const code = Object.keys(ARTICLE_SECTIONS).find(k => labels.indexOf(k) > -1);
+        return { title, link, images, paras, sentences: articleSentences(paras), location,
+                 section: code ? ARTICLE_SECTIONS[code] : '', notes };
+    }
+
+    function articleSlideCount(a) {
+        const want = document.getElementById('articleSlides').value;
+        const textMax = a.sentences.length + 1;
+        if (want !== 'auto') return Math.max(1, Math.min(parseInt(want, 10) || 4, textMax));
+        return Math.max(1, Math.min(a.images.length > 1 ? Math.min(a.images.length, 6) : 4, textMax, 6));
+    }
+
+    // نصوص اللقطات بلا ذكاء اصطناعي: العنوان ثم أول الجمل
+    function articleTexts(a, n) {
+        return [a.title].concat(a.sentences.slice(0, n - 1));
+    }
+
+    // نصوص اللقطات وعناوين الشريط ونص التعليق من Gemini (رد JSON) — أي خلل ⇒ null فيُكمل بلا ذكاء اصطناعي
+    async function articleAI(a, n) {
+        const body = a.paras.join('\n').slice(0, 12000);
+        const prompt = 'أنت محرر فيديو في موقع «سوريا 24» الإخباري. من المقالة التالية فقط، بلا أي معلومة من خارجها، اكتب:\n' +
+            '1) slides: مصفوفة من ' + n + ' نصوص قصيرة لفيديو إخباري، كل نص جملة واحدة لا تزيد على 90 حرفاً، الأول عنوان جذاب للخبر، والبقية أهم الوقائع بالترتيب.\n' +
+            '2) ticker: من 2 إلى 4 عناوين قصيرة لشريط الأخبار مفصولة بالرمز ★.\n' +
+            '3) narration: نص تعليق صوتي متصل بالعربية الفصحى من 45 إلى 80 كلمة، يُقرأ في نحو ' + Math.round(n * 6) + ' ثانية.\n' +
+            'بلا رموز تعبيرية ولا علامات تنصيص زائدة ولا ترقيم. أرجع JSON فقط بالمفاتيح slides وticker وnarration.\n\n' +
+            'العنوان: ' + a.title + '\n' + (a.location ? 'المكان: ' + a.location + '\n' : '') + 'النص:\n' + body;
+        try {
+            const data = await callGeminiAPI(getModel('geminiTextModel', 's24_gemini_text_model', GEMINI_TEXT_MODEL_DEFAULT),
+                { contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } });
+            const raw = geminiText(data).replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+            const j = JSON.parse(raw);
+            const slides = (Array.isArray(j.slides) ? j.slides : []).map(articleCleanText).filter(Boolean).slice(0, n);
+            if (slides.length < Math.min(2, n)) throw new Error('ردّ ناقص');
+            return { slides, ticker: articleCleanText(j.ticker || ''), narration: articleCleanText(j.narration || '') };
+        } catch (e) {
+            addLog('⚠️', 'تعذّر الاختصار بالذكاء الاصطناعي: ' + (e && e.message || e) + ' — استُعملت جمل المقالة نفسها.');
+            return null;
+        }
+    }
+
+    async function articleFetchImages(urls, onEach) {
+        const files = [];
+        for (let i = 0; i < urls.length; i++) {
+            try {
+                const r = await fetch(urls[i], { mode: 'cors' });
+                if (!r.ok) throw new Error(r.status);
+                const b = await r.blob();
+                if (!/^image\//.test(b.type)) throw new Error(b.type);
+                files.push(new File([b], 'S24News_article_' + (i + 1) + '.' + (b.type.split('/')[1] || 'jpg'), { type: b.type }));
+            } catch (e) { addLog('⚠️', 'تعذّر تحميل صورة من المقالة (' + (i + 1) + '): ' + (e && e.message || e)); }
+            if (onEach) onEach(i + 1, urls.length);
+        }
+        return files;
+    }
+
+    function articleSetThumbnail(file) {
+        const r = new FileReader();
+        r.onload = ev => {
+            const img = new Image();
+            img.onload = () => {
+                thumbnailDataUrl = ev.target.result;
+                loadedThumbnail = img;
+                document.getElementById('thumbnailPreviewImg').src = thumbnailDataUrl;
+                document.getElementById('thumbnailPreviewBox').style.display = 'block';
+                updateSidebarInfo();
+            };
+            img.src = ev.target.result;
+        };
+        r.readAsDataURL(file);
+    }
+
+    let articleBusy = false;
+    async function articleToProject() {
+        if (articleBusy || isExporting) return;
+        const st = document.getElementById('articleStatus');
+        const btn = document.getElementById('btnArticleFetch');
+        const say = (txt, color) => { st.textContent = txt; st.style.color = color || ''; };
+        const path = articlePath(document.getElementById('articleUrl').value);
+        if (!path) { say('⚠️ الصق رابط مقالة من syria24.news بالشكل: https://www.syria24.news/2026/12/....html', '#e0a020'); return; }
+        const replace = document.getElementById('articleMode').value === 'replace';
+        if (replace && imageItems.length && !confirm('ستُستبدل عناصر المشروع الحالية (' + imageItems.length + ') بصور المقالة. يمكنك التراجع بزر ↶. متابعة؟')) return;
+        articleBusy = true; btn.disabled = true;
+        try {
+            say('⏳ جاري جلب المقالة…', '#888');
+            const d = await articleJsonp(ARTICLE_HOST + '/feeds/posts/default?alt=json-in-script&max-results=1&path=' + encodeURIComponent(path));
+            const entry = d && d.feed && d.feed.entry && d.feed.entry[0];
+            const entryPath = entry && articlePath(((entry.link || []).find(l => l.rel === 'alternate') || {}).href);
+            if (!entry || entryPath !== path) throw new Error('لم أجد مقالة بهذا الرابط في الموقع. تأكد من الرابط (وأنها منشورة لا مسودة).');
+            const a = articleParse(entry);
+            if (!a.images.length) throw new Error('المقالة بلا صور صالحة. أضف صوراً بزر «+ صور» ثم أعد المحاولة، أو اختر «إضافة بعد العناصر الحالية».');
+            const n = articleSlideCount(a);
+            let texts = articleTexts(a, n), ai = null;
+            if (document.getElementById('articleUseAI').checked) {
+                say('✨ Gemini يختصر المقالة…', '#888');
+                ai = await articleAI(a, n);
+                if (ai) texts = ai.slides;
+            }
+            const useImgs = a.images.slice(0, Math.max(1, Math.min(a.images.length, texts.length)));
+            const files = await articleFetchImages(useImgs, (i, t) => say('⏳ تحميل الصور ' + i + ' من ' + t + '…', '#888'));
+            if (!files.length) throw new Error('تعذّر تحميل صور المقالة. أعد المحاولة بعد قليل.');
+            if (replace && imageItems.length) {
+                if (typeof lpRunning !== 'undefined' && lpRunning) lpStop();
+                closeDetail();
+                imageItems = [];
+            }
+            const start = imageItems.length;
+            // لقطة لكل نص؛ الصور تتكرر بالترتيب إن قلّت، وكل تكرار بحركة كاميرا مختلفة
+            await addImageFiles(texts.map((_, i) => files[i % files.length]));
+            const added = imageItems.slice(start);
+            added.forEach((it, i) => {
+                const t = texts[i] || '';
+                it.textSettings.text = t;
+                it.duration = Math.max(4, Math.min(10, Math.round(t.length / 14) + 2));
+                if (files.length < texts.length || it.kenBurns === 'none') it.kenBurns = ARTICLE_KB[i % ARTICLE_KB.length];
+                if (a.location) { it.newsLocation = a.location; it.showNewsLocation = true; }
+                if (a.section)  { it.newsType = a.section; it.showNewsType = i === 0; }
+            });
+            if (!tickerScheduleEnabled) {
+                tickerTextInput.value = (ai && ai.ticker) || a.title;
+                updateTickerPreview();
+            }
+            if (ai && ai.narration) {
+                const tts = document.getElementById('ttsText');
+                if (tts) tts.value = ai.narration;
+            }
+            if (start === 0) articleSetThumbnail(files[0]);
+            renderMediaGrid();
+            updateTotalDuration();
+            updateSidebarInfo();
+            markDirty();
+            const msg = '✅ جهز المشروع من «' + a.title + '»: ' + added.length + ' لقطات من ' + files.length + ' صورة' +
+                (ai ? '، بنصوص Gemini' + (ai.narration ? ' ونص تعليق جاهز في تبويب الصوت (اضغط «🎙️ توليد»)' : '') : '') + '.' +
+                (a.notes.length ? ' ملاحظة: ' + a.notes.join('، ') + '.' : '');
+            say(msg, 'var(--green)');
+            addLog('📰', 'مقالة إلى فيديو: ' + a.title + ' (' + added.length + ' لقطات).');
+        } catch (e) {
+            say('❌ ' + (e && e.message || e), 'var(--accent)');
+        } finally {
+            articleBusy = false; btn.disabled = false;
+        }
+    }
+    document.getElementById('btnArticleFetch')?.addEventListener('click', articleToProject);
+    document.getElementById('articleUrl')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); articleToProject(); } });
 
     // v6.8: دليل «؟»
     (function () {
