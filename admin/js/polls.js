@@ -97,7 +97,7 @@ const MARKUP = `
               </select>
             </label>
             <label class="field"><span>التثبيت (رقم أعلى يظهر أولاً)</span>
-              <input class="input" id="eOrder" type="number" step="1" value="0">
+              <input class="input" id="eOrder" type="number" lang="en" step="1" value="0">
             </label>
           </div>
           <div class="row2">
@@ -333,7 +333,7 @@ export default {
           '<span class="badge b-' + vs + '">' + STATUS_LABEL[vs] + '</span>' +
           '<select class="input status-sel btn-sm" aria-label="تغيير الحالة">' + statusOpts + '</select></div></td>' +
         '<td class="num" data-label="الأصوات">' + totalOf(p).toLocaleString('en-US') + '</td>' +
-        '<td class="num" data-label="التثبيت"><input class="input order-in" type="number" step="1" aria-label="التثبيت" value="' + (Number(p.order) || 0) + '"></td>' +
+        '<td class="num" data-label="التثبيت"><input class="input order-in" type="number" lang="en" step="1" aria-label="التثبيت" value="' + (Number(p.order) || 0) + '"></td>' +
         '<td style="white-space:nowrap" data-label="الإنشاء">' + esc(fmtDate(p.createdAt)) + '</td>' +
         '<td><div class="actions">' +
           '<button class="btn btn-sm" data-act="results" type="button">النتائج</button>' +
