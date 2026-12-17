@@ -73,7 +73,64 @@ window.S24_SPEED = 'activity';
               updDisplay.style.fontWeight = '600';
           }
       }
+
+      window.s24TitleTime(pubElement, updElement);
   });
+
+  /* ============ 1-أ) سطر الوقت تحت عنوان المقالة (17 ديسمبر 2026) ============
+     «منذ 3 ساعات · حُدّث منذ 20 دقيقة» تحت العنوان، والسطر الكامل يبقى أسفل المقالة كما هو.
+     «حُدّث» يظهر فقط إن كان التعديل بعد النشر بـ 10 دقائق أو أكثر (التصحيح السريع لا يُعدّ).
+     بعد 24 ساعة يصبح الوقت تاريخاً قصيراً («11 كانون الأول»). يُحدَّث كل دقيقة والصفحة مفتوحة.
+     يقرأ #pub-iso و#upd-iso الموجودين في القالب: بلا أي طلب شبكة.
+     المقالات فقط (لا الصفحات الثابتة /p/). طريق العودة: حذف هذا القسم والسطر الذي يستدعيه أعلاه. */
+  window.s24TitleTime = function (pubEl, updEl) {
+      if (!pubEl || !document.body.classList.contains('item-page') || /^\/p\//.test(location.pathname)) return;
+      var title = document.querySelector('.post.hentry h1.post-title') || document.querySelector('h1.post-title');
+      if (!title || document.querySelector('.s24-title-time')) return;
+      var pub = Date.parse(pubEl.textContent.trim());
+      if (isNaN(pub)) return;
+      var upd = updEl ? Date.parse(updEl.textContent.trim()) : NaN;
+      var showUpd = !isNaN(upd) && upd - pub >= 10 * 60000;
+
+      var MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+      // صيغ العدد بالعربية: 1 دقيقة، 2 دقيقتان، 3–10 دقائق، 11+ دقيقة
+      function count(n, one, two, few) {
+          if (n === 1) return one;
+          if (n === 2) return two;
+          return n + ' ' + (n <= 10 ? few : one);
+      }
+      function ago(t) {
+          var min = Math.floor((Date.now() - t) / 60000);
+          if (min < 1) return 'الآن';
+          if (min < 60) return 'منذ ' + count(min, 'دقيقة', 'دقيقتين', 'دقائق');
+          if (min < 24 * 60) return 'منذ ' + count(Math.floor(min / 60), 'ساعة', 'ساعتين', 'ساعات');
+          var p = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'Asia/Damascus' }).formatToParts(new Date(t));
+          var get = function (k) { return +p.find(function (x) { return x.type === k; }).value; };
+          var nowY = +new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone: 'Asia/Damascus' }).format(new Date());
+          return get('day') + ' ' + MONTHS[get('month') - 1] + (get('year') !== nowY ? ' ' + get('year') : '');
+      }
+
+      var line = document.createElement('div');
+      line.className = 's24-title-time';
+      var a = document.createElement('time');
+      a.setAttribute('datetime', new Date(pub).toISOString());
+      line.appendChild(a);
+      var b = null;
+      if (showUpd) {
+          line.appendChild(document.createTextNode(' · '));
+          b = document.createElement('time');
+          b.className = 's24-title-upd';
+          b.setAttribute('datetime', new Date(upd).toISOString());
+          line.appendChild(b);
+      }
+      function render() {
+          a.textContent = ago(pub);
+          if (b) b.textContent = 'حُدّث ' + ago(upd);
+      }
+      render();
+      title.insertAdjacentElement('afterend', line);
+      setInterval(render, 60000);
+  };
   // ================================================================================
 
 /* ============ 2) قاموس الوسوم — المصدر الوحيد لكل ما يخص الأقسام ============
