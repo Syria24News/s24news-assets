@@ -204,7 +204,7 @@ const MARKUP = `
       :is(#scView,#scDlg) .sc-color{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
       :is(#scView,#scDlg) .sc-color input[type=color]{width:56px;height:40px;padding:2px;border-radius:8px;border:1px solid var(--border);background:none}
       :is(#scView,#scDlg) .sc-two{display:flex;gap:10px;flex-wrap:wrap}
-      :is(#scView,#scDlg) .sc-bgrp{border:1px solid var(--border);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+      :is(#scView,#scDlg) .sc-bgrp{border:1px solid var(--border);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:12px}
       :is(#scView,#scDlg) .sc-bgrp textarea{min-height:110px;resize:vertical}
       :is(#scView,#scDlg) .sc-two .field{flex:1 1 200px;min-width:0}
       #scView .sc-ladder{display:flex;flex-direction:column;gap:6px}
