@@ -1909,6 +1909,8 @@ body.item-page .post-body .separator.s24-cover-injected[style*="display: none"] 
 .stories-container:has(+ .sy-section-header) .stories-grid,
   .stories-container:has(~ #Blog_Content .widget.Blog > .sy-section-header, ~ #Blog_Content .widget.Blog > .blog-posts > .sy-section-header) .stories-grid { padding-inline: 22px; }
 .main-container:has(#subcats-wrapper) .stories-container:has(+ .sy-section-header) { margin-inline: 0; }
+/* صندوق الهوية (story-empty) بعرض رأس القسم كما في الصفحات الثابتة: حشوة 22px للدوائر فقط (17 ديسمبر 2026) */
+.stories-container .stories-grid:has(> .story-empty) { padding-inline: 0 !important; }
 }
 .sy-generic-square, .country-flag, .syria-flag-icon, .all-news-logo { flex: 0 0 25px !important; height: 25px !important; display: inline-flex; align-items: center; justify-content: center; padding: 0 !important; margin-inline-end: 10px !important; border-radius: 3px; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); background-color: var(--page-color, transparent); background-position: center !important; background-repeat: no-repeat !important; background-size: 100% 100% !important; border: 1px solid var(--page-color, rgba(0, 0, 0, 0.05)); }
 .sy-mosaic-container,
