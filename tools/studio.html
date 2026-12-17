@@ -450,6 +450,16 @@ window.addEventListener('error', function (e) {
     @media(min-width:769px){
         .app-body{flex-direction:row-reverse;}
     }
+    /* v6.8: دليل «؟» — نافذة ثابتة النص، بلا حركة عند المرور */
+    .s24-help{margin:auto;border:1px solid var(--border);border-radius:14px;padding:0;max-width:640px;width:calc(100% - 24px);max-height:86vh;background:var(--card);color:var(--text);font-family:inherit;}
+    .s24-help::backdrop{background:rgba(0,0,0,.55);}
+    .s24-help .hh{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card);}
+    .s24-help .hh b{flex:1;font-size:15px;}
+    .s24-help .hb{padding:6px 18px 16px;overflow:auto;max-height:calc(86vh - 96px);font-size:13.5px;line-height:1.9;}
+    .s24-help h3{font-size:14px;color:var(--green);margin:14px 0 4px;}
+    .s24-help ul,.s24-help ol{padding-right:20px;margin:0;}
+    .s24-help li{margin:2px 0;}
+    .s24-help .hf{padding:8px 16px;border-top:1px solid var(--border);font-size:11px;color:#888;}
     </style>
 </head>
 <body>
@@ -466,6 +476,7 @@ window.addEventListener('error', function (e) {
     <span id="imagesCountBadge">0 عنصر</span>
     <button class="hdr-btn" id="btnUndo" type="button" disabled title="تراجع (Ctrl+Z)">↶</button>
     <button class="hdr-btn" id="btnRedo" type="button" disabled title="إعادة (Ctrl+Y)">↷</button>
+    <button class="hdr-btn" id="btnHelp" type="button" title="طريقة العمل" aria-label="طريقة العمل">؟</button>
     <button class="theme-toggle" id="themeToggle" type="button">
       <span id="themeIcon">☀️</span>
       <span class="toggle-label" id="themeLabel">نهاري</span>
@@ -528,6 +539,27 @@ window.addEventListener('error', function (e) {
       </nav>
 
       <div class="tab-panel active" id="tab-media">
+
+        <!-- v7.0: مقالة إلى فيديو — رابط مقالة من الموقع يصير مشروعاً جاهزاً -->
+        <div class="card" id="articleCard" style="border-color:var(--blue);">
+          <div class="card-title"><span class="ct-icon">📰</span> مقالة إلى فيديو <span class="ct-badge">جديد</span></div>
+          <p style="font-size:12px;color:#888;margin-bottom:10px;line-height:1.7;">الصق رابط مقالة من syria24.news: تُضاف صورها، ونص قصير لكل لقطة، والعنوان في الشريط، والمكان، والغلاف. ثم عدّل ما تريد قبل التصدير.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input type="text" id="articleUrl" dir="ltr" placeholder="https://www.syria24.news/2026/12/....html" style="flex:1;min-width:220px;" autocomplete="off" spellcheck="false" />
+            <button type="button" class="btn btn-blue btn-sm" id="btnArticleFetch">📥 جلب المقالة</button>
+          </div>
+          <div class="field-group cols-2" style="margin-top:10px;">
+            <div class="field"><label class="field-label">عدد اللقطات</label>
+              <select id="articleSlides"><option value="auto" selected>تلقائي (حسب الصور والنص)</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="8">8</option></select></div>
+            <div class="field"><label class="field-label">المشروع الحالي</label>
+              <select id="articleMode"><option value="replace" selected>استبدال العناصر الحالية</option><option value="append">إضافة بعد العناصر الحالية</option></select></div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;margin-top:4px;">
+            <input type="checkbox" id="articleUseAI" /> ✨ اختصار بالذكاء الاصطناعي: Gemini يكتب نصوص اللقطات وعناوين الشريط ونص التعليق الصوتي
+          </label>
+          <div id="articleStatus" style="font-size:12px;margin-top:8px;line-height:1.7;"></div>
+        </div>
+
 
         <div class="card" style="border-color:var(--green);">
           <div class="card-title"><span class="ct-icon">📸</span> صورة الغلاف (Thumbnail) <span class="ct-badge">اختياري</span></div>
@@ -716,10 +748,44 @@ window.addEventListener('error', function (e) {
           </div>
         </div>
 
+        <!-- v7.0: الترجمة النصية (Subtitles) — نص التعليق مقسّماً على الزمن، يُحرق في الفيديو و/أو يُنزَّل ملف SRT -->
+        <div class="card" id="subCard">
+          <div class="card-title"><span class="ct-icon">💬</span> الترجمة النصية (Subtitles) <span class="ct-badge">جديد</span></div>
+          <p style="font-size:12px;color:#888;margin-bottom:10px;line-height:1.7;">أغلب المشاهدين على الهاتف يشاهدون بلا صوت. اكتب نص الكلام (أو انسخه من التعليق الصوتي)، ثم «توليد التوقيت»: يُقسَّم النص على مدة التعليق الصوتي، أو على مدة الفيديو إن لم يوجد تعليق. عدّل أي سطر أو وقت في الجدول.</p>
+          <textarea id="subText" rows="4" placeholder="نص الكلام المسموع في الفيديو..." style="width:100%;"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSubFromTts">📝 من نص التعليق الصوتي</button>
+            <button type="button" class="btn btn-blue btn-sm" id="btnSubTime">⏱️ توليد التوقيت</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSubClear">🗑️ مسح الترجمة</button>
+          </div>
+          <div class="field-group cols-2" style="margin-top:10px;">
+            <div class="field" style="display:flex;align-items:flex-end;padding-bottom:9px;">
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
+                <input type="checkbox" id="subBurn" checked /> إظهارها داخل الفيديو
+              </label></div>
+            <div class="field"><label class="field-label">حجم الخط (%)</label><input type="number" id="subSize" value="3.4" min="2" max="7" step="0.1" /></div>
+          </div>
+          <textarea id="subCuesJson" style="display:none;"></textarea>
+          <div id="subList" style="margin-top:8px;max-height:260px;overflow:auto;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSubSrt">⬇️ ملف SRT عربي</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSubSrtEn">🌐 ملف SRT إنجليزي (Gemini)</button>
+          </div>
+          <div id="subStatus" style="font-size:11px;margin-top:6px;line-height:1.7;"></div>
+        </div>
+
 
       </div>
 
       <div class="tab-panel" id="tab-audio">
+
+        <!-- v7.0: تسوية علو الصوت -->
+        <div class="card" style="padding:14px 18px;">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;font-weight:bold;">
+            <input type="checkbox" id="audioNormalize" checked /> 🎚️ تسوية علو الصوت تلقائياً عند التصدير <span class="ct-badge">جديد</span>
+          </label>
+          <p style="font-size:11px;color:#888;margin-top:6px;line-height:1.7;">المقاطع والتعليق والأوترو تخرج بعلو واحد (‎-16 LUFS، معيار المنصات)، والموسيقى خلفية تحتها حسب شريطها، ومحدِّد يمنع التشويش. الأشرطة تبقى للتفضيل: 150% للتعليق و100% للمقطع هي المستوى القياسي. المعاينة الحية تُسمع بلا تسوية.</p>
+        </div>
 
         <div class="card">
           <div class="card-title"><span class="ct-icon">🎵</span> موسيقى خلفية <span class="ct-badge">اختياري</span></div>
@@ -956,11 +1022,14 @@ window.addEventListener('error', function (e) {
           <div id="geminiLinkStatus" style="font-size:11px;margin-top:8px;"></div>
           <div class="field-group" style="margin-top:12px;">
             <div class="field"><label class="field-label">نموذج النص (العناوين)</label>
-              <input type="text" id="geminiTextModel" placeholder="gemini-3.5-flash" autocomplete="off" spellcheck="false" style="direction:ltr;text-align:left;" /></div>
+              <input type="text" id="geminiTextModel" list="geminiTextModels" placeholder="gemini-3.5-flash" autocomplete="off" spellcheck="false" style="direction:ltr;text-align:left;" /></div>
             <div class="field"><label class="field-label">نموذج الصوت (TTS)</label>
-              <input type="text" id="geminiTtsModel" placeholder="gemini-3.1-flash-tts-preview" autocomplete="off" spellcheck="false" style="direction:ltr;text-align:left;" /></div>
+              <input type="text" id="geminiTtsModel" list="geminiTtsModels" placeholder="gemini-3.1-flash-tts-preview" autocomplete="off" spellcheck="false" style="direction:ltr;text-align:left;" /></div>
           </div>
-          <div style="font-size:11px;color:#888;line-height:1.6;">اتركهما فارغين لاستخدام الافتراضي. إذا أوقفت Google نموذجًا وظهر خطأ «not found»، اكتب اسم النموذج الجديد هنا دون تعديل الكود.</div>
+          <div style="font-size:11px;color:#888;line-height:1.6;">اتركهما فارغين لاستخدام الافتراضي. إذا أوقفت Google نموذجًا وظهر خطأ «not found»، اكتب اسم النموذج الجديد هنا دون تعديل الكود (القائمة تقترح الأسماء المعروفة في ديسمبر 2026).</div>
+          <!-- v6.8: اقتراحات فقط — الحقل يقبل أي اسم -->
+          <datalist id="geminiTextModels"><option value="gemini-3.5-flash"><option value="gemini-3.6-flash"><option value="gemini-3.8-flash"><option value="gemini-3.5-flash-lite"></datalist>
+          <datalist id="geminiTtsModels"><option value="gemini-3.1-flash-tts-preview"><option value="gemini-3.8-flash-lite-tts"><option value="gemini-3.8-flash-tts"></datalist>
         </div>
 
         <div class="card">
@@ -1766,6 +1835,66 @@ window.addEventListener('error', function (e) {
 });
 
 </script>
+<dialog class="s24-help" id="helpDlg" dir="rtl">
+  <div class="hh"><b>طريقة العمل في الاستوديو</b><button class="hdr-btn" type="button" id="helpClose" title="إغلاق">✕</button></div>
+  <div class="hb">
+    <h3>فيديو خبر في خمس خطوات</h3>
+    <ol>
+      <li><b>الميديا:</b> «+ صور» و«+ فيديو» (أو اسحب الملفات إلى الشبكة، أو الصق صورة بـ Ctrl+V). رتّب بالسحب، واضغط أي عنصر لتعديله: المدة والنص والحركة والانتقال، وللفيديو: القص والصوت.</li>
+      <li><b>الطبقات:</b> الشعار، وشريط الأخبار (افصل الأخبار بـ ★)، ونوع الخبر ومكانه. «✨ توليد العناوين» يكتب الشريط من ملخص تكتبه أنت.</li>
+      <li><b>الصوت:</b> موسيقى خلفية (تنخفض وحدها أثناء مقاطع الفيديو)، وتعليق صوتي: سجّله بالميكروفون، أو اكتب النص واضغط «🎙️ توليد» ليقرأه صوت Gemini.</li>
+      <li><b>التصدير:</b> اختر المقاس حسب المنصة (ريلز 9:16، يوتيوب 16:9، مقال الموقع 1200×675). «تصدير دفعة واحدة» يصنع عدة مقاسات بضغطة. «القوالب الجاهزة» تحفظ إعداداتك (عاجل، تقرير…) لتطبيقها بنقرة.</li>
+      <li>اضغط <b>▶️ صنع الفيديو</b>: الملف ينزل إلى مجلد التنزيلات مباشرة.</li>
+    </ol>
+
+    <h3>فيديو من مقالة منشورة (أسرع طريق)</h3>
+    <ol>
+      <li>في تبويب الميديا، الصق رابط المقالة من syria24.news في بطاقة «مقالة إلى فيديو» واضغط «📥 جلب المقالة».</li>
+      <li>الأداة تجلب الصور وتكتب نص كل شريحة من المقالة، وتملأ المكان ونوع الخبر والشريط ونص التعليق. «إضافة بعد العناصر الحالية» تضعها بعد ما عندك، «استبدال العناصر الحالية» تبدأ من جديد.</li>
+      <li>مع «✨ اختصار بالذكاء الاصطناعي» يكتب Gemini نصوصاً أقصر للشرائح (طلب واحد). بدونها يأخذ أول جمل المقالة كما هي.</li>
+      <li><b>راجع كل شريحة قبل التصدير:</b> الجمل الطويلة تُقصّ وينتهي نصها بـ «…».</li>
+      <li>مقاطع يوتيوب والتغريدات داخل المقالة لا تُجلب (تظهر ملاحظة). المقالة بلا صور تحتاج صورة منك.</li>
+    </ol>
+
+    <h3>اسم المتحدث والترجمة والصوت</h3>
+    <ul>
+      <li><b>اسم المتحدث (الشريط السفلي):</b> اضغط الصورة أو المقطع، ثم قسم «🪪 الثلث السفلي»: الاسم والصفة ومتى يظهر وكم يبقى. يظهر في الجهة المقابلة للشعار.</li>
+      <li><b>الترجمة (تبويب الطبقات):</b> «📝 من نص التعليق الصوتي» يأخذ نص التعليق، ثم «⏱️ توليد التوقيت» يقسمه على مدة التعليق (أو الفيديو). عدّل أي سطر أو توقيته من الجدول.</li>
+      <li>«إظهارها داخل الفيديو» يكتبها في الصورة (أغلب المشاهدين بلا صوت). «⬇️ ملف SRT عربي» ملف منفصل ترفعه مع الفيديو على يوتيوب أو فيسبوك.</li>
+      <li><b>«🎚️ تسوية علو الصوت» (تبويب الصوت):</b> يرفع الصوت المنخفض ويخفض العالي ليكون كل فيديو بنفس العلو (-16 LUFS، معيار المنصات). اتركه مفعّلاً.</li>
+    </ul>
+
+    <h3>قبل التصدير</h3>
+    <ul>
+      <li>شاهد «المعاينة الحية» على اليسار: هي نفسها ما سيُصدَّر.</li>
+      <li>في ريلز (9:16) تُبعد «المنطقة الآمنة» (تبويب التصدير) النص والشريط والشعار عن أزرار المنصة تلقائياً. اتركها على «تلقائي».</li>
+      <li>الصيغة الموصى بها «⚡ MP4 سريع»: أسرع من مدة الفيديو، وتعمل على كل المنصات. تحتاج Chrome أو Edge حديثاً.</li>
+    </ul>
+
+    <h3>ما يضيع بلا تنبيه</h3>
+    <ul>
+      <li><b>«حفظ المشروع» لا يحفظ الفيديوهات ولا الموسيقى ولا التعليق ولا الأوترو.</b> يحفظ الصور والنصوص والإعدادات والشعار والغلاف واسم المتحدث والترجمة فقط. احتفظ بملفاتك الأصلية لترفعها من جديد.</li>
+      <li>«مشروع جديد» يفرغ كل شيء ولا يمكن التراجع عنه.</li>
+      <li>التراجع (↶ أو Ctrl+Z) يحفظ 50 خطوة، ويُمسح عند فتح مشروع أو بدء مشروع جديد.</li>
+      <li>إغلاق التبويب قبل «حفظ المشروع» يضيع العمل (يظهر تحذير المتصفح).</li>
+    </ul>
+
+    <h3>إذا ظهرت مشكلة</h3>
+    <ul>
+      <li><b>«غير مربوط» أو «افتحها من مربّعها»:</b> افتح الاستوديو مرة واحدة من مربع «الاستوديو» في اللوحة المركزية على هذا الجهاز.</li>
+      <li><b>«تعذّر التصدير السريع… يُكمل بالمحرك التقليدي»:</b> ليس خطأ، الفيديو سيُصنع بالوقت الحقيقي. لا تنتقل إلى تبويب آخر حتى ينتهي.</li>
+      <li><b>خطأ «not found» في العناوين أو التعليق:</b> أوقفت Google النموذج. اكتب اسم النموذج الجديد في الإعدادات ← «إعدادات الذكاء الاصطناعي». للتعليق جرّب <span dir="ltr">gemini-3.8-flash-lite-tts</span>.</li>
+      <li><b>«لا ردّ من خادم اللوحة» في تعليق طويل:</b> قسّم النص إلى جزأين أقصر (حد الخادم نحو دقيقة).</li>
+      <li><b>الميكروفون لا يعمل:</b> اسمح للموقع باستعمال الميكروفون من إعدادات المتصفح، وأغلق أي تطبيق آخر يستعمله.</li>
+      <li><b>«لم أجد مقالة منشورة بهذا الرابط»:</b> انسخ الرابط من شريط العنوان وهي مفتوحة على الموقع (المسودات لا تُجلب).</li>
+      <li><b>شريط أحمر أسفل الشاشة:</b> خطأ في الأداة. انسخ نصه وأرسله.</li>
+    </ul>
+
+    <h3>الكلفة</h3>
+    <p>كل شيء يعمل على جهازك مجاناً. العناوين والتعليق الصوتي و«اختصار بالذكاء الاصطناعي» للمقالة وملف SRT الإنجليزي فقط تمرّ عبر خادم اللوحة إلى Gemini بالحصة المجانية، وكل ضغطة طلب واحد.</p>
+  </div>
+  <div class="hf">آخر تحديث لهذا الدليل: 17 ديسمبر 2026 · v7.0</div>
+</dialog>
 <script>
 (function () {
     // ============================================================
@@ -1938,7 +2067,21 @@ window.addEventListener('error', function (e) {
     // سجل التغييرات v5.1:
     //  • إصلاح: إذا منع المتصفح التخزين المحلي داخل إطار اللوحة (حظر ملفات الطرف الثالث)، كانت الأداة
     //    تتوقف عند أول قراءة للإعدادات فلا يعمل زر ليلي/نهاري ولا ما بعده — صارت تعمل بذاكرة مؤقتة.
-    const APP_VERSION = 'S24News_Studio_v6.7';
+    // سجل التغييرات v6.8 (17 ديسمبر 2026 — دراسة الفيديو في اللوحة المركزية):
+    //  • التعليق الصوتي: يقبل نماذج Gemini TTS الجديدة (3.8 فما بعد) التي ترجع ملف WAV كاملاً وتختار الصوت بـ voiceConfig.voice،
+    //    إلى جانب النموذج الحالي (3.1، PCM خام). كان النموذج الحالي «قديماً» عند Google، والجديد كان سيُغلَّف مرتين.
+    //  • العناوين: يُجمع نص الرد من كل أجزائه (بلا أجزاء «التفكير») بدل الجزء الأول فقط.
+    //  • تسجيل الميكروفون يُحفظ بنوعه الحقيقي (آيفون يسجّل MP4) بدل WebM دائماً.
+    //  • حُذفت ثانية سوداء بعد الأوترو، والشريط لا يُرسم فوق الأوترو ولا فوق السواد الأخير (يتلاشى معهما).
+    //  • المدة المعروضة (الترويسة والعمود والدفعة) صارت حساباً واحداً يطابق الملف المصدَّر (كانت تنقص ثانية).
+    //  • زر «؟» في الترويسة: دليل عملي (خطوات، ما يضيع بلا تنبيه، حلول المشكلات، الكلفة).
+    // سجل التغييرات v7.0 (17 ديسمبر 2026 — التحديث الكامل للاستوديو):
+    //  • «فيديو من مقالة»: رابط مقالة منشورة ← صور ونصوص شرائح ومكان ونوع وشريط ونص تعليق (JSONP لأن خلاصة Blogger بلا CORS).
+    //  • «اسم المتحدث» (lower third) لكل عنصر، يُحفظ مع المشروع.
+    //  • الترجمة: توزيع تلقائي من نص التعليق، تعديل يدوي، حرق داخل الفيديو، وتنزيل SRT.
+    //  • توحيد الصوت (-16 LUFS) مع محدّد قمم، وإصلاح: صوت المقطع فوق 100% كان يُقصّ إلى 100% في التصدير.
+    //  • «مشروع جديد» يفرغ قائمة الترجمة أيضاً.
+    const APP_VERSION = 'S24News_Studio_v7.0';
     let isExporting = false;
     let deleteItem; // تُعرَّف لاحقًا (كانت متغيرًا عامًّا ضمنيًا)
     const appVersionLabel = document.getElementById('appVersionLabel');
@@ -2020,9 +2163,16 @@ window.addEventListener('error', function (e) {
         const prompt = ("أنت محرر أخبار محترف في قناة إخبارية رائدة. قم بصياغة 3 إلى 5 عناوين إخبارية احترافية، جذابة ومناسبة لشريط الأخبار العاجلة بناءً على الملخص التالي:\n\"" + (summary) + "\"\n\nشروط الصياغة:\n1. صياغة باللغة العربية الفصحى الإخبارية الرصينة والجذابة.\n2. يجب فصل العناوين الإخبارية عن بعضها البعض برمز النجمة ★ فقط.\n3. لا تضف أي نص تمهيدي أو خاتمة أو ترقيم، فقط العناوين مفصولة برمز ★.");
 
         const data = await callGeminiAPI(getModel('geminiTextModel', 's24_gemini_text_model', GEMINI_TEXT_MODEL_DEFAULT), { contents: [{ parts: [{ text: prompt }] }] });
-        const headlines = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        // v6.8: نماذج Gemini الحديثة قد تقسم الرد على عدة أجزاء (وبعضها «تفكير» لا يُعرض) — تُجمع أجزاء النص كلها
+        const headlines = geminiText(data);
         if (!headlines.trim()) throw new Error('لم يرجع Gemini أي نص. حاول مرة أخرى.');
         return headlines.trim();
+    }
+
+    // v6.8: نص الرد كاملاً من كل أجزائه، بلا أجزاء «التفكير»
+    function geminiText(data) {
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        return parts.filter(p => p && typeof p.text === 'string' && !p.thought).map(p => p.text).join('');
     }
 
     // يبني ملف WAV صالح من صوت PCM خام (24kHz/16bit/mono) يرجعه Gemini TTS —
@@ -2075,21 +2225,35 @@ window.addEventListener('error', function (e) {
         return 'downloaded';
     }
 
+    // v6.8: يقبل الصيغتين — نماذج 3.1 ترجع PCM خامًا (يُغلَّف هنا بترويسة WAV)، ونماذج 3.8 فما بعد ترجع ملف WAV كاملًا
+    // (يُستعمل كما هو؛ تغليفه مرة ثانية كان يضيف «طقّة» في أوله). وطريقة اختيار الصوت تغيّرت في النماذج الجديدة
+    // (voiceConfig.voice بدل voiceConfig.prebuiltVoiceConfig.voiceName): تُجرَّب القديمة، وإن رفضها النموذج تُعاد بالجديدة.
     async function generateTTSWithAI(text, voiceName) {
-        const data = await callGeminiAPI(getModel('geminiTtsModel', 's24_gemini_tts_model', GEMINI_TTS_MODEL_DEFAULT), {
+        const model = getModel('geminiTtsModel', 's24_gemini_tts_model', GEMINI_TTS_MODEL_DEFAULT);
+        const body = vc => ({
             contents: [{ parts: [{ text }] }],
-            generationConfig: {
-                responseModalities: ['AUDIO'],
-                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
-            }
+            generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: vc } }
         });
-        const part = data?.candidates?.[0]?.content?.parts?.[0];
-        const base64Pcm = part?.inlineData?.data;
-        if (!base64Pcm) throw new Error('لم يرجع Gemini أي صوت. حاول مرة أخرى.');
-        const mimeType = part?.inlineData?.mimeType || 'audio/L16;codec=pcm;rate=24000';
+        let data;
+        try {
+            data = await callGeminiAPI(model, body({ prebuiltVoiceConfig: { voiceName } }));
+        } catch (e) {
+            if (!/prebuilt|voice_?config|unknown name|invalid json|invalid argument/i.test(String(e && e.message))) throw e;
+            data = await callGeminiAPI(model, body({ voice: voiceName }));
+        }
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const part = parts.find(p => p && p.inlineData && p.inlineData.data);
+        const b64 = part?.inlineData?.data;
+        if (!b64) throw new Error('لم يرجع Gemini أي صوت. حاول مرة أخرى.');
+        const mimeType = String(part.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000');
+        if (/wav/i.test(mimeType) || atob(b64.slice(0, 8)).slice(0, 4) === 'RIFF') {
+            const bin = atob(b64), bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new Blob([bytes], { type: 'audio/wav' });
+        }
         const rateMatch = /rate=(\d+)/.exec(mimeType);
         const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
-        return pcmToWavBlob(base64Pcm, sampleRate);
+        return pcmToWavBlob(b64, sampleRate);
     }
 
     // مشتركة بين تسجيل الميكروفون والتعليق المولَّد بالذكاء الاصطناعي: تجهّز المشغّل
@@ -2486,11 +2650,7 @@ window.addEventListener('error', function (e) {
 
     function updateTotalDuration() {
         if (!imageItems.length) { totalDurationDiv.textContent = ''; return; }
-        let total = imageItems.reduce((s, it) => {
-            if (it.type === 'video') return s + Math.max(0, it.trimEnd - it.trimStart);
-            return s + it.duration;
-        }, 0);
-        if (outroVideoFile) total += (outroVideo && outroVideo.duration) || (outroPreviewVideo && outroPreviewVideo.duration) || 0;
+        const total = projectSeconds(); // v6.8: حساب واحد للمدة في كل مكان
         totalDurationDiv.textContent = ("⏱ المدة الإجمالية التقريبية: " + (total.toFixed(1)) + " ثانية");
         const imgs  = imageItems.filter(x => x.type !== 'video').length;
         const vids  = imageItems.filter(x => x.type === 'video').length;
@@ -2571,7 +2731,8 @@ window.addEventListener('error', function (e) {
             voiceChunks = [];
             mediaRecorder.ondataavailable = e => { if (e.data.size > 0) voiceChunks.push(e.data); };
             mediaRecorder.onstop = async () => {
-                const blob = new Blob(voiceChunks, { type: 'audio/webm' });
+                // v6.8: النوع الحقيقي للتسجيل (آيفون يسجّل MP4 لا WebM)
+                const blob = new Blob(voiceChunks, { type: (mediaRecorder && mediaRecorder.mimeType) || 'audio/webm' });
                 await setVoiceFromBlob(blob);
             };
             mediaRecorder.start();
@@ -3272,6 +3433,9 @@ window.addEventListener('error', function (e) {
     }
 
     function buildDetailPanel(item, idx) {
+        // v7.0: الثلث السفلي
+        const lt3 = lowerThirdOf(item);
+        const esc3 = v => String(v || '').replace(/&/g, '&amp;').replace(/\x22/g, '&quot;').replace(/</g, '&lt;');
         const ts      = item.textSettings;
         const isLast  = idx === imageItems.length - 1;
         const isFirst = idx === 0;
@@ -3292,7 +3456,7 @@ window.addEventListener('error', function (e) {
                         {value:'auto',    label:'تلقائي حسب المقاس (موصى به)'},
                         {value:'cover',   label:'ملء الإطار بالكامل (قص تلقائي للزوائد)'},
                         {value:'contain', label:'احتواء كامل بلا قص + خلفية مموّهة'}
-                    ])) + "</select>\n                </div>\n            </div>\n\n            " + (item.type !== 'video' ? ("\n            <div class=\"detail-section\">\n                <div class=\"detail-section-title\">الحركة والانتقال</div>\n                <div class=\"detail-grid\">\n                    <div class=\"field\"><label class=\"field-label\">مدة العرض (ث)</label>\n                        <input type=\"number\" id=\"dp-duration\" value=\"" + (item.duration) + "\" min=\"0.5\" step=\"0.5\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">Ken Burns</label>\n                        <select id=\"dp-kenburns\">" + (sel(item.kenBurns,Object.entries(kenBurnsOptions).map(([v,l])=>({value:v,label:l})))) + "</select></div>\n                    <div class=\"field\"><label class=\"field-label\">قوة الحركة (%)</label>\n                        <input type=\"number\" id=\"dp-intensity\" value=\"" + (item.kenBurnsIntensity) + "\" min=\"1\" max=\"50\" /></div>\n                    " + (!isLast?("\n                    <div class=\"field\"><label class=\"field-label\">الانتقال</label>\n                        <select id=\"dp-trans\">" + (sel(item.transitionType,transOptions)) + "</select></div>\n                    <div class=\"field\"><label class=\"field-label\">مدة الانتقال (ث)</label>\n                        <input type=\"number\" id=\"dp-transdur\" value=\"" + (item.transitionDuration) + "\" min=\"0.2\" step=\"0.1\" /></div>\n                    "):'') + "</div>\n            </div>") : ("\n            <div class=\"detail-section\">\n                <div class=\"detail-section-title\">✂️ تقطيع المقطع (تحديد البداية والنهاية)</div>\n                <div class=\"video-trim-bar\" id=\"dp-trimBar\">\n                    <div class=\"video-trim-fill\" id=\"dp-trimFill\" style=\"left:" + (fillLeftPct) + "%;width:" + (wpct) + "%;\"></div>\n                    <div class=\"trim-handle left\"  id=\"dp-trimL\" style=\"left:" + (lHPct) + "%;\">◀</div>\n                    <div class=\"trim-handle right\" id=\"dp-trimR\" style=\"left:" + (rHPct) + "%;\">▶</div>\n                    <div class=\"trim-scrub-time\" id=\"dp-trimScrub\"></div>\n                </div>\n                <div class=\"trim-ruler\" id=\"dp-trimRuler\"></div>\n                <div class=\"trim-times\">\n                    <span id=\"dp-trimStart\">▶ " + (fmtTime(item.trimStart)) + "</span>\n                    <span style=\"color:var(--green);\" id=\"dp-trimDur\">المقطع: " + (fmtTime(item.trimEnd-item.trimStart)) + "</span>\n                    <span id=\"dp-trimEnd\">" + (fmtTime(item.trimEnd)) + " ⏹</span>\n                </div>\n\n                <div class=\"detail-section-title\" style=\"margin-top:16px;\">🔍 شاشة المعاينة الحرة للفيديو</div>\n                <video id=\"dp-videoPreview\" src=\"" + (item.videoUrl) + "\" muted playsinline preload=\"metadata\"\n                       style=\"width:100%;max-height:150px;border-radius:8px;border:1px solid var(--border);background:#000;display:block;margin-top:8px;\"></video>\n\n                <input type=\"range\" id=\"dp-previewSeek\" value=\"0\" step=\"0.01\" style=\"width:100%; margin:8px 0; accent-color: var(--blue);\" />\n                <div style=\"display:flex; justify-content:space-between; font-size:10px; color:#888; margin-top:-6px; margin-bottom:8px;\">\n                    <span id=\"dp-seekTot\">" + (fmtTime(dur||0)) + "</span>\n                    <span id=\"dp-seekCur\">0:00</span>\n                </div>\n\n                <div style=\"display:flex;gap:8px;\">\n                    <button class=\"mute-btn\" id=\"dp-play\" style=\"flex:1;\">▶️ تشغيل المعاينة</button>\n                    <button class=\"mute-btn\" id=\"dp-stop\" style=\"flex:1;\">⏹ إيقاف المعاينة</button>\n                </div>\n            </div>\n\n            <div class=\"detail-section\">\n                <div class=\"detail-section-title\">🔊 الصوت والموسيقى</div>\n                <div class=\"volume-row\" style=\"gap:8px;\">\n                    <label style=\"font-size:11px;min-width:100px;\">صوت الفيديو الأساسي</label>\n                    <input type=\"range\" id=\"dp-vol\" min=\"0\" max=\"200\" value=\"" + (Math.round(item.videoVolume*100)) + "\" style=\"flex:1;accent-color:var(--green);\" />\n                    <span id=\"dp-volLabel\" style=\"font-size:11px;color:var(--green);min-width:36px;\">" + (Math.round(item.videoVolume*100)) + "%</span>\n                    <button class=\"mute-btn " + (item.videoMuted?'muted':'') + "\" id=\"dp-mute\">" + (item.videoMuted?'🔇':'🔊') + "</button>\n                </div>\n                <div class=\"volume-row\" style=\"gap:8px; margin-top:10px; background: rgba(41,128,185,0.1); padding: 8px; border-radius: 8px; border: 1px solid rgba(41,128,185,0.3);\">\n                    <label style=\"font-size:11px;min-width:100px;color:#5dade2;\" title=\"سيتم خفض الموسيقى الخلفية إلى هذه النسبة أثناء عرض هذا المقطع\">🎧 موسيقى الخلفية</label>\n                    <input type=\"range\" id=\"dp-duckVol\" min=\"0\" max=\"100\" value=\"" + (item.duckVolume !== undefined ? Math.round(item.duckVolume*100) : 15) + "\" style=\"flex:1;accent-color:var(--blue);\" />\n                    <span id=\"dp-duckLabel\" style=\"font-size:11px;color:var(--blue);min-width:36px;\">" + (item.duckVolume !== undefined ? Math.round(item.duckVolume*100) : 15) + "%</span>\n                </div>\n            </div>\n\n            <div class=\"detail-section\">\n                <div class=\"detail-section-title\">الانتقال والطبقات</div>\n                <div class=\"detail-grid\" style=\"margin-bottom:8px;\">\n                    " + (!isLast?("\n                    <div class=\"field\"><label class=\"field-label\">تأثير</label><select id=\"dp-trans\">" + (sel(item.transitionType,transOptions)) + "</select></div>\n                    <div class=\"field\"><label class=\"field-label\">المدة (ث)</label><input type=\"number\" id=\"dp-transdur\" value=\"" + (item.transitionDuration) + "\" min=\"0.2\" step=\"0.1\" /></div>\n                    "):'<div style="color:#888;font-size:12px;">آخر عنصر — لا انتقال</div>') + "\n                </div>\n                <label style=\"display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:6px;\">\n                    <input type=\"checkbox\" id=\"dp-showText\" " + (item.showTextOverlay?'checked':'') + " /> عرض النص فوق الفيديو\n                </label>\n                <label style=\"display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;\">\n                    <input type=\"checkbox\" id=\"dp-showLogo\" " + (item.showLogo?'checked':'') + " /> عرض الشعار\n                </label>\n            </div>\n            ")) + "\n\n            <div class=\"detail-section\" id=\"dp-textSection\" " + ((item.type==='video'&&!item.showTextOverlay)?'style="opacity:.4;pointer-events:none;"':'') + ">\n                <div class=\"detail-section-title\">✍️ نص الخبر</div>\n                <div class=\"field\" style=\"margin-bottom:8px;\"><label class=\"field-label\">النص</label>\n                    <input type=\"text\" id=\"dp-text\" value=\"" + (ts.text.replace(/\x22/g,'&quot;')) + "\" placeholder=\"اكتب نص الخبر هنا...\" /></div>\n                <div class=\"detail-grid\">\n                    <div class=\"field\"><label class=\"field-label\">تأثير</label>\n                        <select id=\"dp-textEffect\">\n                            <option value=\"typewriter\"" + (ts.effect==='typewriter'?' selected':'') + ">آلة كاتبة</option>\n                            <option value=\"fade\"" + (ts.effect==='fade'?' selected':'') + ">تلاشي</option>\n                            <option value=\"none\"" + (ts.effect==='none'?' selected':'') + ">فوري</option>\n                        </select></div>\n                    <div class=\"field\"><label class=\"field-label\">سرعة الظهور (ث)</label><input type=\"number\" id=\"dp-textEffectSpeed\" value=\"" + (ts.effectSpeed || 1.5) + "\" min=\"0.2\" max=\"5\" step=\"0.1\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">اللون</label><input type=\"color\" id=\"dp-textColor\" value=\"" + (ts.color) + "\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">الحجم (%)</label><input type=\"number\" id=\"dp-textSize\" value=\"" + (ts.size) + "\" min=\"1\" max=\"15\" step=\"0.5\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">الموضع</label><select id=\"dp-textPos\">" + (sel(ts.position,posOptions)) + "</select></div>\n                    <div class=\"field\"><label class=\"field-label\">الخط</label><select id=\"dp-textFont\">" + (sel(ts.fontFamily,fontOptions)) + "</select></div>\n                </div>\n            </div>\n\n            <div class=\"detail-section\">\n                <div class=\"detail-section-title\">🏷️ تصنيف الخبر (اختياري)</div>\n                <div class=\"detail-grid\">\n                    <div class=\"field\"><label class=\"field-label\">🏷️ نوع الخبر</label>\n                        <input type=\"text\" id=\"dp-newsType\" value=\"" + ((item.newsType||'').replace(/\x22/g,'&quot;')) + "\" placeholder=\"مثال: سياسة، رياضة، عاجل...\" /></div>\n                    <div class=\"field\" style=\"display:flex;align-items:flex-end;padding-bottom:9px;\">\n                        <label style=\"display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;color:#aaa;\">\n                            <input type=\"checkbox\" id=\"dp-showNewsType\" " + (item.showNewsType?'checked':'') + " /> إظهار على الفيديو\n                        </label></div>\n                    <div class=\"field\"><label class=\"field-label\">📍 مكان الخبر</label>\n                        <input type=\"text\" id=\"dp-newsLocation\" value=\"" + ((item.newsLocation||'').replace(/\x22/g,'&quot;')) + "\" placeholder=\"مثال: دمشق، حلب...\" /></div>\n                    <div class=\"field\" style=\"display:flex;align-items:flex-end;padding-bottom:9px;\">\n                        <label style=\"display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;color:#aaa;\">\n                            <input type=\"checkbox\" id=\"dp-showNewsLocation\" " + (item.showNewsLocation?'checked':'') + " /> إظهار على الفيديو\n                        </label></div>\n                    <div class=\"field\"><label class=\"field-label\">لون النص</label><input type=\"color\" id=\"dp-newsTextColor\" value=\"" + (item.newsTextColor || '#ffffff') + "\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">حجم النص (%)</label><input type=\"number\" id=\"dp-newsTextSize\" value=\"" + (item.newsTextSize || 2.4) + "\" min=\"1\" max=\"15\" step=\"0.1\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">الخط</label><select id=\"dp-newsFontFamily\">" + (sel(item.newsFontFamily || 'IBM Plex Sans Arabic', fontOptions)) + "</select></div>\n                    <div class=\"field\"><label class=\"field-label\">نمط الخط</label>\n                        <select id=\"dp-newsFontStyle\">\n                            <option value=\"bold\"" + ((item.newsFontStyle||'bold')==='bold'?' selected':'') + ">غامق</option>\n                            <option value=\"normal\"" + (item.newsFontStyle==='normal'?' selected':'') + ">عادي</option>\n                            <option value=\"italic\"" + (item.newsFontStyle==='italic'?' selected':'') + ">مائل</option>\n                        </select></div>\n                    <div class=\"field\"><label class=\"field-label\">شفافية الخلفية (%)</label><input type=\"number\" id=\"dp-newsBgOpacity\" value=\"" + ((typeof item.newsBgOpacity==='number')?Math.round(item.newsBgOpacity*100):88) + "\" min=\"0\" max=\"100\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">ظل النص</label><input type=\"number\" id=\"dp-newsShadow\" value=\"" + (item.newsShadow || 0) + "\" min=\"0\" max=\"20\" /></div>\n                </div>\n            </div>\n        ");
+                    ])) + "</select>\n                </div>\n            </div>\n\n            " + (item.type !== 'video' ? ("\n            <div class=\"detail-section\">\n                <div class=\"detail-section-title\">الحركة والانتقال</div>\n                <div class=\"detail-grid\">\n                    <div class=\"field\"><label class=\"field-label\">مدة العرض (ث)</label>\n                        <input type=\"number\" id=\"dp-duration\" value=\"" + (item.duration) + "\" min=\"0.5\" step=\"0.5\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">Ken Burns</label>\n                        <select id=\"dp-kenburns\">" + (sel(item.kenBurns,Object.entries(kenBurnsOptions).map(([v,l])=>({value:v,label:l})))) + "</select></div>\n                    <div class=\"field\"><label class=\"field-label\">قوة الحركة (%)</label>\n                        <input type=\"number\" id=\"dp-intensity\" value=\"" + (item.kenBurnsIntensity) + "\" min=\"1\" max=\"50\" /></div>\n                    " + (!isLast?("\n                    <div class=\"field\"><label class=\"field-label\">الانتقال</label>\n                        <select id=\"dp-trans\">" + (sel(item.transitionType,transOptions)) + "</select></div>\n                    <div class=\"field\"><label class=\"field-label\">مدة الانتقال (ث)</label>\n                        <input type=\"number\" id=\"dp-transdur\" value=\"" + (item.transitionDuration) + "\" min=\"0.2\" step=\"0.1\" /></div>\n                    "):'') + "</div>\n            </div>") : ("\n            <div class=\"detail-section\">\n                <div class=\"detail-section-title\">✂️ تقطيع المقطع (تحديد البداية والنهاية)</div>\n                <div class=\"video-trim-bar\" id=\"dp-trimBar\">\n                    <div class=\"video-trim-fill\" id=\"dp-trimFill\" style=\"left:" + (fillLeftPct) + "%;width:" + (wpct) + "%;\"></div>\n                    <div class=\"trim-handle left\"  id=\"dp-trimL\" style=\"left:" + (lHPct) + "%;\">◀</div>\n                    <div class=\"trim-handle right\" id=\"dp-trimR\" style=\"left:" + (rHPct) + "%;\">▶</div>\n                    <div class=\"trim-scrub-time\" id=\"dp-trimScrub\"></div>\n                </div>\n                <div class=\"trim-ruler\" id=\"dp-trimRuler\"></div>\n                <div class=\"trim-times\">\n                    <span id=\"dp-trimStart\">▶ " + (fmtTime(item.trimStart)) + "</span>\n                    <span style=\"color:var(--green);\" id=\"dp-trimDur\">المقطع: " + (fmtTime(item.trimEnd-item.trimStart)) + "</span>\n                    <span id=\"dp-trimEnd\">" + (fmtTime(item.trimEnd)) + " ⏹</span>\n                </div>\n\n                <div class=\"detail-section-title\" style=\"margin-top:16px;\">🔍 شاشة المعاينة الحرة للفيديو</div>\n                <video id=\"dp-videoPreview\" src=\"" + (item.videoUrl) + "\" muted playsinline preload=\"metadata\"\n                       style=\"width:100%;max-height:150px;border-radius:8px;border:1px solid var(--border);background:#000;display:block;margin-top:8px;\"></video>\n\n                <input type=\"range\" id=\"dp-previewSeek\" value=\"0\" step=\"0.01\" style=\"width:100%; margin:8px 0; accent-color: var(--blue);\" />\n                <div style=\"display:flex; justify-content:space-between; font-size:10px; color:#888; margin-top:-6px; margin-bottom:8px;\">\n                    <span id=\"dp-seekTot\">" + (fmtTime(dur||0)) + "</span>\n                    <span id=\"dp-seekCur\">0:00</span>\n                </div>\n\n                <div style=\"display:flex;gap:8px;\">\n                    <button class=\"mute-btn\" id=\"dp-play\" style=\"flex:1;\">▶️ تشغيل المعاينة</button>\n                    <button class=\"mute-btn\" id=\"dp-stop\" style=\"flex:1;\">⏹ إيقاف المعاينة</button>\n                </div>\n            </div>\n\n            <div class=\"detail-section\">\n                <div class=\"detail-section-title\">🔊 الصوت والموسيقى</div>\n                <div class=\"volume-row\" style=\"gap:8px;\">\n                    <label style=\"font-size:11px;min-width:100px;\">صوت الفيديو الأساسي</label>\n                    <input type=\"range\" id=\"dp-vol\" min=\"0\" max=\"200\" value=\"" + (Math.round(item.videoVolume*100)) + "\" style=\"flex:1;accent-color:var(--green);\" />\n                    <span id=\"dp-volLabel\" style=\"font-size:11px;color:var(--green);min-width:36px;\">" + (Math.round(item.videoVolume*100)) + "%</span>\n                    <button class=\"mute-btn " + (item.videoMuted?'muted':'') + "\" id=\"dp-mute\">" + (item.videoMuted?'🔇':'🔊') + "</button>\n                </div>\n                <div class=\"volume-row\" style=\"gap:8px; margin-top:10px; background: rgba(41,128,185,0.1); padding: 8px; border-radius: 8px; border: 1px solid rgba(41,128,185,0.3);\">\n                    <label style=\"font-size:11px;min-width:100px;color:#5dade2;\" title=\"سيتم خفض الموسيقى الخلفية إلى هذه النسبة أثناء عرض هذا المقطع\">🎧 موسيقى الخلفية</label>\n                    <input type=\"range\" id=\"dp-duckVol\" min=\"0\" max=\"100\" value=\"" + (item.duckVolume !== undefined ? Math.round(item.duckVolume*100) : 15) + "\" style=\"flex:1;accent-color:var(--blue);\" />\n                    <span id=\"dp-duckLabel\" style=\"font-size:11px;color:var(--blue);min-width:36px;\">" + (item.duckVolume !== undefined ? Math.round(item.duckVolume*100) : 15) + "%</span>\n                </div>\n            </div>\n\n            <div class=\"detail-section\">\n                <div class=\"detail-section-title\">الانتقال والطبقات</div>\n                <div class=\"detail-grid\" style=\"margin-bottom:8px;\">\n                    " + (!isLast?("\n                    <div class=\"field\"><label class=\"field-label\">تأثير</label><select id=\"dp-trans\">" + (sel(item.transitionType,transOptions)) + "</select></div>\n                    <div class=\"field\"><label class=\"field-label\">المدة (ث)</label><input type=\"number\" id=\"dp-transdur\" value=\"" + (item.transitionDuration) + "\" min=\"0.2\" step=\"0.1\" /></div>\n                    "):'<div style="color:#888;font-size:12px;">آخر عنصر — لا انتقال</div>') + "\n                </div>\n                <label style=\"display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:6px;\">\n                    <input type=\"checkbox\" id=\"dp-showText\" " + (item.showTextOverlay?'checked':'') + " /> عرض النص فوق الفيديو\n                </label>\n                <label style=\"display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;\">\n                    <input type=\"checkbox\" id=\"dp-showLogo\" " + (item.showLogo?'checked':'') + " /> عرض الشعار\n                </label>\n            </div>\n            ")) + "\n\n            <div class=\"detail-section\" id=\"dp-textSection\" " + ((item.type==='video'&&!item.showTextOverlay)?'style="opacity:.4;pointer-events:none;"':'') + ">\n                <div class=\"detail-section-title\">✍️ نص الخبر</div>\n                <div class=\"field\" style=\"margin-bottom:8px;\"><label class=\"field-label\">النص</label>\n                    <input type=\"text\" id=\"dp-text\" value=\"" + (ts.text.replace(/\x22/g,'&quot;')) + "\" placeholder=\"اكتب نص الخبر هنا...\" /></div>\n                <div class=\"detail-grid\">\n                    <div class=\"field\"><label class=\"field-label\">تأثير</label>\n                        <select id=\"dp-textEffect\">\n                            <option value=\"typewriter\"" + (ts.effect==='typewriter'?' selected':'') + ">آلة كاتبة</option>\n                            <option value=\"fade\"" + (ts.effect==='fade'?' selected':'') + ">تلاشي</option>\n                            <option value=\"none\"" + (ts.effect==='none'?' selected':'') + ">فوري</option>\n                        </select></div>\n                    <div class=\"field\"><label class=\"field-label\">سرعة الظهور (ث)</label><input type=\"number\" id=\"dp-textEffectSpeed\" value=\"" + (ts.effectSpeed || 1.5) + "\" min=\"0.2\" max=\"5\" step=\"0.1\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">اللون</label><input type=\"color\" id=\"dp-textColor\" value=\"" + (ts.color) + "\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">الحجم (%)</label><input type=\"number\" id=\"dp-textSize\" value=\"" + (ts.size) + "\" min=\"1\" max=\"15\" step=\"0.5\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">الموضع</label><select id=\"dp-textPos\">" + (sel(ts.position,posOptions)) + "</select></div>\n                    <div class=\"field\"><label class=\"field-label\">الخط</label><select id=\"dp-textFont\">" + (sel(ts.fontFamily,fontOptions)) + "</select></div>\n                </div>\n            </div>\n\n            <div class=\"detail-section\">\n                <div class=\"detail-section-title\">🪪 الثلث السفلي (اسم المتحدث وصفته)</div>\n                <label style=\"display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;margin-bottom:8px;\"><input type=\"checkbox\" id=\"dp-ltOn\" " + (lt3.on?'checked':'') + " /> إظهار الثلث السفلي في هذا العنصر</label>\n                <div class=\"detail-grid\">\n                    <div class=\"field\"><label class=\"field-label\">الاسم</label><input type=\"text\" id=\"dp-ltName\" value=\"" + esc3(lt3.name) + "\" placeholder=\"مثال: أحمد الخطيب\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">الصفة</label><input type=\"text\" id=\"dp-ltRole\" value=\"" + esc3(lt3.role) + "\" placeholder=\"مثال: مراسل سوريا 24 — حلب\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">يظهر بعد (ث)</label><input type=\"number\" id=\"dp-ltStart\" value=\"" + lt3.start + "\" min=\"0\" step=\"0.5\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">مدة الظهور (ث، 0 = حتى النهاية)</label><input type=\"number\" id=\"dp-ltDur\" value=\"" + lt3.dur + "\" min=\"0\" step=\"0.5\" /></div>\n                </div>\n            </div>\n\n            <div class=\"detail-section\">\n                <div class=\"detail-section-title\">🏷️ تصنيف الخبر (اختياري)</div>\n                <div class=\"detail-grid\">\n                    <div class=\"field\"><label class=\"field-label\">🏷️ نوع الخبر</label>\n                        <input type=\"text\" id=\"dp-newsType\" value=\"" + ((item.newsType||'').replace(/\x22/g,'&quot;')) + "\" placeholder=\"مثال: سياسة، رياضة، عاجل...\" /></div>\n                    <div class=\"field\" style=\"display:flex;align-items:flex-end;padding-bottom:9px;\">\n                        <label style=\"display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;color:#aaa;\">\n                            <input type=\"checkbox\" id=\"dp-showNewsType\" " + (item.showNewsType?'checked':'') + " /> إظهار على الفيديو\n                        </label></div>\n                    <div class=\"field\"><label class=\"field-label\">📍 مكان الخبر</label>\n                        <input type=\"text\" id=\"dp-newsLocation\" value=\"" + ((item.newsLocation||'').replace(/\x22/g,'&quot;')) + "\" placeholder=\"مثال: دمشق، حلب...\" /></div>\n                    <div class=\"field\" style=\"display:flex;align-items:flex-end;padding-bottom:9px;\">\n                        <label style=\"display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;color:#aaa;\">\n                            <input type=\"checkbox\" id=\"dp-showNewsLocation\" " + (item.showNewsLocation?'checked':'') + " /> إظهار على الفيديو\n                        </label></div>\n                    <div class=\"field\"><label class=\"field-label\">لون النص</label><input type=\"color\" id=\"dp-newsTextColor\" value=\"" + (item.newsTextColor || '#ffffff') + "\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">حجم النص (%)</label><input type=\"number\" id=\"dp-newsTextSize\" value=\"" + (item.newsTextSize || 2.4) + "\" min=\"1\" max=\"15\" step=\"0.1\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">الخط</label><select id=\"dp-newsFontFamily\">" + (sel(item.newsFontFamily || 'IBM Plex Sans Arabic', fontOptions)) + "</select></div>\n                    <div class=\"field\"><label class=\"field-label\">نمط الخط</label>\n                        <select id=\"dp-newsFontStyle\">\n                            <option value=\"bold\"" + ((item.newsFontStyle||'bold')==='bold'?' selected':'') + ">غامق</option>\n                            <option value=\"normal\"" + (item.newsFontStyle==='normal'?' selected':'') + ">عادي</option>\n                            <option value=\"italic\"" + (item.newsFontStyle==='italic'?' selected':'') + ">مائل</option>\n                        </select></div>\n                    <div class=\"field\"><label class=\"field-label\">شفافية الخلفية (%)</label><input type=\"number\" id=\"dp-newsBgOpacity\" value=\"" + ((typeof item.newsBgOpacity==='number')?Math.round(item.newsBgOpacity*100):88) + "\" min=\"0\" max=\"100\" /></div>\n                    <div class=\"field\"><label class=\"field-label\">ظل النص</label><input type=\"number\" id=\"dp-newsShadow\" value=\"" + (item.newsShadow || 0) + "\" min=\"0\" max=\"20\" /></div>\n                </div>\n            </div>\n        ");
 
         document.getElementById('dpClose').addEventListener('click', closeDetail);
 
@@ -3471,6 +3635,13 @@ window.addEventListener('error', function (e) {
         document.getElementById('dp-textSize')?.addEventListener('input',e=>{ item.textSettings.size=+e.target.value||4; });
         document.getElementById('dp-textPos')?.addEventListener('change',e=>{ item.textSettings.position=e.target.value; });
         document.getElementById('dp-textFont')?.addEventListener('change',e=>{ item.textSettings.fontFamily=e.target.value; });
+        // v7.0: الثلث السفلي
+        const ltSet = (k, v) => { item.lowerThird = Object.assign(lowerThirdOf(item), { [k]: v }); markDirty(); };
+        document.getElementById('dp-ltOn')?.addEventListener('change', e => ltSet('on', e.target.checked));
+        document.getElementById('dp-ltName')?.addEventListener('input', e => { ltSet('name', e.target.value); if (e.target.value.trim()) { ltSet('on', true); const c = document.getElementById('dp-ltOn'); if (c) c.checked = true; } });
+        document.getElementById('dp-ltRole')?.addEventListener('input', e => ltSet('role', e.target.value));
+        document.getElementById('dp-ltStart')?.addEventListener('input', e => ltSet('start', Math.max(0, parseFloat(e.target.value) || 0)));
+        document.getElementById('dp-ltDur')?.addEventListener('input', e => ltSet('dur', Math.max(0, parseFloat(e.target.value) || 0)));
     }
 
     function moveItem(fromIdx, toIdx) {
@@ -3487,7 +3658,7 @@ window.addEventListener('error', function (e) {
     async function duplicateItem(idx) {
         const orig  = imageItems[idx];
         // 🆕 v5.0: نسخ كل الحقول (لا قائمة يدوية تنسى الحقول الجديدة)، مع تصفير حالة التشغيل المؤقتة
-        const clone = { ...orig, textSettings: { ...orig.textSettings } };
+        const clone = { ...orig, textSettings: { ...orig.textSettings }, lowerThird: orig.lowerThird ? { ...orig.lowerThird } : null };
         ['_blurBg','_blurBgW','_blurBgH','_blurBgSrc','_resumeSeek','startFrame','fi','ft',
          'totalVisible','endFrame','isTextCarriedOver'].forEach(k => delete clone[k]);
         clone.videoPlaying = false;
@@ -3987,6 +4158,9 @@ window.addEventListener('error', function (e) {
         const tickerPos = document.getElementById('tickerPosition').value;
         if (v === 'bottom' && tickerPos === 'bottom') startY -= tickerH + lu(10);
         if (v === 'top'    && tickerPos === 'top')    startY += tickerH + lu(10);
+        if (v === 'bottom') startY -= subReserve;                                   // v7.0: فوق الترجمة النصية
+        if (v === 'bottom' || v === 'lower')                                       // v7.0: للثلث السفلي
+            frameTextTop = Math.min(frameTextTop === null ? Infinity : frameTextTop, startY - lu(15));
 
         let bgAlphaProgress = 1;
         if (!isCarriedOver && (effect === 'typewriter' || effect === 'fade'))
@@ -4221,7 +4395,8 @@ window.addEventListener('error', function (e) {
         if (outroVideo && outroVideo.readyState >= 1) {
             outroStartFrame  = imageTotalFrames - (imageItems.length > 0 ? imageItems[imageItems.length-1].ft : 0);
             outroFrames      = Math.floor(outroVideo.duration * fps);
-            finalTotalFrames = outroStartFrame + outroFrames + Math.floor(fps);
+            // v6.8: الأوترو يتلاشى وحده في ثانيته الأخيرة — حُذفت ثانية سوداء كانت تُضاف بعده (والشريط ظاهر فوقها)
+            finalTotalFrames = outroStartFrame + outroFrames;
         } else {
             outroVideo = null;
             finalTotalFrames = imageTotalFrames + Math.floor(0.5 * fps);
@@ -4231,6 +4406,10 @@ window.addEventListener('error', function (e) {
     function renderFrame(rawFrameIdx, timestamp = 0) {
         ctx.fillStyle = '#000';
         ctx.fillRect(0, 0, OUT_W, OUT_H);
+        // v7.0: الترجمة تحجز مكانها أولاً، ونص العنصر يسجّل أعلى صندوقه للثلث السفلي
+        previewOrExportTime_ = rawFrameIdx / fps;
+        frameTextTop = null;
+        frameSubtitle(rawFrameIdx);
 
         const frameIdx = rawFrameIdx;
         let drawOutro = false;
@@ -4300,6 +4479,7 @@ window.addEventListener('error', function (e) {
                 if (!item.type || item.type !== 'video' || item.showTextOverlay)
                     drawText(item, typeProgress, 1);
                 drawNewsBadges(item);
+                drawLowerThird(item, localFrame / fps, item.totalVisible / fps, fadeAlpha);   // v7.0
                 ctx.restore();
             } else if (activeItems.length >= 2) {
                 const fromItem = activeItems[0];
@@ -4333,6 +4513,8 @@ window.addEventListener('error', function (e) {
                 drawLogoOverlay((itemShowsLogo(fromItem) ? 1 - transProgress : 0) + (itemShowsLogo(toItem) ? transProgress : 0));
                 drawTextTransition(fromItem, toItem, transProgress, Math.min(toLocalFrame / (fps * getEffectSpeed(toItem)), 1));
                 drawNewsBadges(toItem);
+                drawLowerThird(fromItem, fromLocalFrame / fps, fromItem.totalVisible / fps, 1 - transProgress);   // v7.0
+                drawLowerThird(toItem, toLocalFrame / fps, toItem.totalVisible / fps, transProgress);
             }
         }
 
@@ -4349,7 +4531,23 @@ window.addEventListener('error', function (e) {
             ctx.restore();
         }
 
-        drawTicker(timestamp, frameIdx);
+        drawSubtitle();   // v7.0: الترجمة النصية فوق الصورة وتحت الشريط
+
+        // v6.8: الشريط يختفي مع دخول الأوترو (الخاتمة لا يغطيها شريط)، ويتلاشى مع آخر عنصر حين لا أوترو
+        let tickerAlpha = 1;
+        if (outroVideo && frameIdx >= outroStartFrame) {
+            tickerAlpha = frameIdx < imageTotalFrames
+                ? 1 - (frameIdx - outroStartFrame) / Math.max(imageTotalFrames - outroStartFrame, 1) : 0;
+        } else if (!outroVideo && imageItems.length) {
+            const last = imageItems[imageItems.length - 1], fadeStart = last.startFrame + last.fi;
+            if (frameIdx >= fadeStart) tickerAlpha = Math.max(0, 1 - (frameIdx - fadeStart) / Math.max(last.ft, 1));
+        }
+        if (tickerAlpha > 0) {
+            ctx.save();
+            ctx.globalAlpha = tickerAlpha;
+            drawTicker(timestamp, frameIdx);
+            ctx.restore();
+        }
     }
 
     // 🗑️ v4.15: أُزيلت دالة "معاينة سريعة" (preview) بالكامل — تم دمج كل مهامها بالمعاينة الحية
@@ -4489,8 +4687,59 @@ window.addEventListener('error', function (e) {
     // تجدول كل مسارات الصوت على actx بدءًا من اللحظة t0 وتوصلها بـ dest:
     // أصوات المقاطع، الموسيقى (قص + تكرار + تلاشٍ + خفض تلقائي)، التعليق الصوتي، صوت الأوترو.
     // ترجع true إن جُدول أي مسار.
-    function scheduleExportAudio(actx, dest, t0, decodedByUrl) {
+    // ============================================================
+    // 🔊 v7.0: تسوية علو الصوت — كل مسار يُقاس (علو متكامل تقريبي بطريقة EBU R128: كتل 400 ملّي ثانية،
+    // بوابة مطلقة -70 ونسبية -10، بلا مرشّح K) ويُضبط ليصل إلى -16 LUFS، ثم تُطبَّق عليه نسبة شريطه
+    // مقارنة بقيمته الافتراضية (التعليق 150%، الموسيقى 100%، المقطع والأوترو 100%): فالموسيقى على 30% تبقى
+    // خلفية تحت الكلام بنحو 10 ديسيبل كما كانت. التعديل محصور بين -12 و+12 ديسيبل، وفي الآخر محدِّد يمنع التشبع.
+    // في التصدير فقط (المعاينة الحية تُسمع بلا تسوية).
+    // ============================================================
+    const LOUD_TARGET = -16;
+    const loudCache = new WeakMap();
+    function measureLoudness(buf, startSec, durSec) {
+        if (!buf) return null;
+        const key = (startSec || 0).toFixed(2) + ':' + (durSec || 0).toFixed(2);
+        let m = loudCache.get(buf);
+        if (m && key in m) return m[key];
+        if (!m) { m = {}; loudCache.set(buf, m); }
+        const sr = buf.sampleRate, ch = buf.numberOfChannels;
+        const s0 = Math.max(0, Math.floor((startSec || 0) * sr));
+        const s1 = Math.min(buf.length, durSec > 0 ? s0 + Math.floor(durSec * sr) : buf.length);
+        const block = Math.floor(0.4 * sr), data = [];
+        for (let c = 0; c < ch; c++) data.push(buf.getChannelData(c));
+        const blocks = [];
+        for (let b = s0; b + block <= s1; b += block) {
+            let sum = 0;
+            for (let c = 0; c < ch; c++) { const d = data[c]; for (let i = b; i < b + block; i += 2) sum += d[i] * d[i]; }
+            blocks.push(sum / (ch * block / 2));
+        }
+        const lufs = ms => -0.691 + 10 * Math.log10(ms);
+        const abs = blocks.filter(x => x > 0 && lufs(x) > -70);
+        if (!abs.length) { m[key] = null; return null; }
+        const rel = lufs(abs.reduce((a, b) => a + b, 0) / abs.length) - 10;
+        const gated = abs.filter(x => lufs(x) > rel);
+        const val = lufs(gated.reduce((a, b) => a + b, 0) / gated.length);
+        m[key] = val;
+        return val;
+    }
+    function normGain(buf, startSec, durSec) {
+        const L = measureLoudness(buf, startSec, durSec);
+        if (L === null || !isFinite(L)) return 1;
+        return Math.pow(10, Math.max(-12, Math.min(12, LOUD_TARGET - L)) / 20);
+    }
+    function audioNormOn() { return !!document.getElementById('audioNormalize')?.checked; }
+
+    function scheduleExportAudio(actx, finalDest, t0, decodedByUrl) {
         let scheduled = false;
+        const NORM = audioNormOn();
+        let dest = finalDest;
+        if (NORM) {   // محدِّد في آخر السلسلة: الرفع لا يُحدث تشبعاً
+            const lim = actx.createDynamicsCompressor();
+            lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20;
+            lim.attack.value = 0.002; lim.release.value = 0.12;
+            lim.connect(finalDest);
+            dest = lim;
+        }
 
         for (const it of imageItems) {
             if (it.type !== 'video' || it.videoMuted) continue;
@@ -4500,7 +4749,8 @@ window.addEventListener('error', function (e) {
                 const src  = actx.createBufferSource();
                 src.buffer = vBuf;
                 const gain = actx.createGain();
-                gain.gain.value = Math.min(it.videoVolume, 1);
+                // v7.0: الشريط يصل إلى 200% (كان التصدير يقصّه عند 100%)
+                gain.gain.value = Math.min(it.videoVolume, 2) * (NORM ? normGain(vBuf, it.trimStart, it.trimEnd - it.trimStart) : 1);
                 src.connect(gain); gain.connect(dest);
                 const startAt = t0 + (it.startFrame / fps);
                 src.start(startAt, it.trimStart, it.trimEnd - it.trimStart);
@@ -4529,7 +4779,8 @@ window.addEventListener('error', function (e) {
             }
 
             const bgGain = actx.createGain();
-            const bgVol  = parseFloat(audioVolumeSlider.value) / 100;
+            const bgNorm = NORM ? normGain(audioBuffer, trimStart, playDuration) : 1;   // v7.0
+            const bgVol  = parseFloat(audioVolumeSlider.value) / 100 * bgNorm;
             const fIn    = parseFloat(document.getElementById('fadeInDuration').value) || 0;
             const fOut   = parseFloat(document.getElementById('fadeOutDuration').value) || 0;
 
@@ -4539,7 +4790,7 @@ window.addEventListener('error', function (e) {
 
             imageItems.forEach(it => {
                 if (it.type === 'video' && !it.videoMuted) {
-                    const duckVol = it.duckVolume !== undefined ? it.duckVolume : 0.15;
+                    const duckVol = (it.duckVolume !== undefined ? it.duckVolume : 0.15) * bgNorm;
                     if (duckVol < bgVol) {
                         const startAt = t0 + (it.startFrame / fps);
                         const endAt   = t0 + (it.endFrame / fps);
@@ -4578,7 +4829,9 @@ window.addEventListener('error', function (e) {
             const voicePlayDuration = vTrimEnd - vTrimStart;
 
             const voiceGain = actx.createGain();
-            const voiceVol  = parseFloat(voiceVolumeSlider.value) / 100;
+            // v7.0: مع التسوية تُحسب النسبة من القيمة الافتراضية 150% (أي 150% = -16 LUFS)
+            const voiceVol  = NORM ? (parseFloat(voiceVolumeSlider.value) / 150) * normGain(voiceBuffer, vTrimStart, voicePlayDuration)
+                                   : parseFloat(voiceVolumeSlider.value) / 100;
             const vFadeIn   = parseFloat(document.getElementById('voiceFadeIn').value) || 0;
             const vFadeOut  = parseFloat(document.getElementById('voiceFadeOut').value) || 0;
 
@@ -4602,7 +4855,7 @@ window.addEventListener('error', function (e) {
                 const outroSrc = actx.createBufferSource();
                 outroSrc.buffer = outroAudioBuffer;
                 const outroGain = actx.createGain();
-                outroGain.gain.value = outroVolume;
+                outroGain.gain.value = outroVolume * (NORM ? normGain(outroAudioBuffer, 0, 0) : 1);
                 outroSrc.connect(outroGain);
                 outroGain.connect(dest);
                 outroSrc.start(t0 + (outroStartFrame / fps));
@@ -5094,15 +5347,7 @@ window.addEventListener('error', function (e) {
         v('infoTextsVal', imageItems.filter(x => x.textSettings?.text?.trim()).length);
         v('infoExportsVal', typeof exportCount !== 'undefined' ? exportCount : 0);
 
-        let totalSec = 0;
-        imageItems.forEach(it => {
-            if (it.type === 'video') {
-                totalSec += Math.max(0, (it.trimEnd || it.videoEl?.duration || 0) - (it.trimStart || 0));
-            } else {
-                totalSec += (it.duration || 0);
-            }
-        });
-        if (outroVideo && outroVideo.duration) totalSec += outroVideo.duration;
+        const totalSec = projectSeconds(); // v6.8: حساب واحد للمدة في كل مكان
 
         v('infoDuration', totalSec > 0 ? fmtDuration(totalSec) : '—');
 
@@ -5300,7 +5545,8 @@ window.addEventListener('error', function (e) {
                     newsFontFamily:     item.newsFontFamily      || nd.newsFontFamily,
                     newsFontStyle:      item.newsFontStyle       || nd.newsFontStyle,
                     newsBgOpacity:      (typeof item.newsBgOpacity === 'number') ? item.newsBgOpacity : nd.newsBgOpacity,
-                    newsShadow:         item.newsShadow          || nd.newsShadow
+                    newsShadow:         item.newsShadow          || nd.newsShadow,
+                    lowerThird:         item.lowerThird          || null   // v7.0
                 });
             }
 
@@ -5364,6 +5610,7 @@ window.addEventListener('error', function (e) {
         renderTickerSchedBlocks();
         fps = parseInt(document.getElementById('exportFps')?.value) || 30;
         updateTickerPreview();
+        if (typeof renderSubList === 'function') renderSubList();   // v7.0
     }
 
     let projectDirty = false;
@@ -5384,7 +5631,9 @@ window.addEventListener('error', function (e) {
         'defaultTextPosition','defaultFontFamily','defaultFontStyle','defaultTextBgOpacity','defaultTextShadow',
         'defaultNewsType','defaultNewsLocation','defaultShowNewsType','defaultShowNewsLocation',
         'defaultNewsTextColor','defaultNewsTextSize','defaultNewsFontFamily','defaultNewsFontStyle',
-        'defaultNewsBgOpacity','defaultNewsShadow'
+        'defaultNewsBgOpacity','defaultNewsShadow',
+        'subText','subBurn','subSize','subCuesJson',   // v7.0: الترجمة النصية
+        'audioNormalize'                               // v7.0: تسوية علو الصوت
     ];
     function readProjectFields() {
         const out = {};
@@ -5458,7 +5707,8 @@ window.addEventListener('error', function (e) {
                     newsFontFamily:     item.newsFontFamily || 'IBM Plex Sans Arabic',
                     newsFontStyle:      item.newsFontStyle || 'bold',
                     newsBgOpacity:      (typeof item.newsBgOpacity === 'number') ? item.newsBgOpacity : 0.88,
-                    newsShadow:         item.newsShadow || 0
+                    newsShadow:         item.newsShadow || 0,
+                    lowerThird:         item.lowerThird || null   // v7.0
                 };
                 if (item.type === 'video') {
                     base.imgSrc       = '';
@@ -5964,10 +6214,13 @@ window.addEventListener('error', function (e) {
     function selectedBatch() {
         return Array.from(batchBox.querySelectorAll('input:checked')).map(i => getPresets().find(p => p.key === i.value)).filter(Boolean);
     }
+    // v6.8: مدة الملف المصدَّر كما يبنيها prepareTimeline: مجموع العناصر، ثم الأوترو كاملاً،
+    // أو ثانية في الآخر حين لا أوترو (تلاشي آخر عنصر نصف ثانية + نصف ثانية سوداء). كانت تنقص ثانية.
     function projectSeconds() {
-        let t = imageItems.reduce((s, it) => s + (it.type === 'video' ? Math.max(0, it.trimEnd - it.trimStart) : (it.duration || 0)), 0);
-        if (outroVideoFile) t += (outroVideo && outroVideo.duration) || (outroPreviewVideo && outroPreviewVideo.duration) || 0;
-        return t;
+        if (!imageItems.length) return 0;
+        let t = imageItems.reduce((s, it) => s + (it.type === 'video' ? Math.max(0, (it.trimEnd || 0) - (it.trimStart || 0)) : (it.duration || 0)), 0);
+        const od = outroVideoFile ? ((outroVideo && outroVideo.duration) || (outroPreviewVideo && outroPreviewVideo.duration) || 0) : 0;
+        return t + (od > 0 ? od : 1);
     }
     function mmss(sec) { sec = Math.round(sec); return ("" + (Math.floor(sec / 60)) + ":" + (String(sec % 60).padStart(2, '0')) + ""); }
     function updateBatchEstimate() {
@@ -6119,6 +6372,8 @@ window.addEventListener('error', function (e) {
             else el.value = val;
         });
         document.querySelectorAll('input[type="file"]').forEach(el => { el.value = ''; });
+        { const sc = document.getElementById('subCuesJson'); if (sc) sc.value = ''; }
+        renderSubList();
 
         fps = 30;
         setResolution(1920, 1080);
@@ -6310,7 +6565,7 @@ window.addEventListener('error', function (e) {
     // تطبيق القالب يغيّر الإعدادات الافتراضية (للعناصر الجديدة)، ومع الخيار يطبّق الأسلوب على العناصر الحالية أيضاً
     // دون أن يمسّ نصوصها أو نوع الخبر ومكانه. التطبيق خطوة واحدة في التراجع (Ctrl+Z).
     const TPL_KEY = 's24-studio-templates';
-    const TPL_SKIP = ['tickerText', 'audioTrimStart', 'audioTrimEnd', 'voiceTrimStart', 'voiceTrimEnd'];
+    const TPL_SKIP = ['tickerText', 'audioTrimStart', 'audioTrimEnd', 'voiceTrimStart', 'voiceTrimEnd', 'subText', 'subCuesJson'];
     const tplSelect = document.getElementById('tplSelect');
     const tplStatus = document.getElementById('tplStatus');
     function tplLoad() {
@@ -6434,6 +6689,545 @@ window.addEventListener('error', function (e) {
     document.getElementById('btnNewProject')?.addEventListener('click', resetProject);
     document.getElementById('btnNewProject2')?.addEventListener('click', resetProject);
     resetHistory();   // لقطة البداية
+
+    // ============================================================
+    // 📰 v7.0: مقالة إلى فيديو
+    // المصدر: خلاصة بلوجر نفسها برابط المقالة (?path=) — مجانية ولا تمس أي حصة.
+    // الخلاصة لا تسمح بالقراءة من نطاق آخر (CORS) فتُطلب بطريقة json-in-script كما في عدّاد الإشارات،
+    // وخادم صور بلوجر يسمح بها (Access-Control-Allow-Origin: *) فتُرسم الصور في الفيديو دون أن «يتلوّث» القماش.
+    // ما عولج بعد دراسة 150 مقالة حقيقية (17 ديسمبر 2026): روابط الموسوعة [[مصطلح|شرح]]، والصورة المكسورة
+    // [رابط_الصورة] والمكررة، ومقاطع يوتيوب والتغريدات (لا تدخل الفيديو)، وأرقام المراجع والجداول وصناديق
+    // الموسوعة وتذييل بلوجر، والسطر الأول الغامق الذي يبدأ بالمكان («فلوريدا – …»)، والمقالة بصورة واحدة.
+    // ============================================================
+    const ARTICLE_HOST = 'https://www.syria24.news';
+    const ARTICLE_SECTIONS = { '*A': 'عاجل', '*Sy': 'سوريا', '*L': 'محلي', '*P': 'سياسي', '*SW': 'سوريا والعالم', '*AN': 'عربي',
+        '*WN': 'أخبار العالم', '*E': 'اقتصاد', '*S': 'رياضة', '*M': 'منوعات', '*Z': 'تقارير', '*C': 'ثقافة', '*D': 'تعليم',
+        '*H': 'صحة', '*U': 'وثائق', '*DF': 'وثائقي' };
+    const ARTICLE_KB = ['zoom-in', 'pan-left', 'zoom-out', 'pan-right', 'pan-up', 'pan-down'];
+
+    // مسار المقالة من الرابط الملصق: يقبل www وبدونها وblogspot و?m=1 و#… ؛ يرفض غير مقالات الموقع
+    function articlePath(raw) {
+        let u;
+        try { u = new URL(String(raw || '').trim()); } catch (e) { return null; }
+        if (!/(^|\.)syria24\.news$|\.blogspot\.com$/i.test(u.hostname)) return null;
+        const p = decodeURIComponent(u.pathname);
+        return /^\/\d{4}\/\d{2}\/[^\/]+\.html$/.test(p) ? p : null;
+    }
+
+    // طلب json-in-script: سكربت مؤقت بدالة رد فريدة، مع مهلة
+    function articleJsonp(url, ms) {
+        return new Promise((resolve, reject) => {
+            const cb = '__s24art' + Date.now() + Math.floor(Math.random() * 1e6);
+            const s = document.createElement('script');
+            let done = false;
+            const finish = (err, val) => {
+                if (done) return; done = true;
+                clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove();
+                err ? reject(err) : resolve(val);
+            };
+            const t = setTimeout(() => finish(new Error('لا ردّ من الموقع — تحقق من الاتصال وأعد المحاولة.')), ms || 20000);
+            window[cb] = d => finish(null, d);
+            // بلوجر يرد 404 «Entry not found» لرابط لا مقالة له — والمتصفح لا يفرّق بينه وبين انقطاع الشبكة
+            s.onerror = () => finish(new Error('لم أجد مقالة منشورة بهذا الرابط (أو تعذّر الوصول إلى الموقع). انسخ الرابط من شريط العنوان في صفحة المقالة وأعد المحاولة.'));
+            s.src = url + (url.indexOf('?') > -1 ? '&' : '?') + 'callback=' + cb;
+            document.head.appendChild(s);
+        });
+    }
+
+    // [[مصطلح|شرح]] ← مصطلح، ومسافات موحّدة
+    function articleCleanText(t) {
+        return String(t || '')
+            .replace(/\[\[([^\[\]|]+)\|[^\[\]]*\]\]/g, '$1')
+            .replace(/\[\[([^\[\]]+)\]\]/g, '$1')
+            .replace(/\[\d+\]/g, '')
+            .replace(/\s+/g, ' ').trim();
+    }
+
+    // رابط صورة بلوجر بحجم 1600 ومفتاحها بلا الحجم (لحذف المكرر)
+    function articleImg(src) {
+        src = String(src || '').trim();
+        if (!/^https:\/\//i.test(src)) return null;              // [رابط_الصورة] وما شابه
+        const sized = src.replace(/\/(s|w)\d+(-[a-z0-9-]+)?\/(?=[^\/]+$)/i, '/s1600/');
+        return { url: sized, key: sized.replace('/s1600/', '/') };
+    }
+
+    // جمل قصيرة تصلح نصاً للقطة (حتى 150 حرفاً تقريباً)
+    function articleSentences(paras) {
+        const out = [];
+        paras.forEach(p => {
+            p.split(/(?<=[.!؟?])\s+/).forEach(s => {
+                s = s.trim();
+                if (s.length < 20) return;
+                // الجملة الطويلة: أولها حتى أقرب فاصلة (أو كلمة) قبل 150 حرفاً، وتُترك بقيتها —
+                // بقيتها وحدها تبدأ من منتصف الفكرة («بعدما…») فلا تصلح لقطة مستقلة
+                if (s.length > 170) {
+                    let cut = s.lastIndexOf('،', 150);
+                    if (cut < 60) cut = s.lastIndexOf(' ', 150);
+                    if (cut < 60) cut = 150;
+                    s = s.slice(0, cut).trim().replace(/[،,]$/, '') + '…';
+                }
+                out.push(s);
+            });
+        });
+        return out;
+    }
+
+    function articleParse(entry) {
+        const title = articleCleanText(entry.title && entry.title.$t);
+        const link = ((entry.link || []).find(l => l.rel === 'alternate') || {}).href || '';
+        const labels = (entry.category || []).map(c => c.term);
+        const doc = new DOMParser().parseFromString('<div>' + ((entry.content && entry.content.$t) || '') + '</div>', 'text/html');
+        const root = doc.body;
+        const notes = [];
+        const yt = root.querySelectorAll('iframe[src*="youtube"], iframe.BLOG_video_class').length;
+        const tw = root.querySelectorAll('blockquote.twitter-tweet').length;
+        if (yt) notes.push(yt + ' مقطع يوتيوب لا يدخل الفيديو (يوتيوب لا يسمح بذلك) — ارفعه بزر «+ فيديو» إن كان عندك ملفه');
+        if (tw) notes.push(tw + ' تغريدة لا تدخل الفيديو');
+        // الصور قبل حذف أي شيء، بترتيبها في المقالة، بلا مكسور ولا مكرر
+        const seen = new Set(), images = [];
+        let broken = 0;
+        root.querySelectorAll('img').forEach(im => {
+            const r = articleImg(im.getAttribute('src'));
+            if (!r) { broken++; return; }
+            if (seen.has(r.key)) return;
+            seen.add(r.key); images.push(r.url);
+        });
+        if (broken) notes.push(broken + ' صورة مكسورة الرابط في المقالة تُركت');
+        root.querySelectorAll('.blogger-post-footer, sup, aside, table, script, style, iframe, blockquote.twitter-tweet, figure, ' +
+            '.s24-enc-refs, .s24-aliases, .s24-ending, .s24-ending-divider, .s24-bio-infobox, .s24-enc-infobox, .s24-enc-note, ' +
+            '.s24-enc-hatnote, .s24-enc-seealso, .s24-enc-timeline, .s24-enc-data, .s24-enc-table-wrap, .s24-live-age').forEach(n => n.remove());
+        let paras = Array.from(root.querySelectorAll('p, li')).map(n => articleCleanText(n.textContent)).filter(t => t.length >= 20);
+        // المكان في أول سطر: «فلوريدا – …» (كلمتان أو ثلاث بلا أرقام قبل الشرطة)
+        let location = '';
+        if (paras.length) {
+            const m = /^([^\d–—\-:،.]{2,30}?)\s*[–—-]\s+(.+)$/.exec(paras[0]);
+            if (m && m[1].trim().split(/\s+/).length <= 3) { location = m[1].trim(); paras[0] = m[2]; }
+        }
+        const code = Object.keys(ARTICLE_SECTIONS).find(k => labels.indexOf(k) > -1);
+        return { title, link, images, paras, sentences: articleSentences(paras), location,
+                 section: code ? ARTICLE_SECTIONS[code] : '', notes };
+    }
+
+    function articleSlideCount(a) {
+        const want = document.getElementById('articleSlides').value;
+        const textMax = a.sentences.length + 1;
+        if (want !== 'auto') return Math.max(1, Math.min(parseInt(want, 10) || 4, textMax));
+        return Math.max(1, Math.min(a.images.length > 1 ? Math.min(a.images.length, 6) : 4, textMax, 6));
+    }
+
+    // نصوص اللقطات بلا ذكاء اصطناعي: العنوان ثم أول الجمل
+    function articleTexts(a, n) {
+        return [a.title].concat(a.sentences.slice(0, n - 1));
+    }
+
+    // نصوص اللقطات وعناوين الشريط ونص التعليق من Gemini (رد JSON) — أي خلل ⇒ null فيُكمل بلا ذكاء اصطناعي
+    async function articleAI(a, n) {
+        const body = a.paras.join('\n').slice(0, 12000);
+        const prompt = 'أنت محرر فيديو في موقع «سوريا 24» الإخباري. من المقالة التالية فقط، بلا أي معلومة من خارجها، اكتب:\n' +
+            '1) slides: مصفوفة من ' + n + ' نصوص قصيرة لفيديو إخباري، كل نص جملة واحدة لا تزيد على 90 حرفاً، الأول عنوان جذاب للخبر، والبقية أهم الوقائع بالترتيب.\n' +
+            '2) ticker: من 2 إلى 4 عناوين قصيرة لشريط الأخبار مفصولة بالرمز ★.\n' +
+            '3) narration: نص تعليق صوتي متصل بالعربية الفصحى من 45 إلى 80 كلمة، يُقرأ في نحو ' + Math.round(n * 6) + ' ثانية.\n' +
+            'بلا رموز تعبيرية ولا علامات تنصيص زائدة ولا ترقيم. أرجع JSON فقط بالمفاتيح slides وticker وnarration.\n\n' +
+            'العنوان: ' + a.title + '\n' + (a.location ? 'المكان: ' + a.location + '\n' : '') + 'النص:\n' + body;
+        try {
+            const data = await callGeminiAPI(getModel('geminiTextModel', 's24_gemini_text_model', GEMINI_TEXT_MODEL_DEFAULT),
+                { contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } });
+            const raw = geminiText(data).replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+            const j = JSON.parse(raw);
+            const slides = (Array.isArray(j.slides) ? j.slides : []).map(articleCleanText).filter(Boolean).slice(0, n);
+            if (slides.length < Math.min(2, n)) throw new Error('ردّ ناقص');
+            return { slides, ticker: articleCleanText(j.ticker || ''), narration: articleCleanText(j.narration || '') };
+        } catch (e) {
+            addLog('⚠️', 'تعذّر الاختصار بالذكاء الاصطناعي: ' + (e && e.message || e) + ' — استُعملت جمل المقالة نفسها.');
+            return null;
+        }
+    }
+
+    async function articleFetchImages(urls, onEach) {
+        const files = [];
+        for (let i = 0; i < urls.length; i++) {
+            try {
+                const r = await fetch(urls[i], { mode: 'cors' });
+                if (!r.ok) throw new Error(r.status);
+                const b = await r.blob();
+                if (!/^image\//.test(b.type)) throw new Error(b.type);
+                files.push(new File([b], 'S24News_article_' + (i + 1) + '.' + (b.type.split('/')[1] || 'jpg'), { type: b.type }));
+            } catch (e) { addLog('⚠️', 'تعذّر تحميل صورة من المقالة (' + (i + 1) + '): ' + (e && e.message || e)); }
+            if (onEach) onEach(i + 1, urls.length);
+        }
+        return files;
+    }
+
+    function articleSetThumbnail(file) {
+        const r = new FileReader();
+        r.onload = ev => {
+            const img = new Image();
+            img.onload = () => {
+                thumbnailDataUrl = ev.target.result;
+                loadedThumbnail = img;
+                document.getElementById('thumbnailPreviewImg').src = thumbnailDataUrl;
+                document.getElementById('thumbnailPreviewBox').style.display = 'block';
+                updateSidebarInfo();
+            };
+            img.src = ev.target.result;
+        };
+        r.readAsDataURL(file);
+    }
+
+    let articleBusy = false;
+    async function articleToProject() {
+        if (articleBusy || isExporting) return;
+        const st = document.getElementById('articleStatus');
+        const btn = document.getElementById('btnArticleFetch');
+        const say = (txt, color) => { st.textContent = txt; st.style.color = color || ''; };
+        const path = articlePath(document.getElementById('articleUrl').value);
+        if (!path) { say('⚠️ الصق رابط مقالة من syria24.news بالشكل: https://www.syria24.news/2026/12/....html', '#e0a020'); return; }
+        const replace = document.getElementById('articleMode').value === 'replace';
+        if (replace && imageItems.length && !confirm('ستُستبدل عناصر المشروع الحالية (' + imageItems.length + ') بصور المقالة. يمكنك التراجع بزر ↶. متابعة؟')) return;
+        articleBusy = true; btn.disabled = true;
+        try {
+            say('⏳ جاري جلب المقالة…', '#888');
+            const d = await articleJsonp(ARTICLE_HOST + '/feeds/posts/default?alt=json-in-script&max-results=1&path=' + encodeURIComponent(path));
+            const entry = d && d.feed && d.feed.entry && d.feed.entry[0];
+            const entryPath = entry && articlePath(((entry.link || []).find(l => l.rel === 'alternate') || {}).href);
+            if (!entry || entryPath !== path) throw new Error('لم أجد مقالة بهذا الرابط في الموقع. تأكد من الرابط (وأنها منشورة لا مسودة).');
+            const a = articleParse(entry);
+            if (!a.images.length) throw new Error('المقالة بلا صور صالحة. أضف صوراً بزر «+ صور» ثم أعد المحاولة، أو اختر «إضافة بعد العناصر الحالية».');
+            const n = articleSlideCount(a);
+            let texts = articleTexts(a, n), ai = null;
+            if (document.getElementById('articleUseAI').checked) {
+                say('✨ Gemini يختصر المقالة…', '#888');
+                ai = await articleAI(a, n);
+                if (ai) texts = ai.slides;
+            }
+            const useImgs = a.images.slice(0, Math.max(1, Math.min(a.images.length, texts.length)));
+            const files = await articleFetchImages(useImgs, (i, t) => say('⏳ تحميل الصور ' + i + ' من ' + t + '…', '#888'));
+            if (!files.length) throw new Error('تعذّر تحميل صور المقالة. أعد المحاولة بعد قليل.');
+            if (replace && imageItems.length) {
+                if (typeof lpRunning !== 'undefined' && lpRunning) lpStop();
+                closeDetail();
+                imageItems = [];
+            }
+            const start = imageItems.length;
+            // لقطة لكل نص؛ الصور تتكرر بالترتيب إن قلّت، وكل تكرار بحركة كاميرا مختلفة
+            await addImageFiles(texts.map((_, i) => files[i % files.length]));
+            const added = imageItems.slice(start);
+            added.forEach((it, i) => {
+                const t = texts[i] || '';
+                it.textSettings.text = t;
+                it.duration = Math.max(4, Math.min(10, Math.round(t.length / 14) + 2));
+                if (files.length < texts.length || it.kenBurns === 'none') it.kenBurns = ARTICLE_KB[i % ARTICLE_KB.length];
+                if (a.location) { it.newsLocation = a.location; it.showNewsLocation = true; }
+                if (a.section)  { it.newsType = a.section; it.showNewsType = i === 0; }
+            });
+            if (!tickerScheduleEnabled) {
+                tickerTextInput.value = (ai && ai.ticker) || a.title;
+                updateTickerPreview();
+            }
+            if (ai && ai.narration) {
+                const tts = document.getElementById('ttsText');
+                if (tts) tts.value = ai.narration;
+            }
+            if (start === 0) articleSetThumbnail(files[0]);
+            renderMediaGrid();
+            updateTotalDuration();
+            updateSidebarInfo();
+            markDirty();
+            const msg = '✅ جهز المشروع من «' + a.title + '»: ' + added.length + ' لقطات من ' + files.length + ' صورة' +
+                (ai ? '، بنصوص Gemini' + (ai.narration ? ' ونص تعليق جاهز في تبويب الصوت (اضغط «🎙️ توليد»)' : '') : '') + '.' +
+                (a.notes.length ? ' ملاحظة: ' + a.notes.join('، ') + '.' : '');
+            say(msg, 'var(--green)');
+            addLog('📰', 'مقالة إلى فيديو: ' + a.title + ' (' + added.length + ' لقطات).');
+        } catch (e) {
+            say('❌ ' + (e && e.message || e), 'var(--accent)');
+        } finally {
+            articleBusy = false; btn.disabled = false;
+        }
+    }
+    document.getElementById('btnArticleFetch')?.addEventListener('click', articleToProject);
+    document.getElementById('articleUrl')?.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); articleToProject(); } });
+
+    // ============================================================
+    // 🪪 v7.0: الثلث السفلي + 💬 الترجمة النصية — رسمهما على القماش
+    // ترتيب أسفل الإطار من الأسفل للأعلى: الشريط ← الترجمة ← نص العنصر (إن كان في الأسفل) ← الثلث السفلي.
+    // كل إطار: frameSubtitle() تحسب كتلة الترجمة وتحجز ارتفاعها (subReserve) قبل رسم النص،
+    // وdrawText تسجّل أعلى صندوقها (frameTextTop) ليصعد الثلث السفلي فوقه بدل أن يغطيه.
+    // ============================================================
+    // var لا let: renderFrame قد تُستدعى قبل وصول التنفيذ إلى هذا السطر (المعاينة عند الفتح)
+    var subReserve = 0, frameTextTop = null, frameSub = null, previewOrExportTime_ = 0;
+
+    function lowerThirdOf(item) {
+        return Object.assign({ on: false, name: '', role: '', start: 0.6, dur: 5 }, item && item.lowerThird || {});
+    }
+
+    // قاعدة أسفل الإطار: فوق الهامش والمنطقة الآمنة والشريط السفلي
+    function bottomBase() {
+        const ins = getSafeInsets();
+        const tickerH = getTickerHeight();
+        const tickerBottom = document.getElementById('tickerPosition').value === 'bottom' && tickerH > 0;
+        return OUT_H - lu(57.6) - ins.bottom - (tickerBottom ? tickerH + lu(10) : 0);
+    }
+
+    function wrapLines(text, maxW) {
+        const words = String(text).split(/\s+/).filter(Boolean), lines = [];
+        let line = '';
+        words.forEach(w => {
+            const t = line ? line + ' ' + w : w;
+            if (line && ctx.measureText(t).width > maxW) { lines.push(line); line = w; } else line = t;
+        });
+        if (line) lines.push(line);
+        return lines;
+    }
+
+    function easeOut(t) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3); }
+
+    function drawLowerThird(item, localSec, visibleSec, alphaMul) {
+        const lt = item && item.lowerThird;
+        if (!lt || !lt.on || !(String(lt.name || '').trim() || String(lt.role || '').trim())) return;
+        const start = +lt.start || 0;
+        const end = (+lt.dur > 0) ? start + (+lt.dur) : visibleSec;
+        if (localSec < start || localSec >= end) return;
+        const IN = 0.35, OUT = 0.35;
+        const pIn = easeOut((localSec - start) / IN);
+        const pOut = (+lt.dur > 0) ? Math.min(1, (end - localSec) / OUT) : 1;
+        const a = Math.max(0, Math.min(1, pIn * pOut)) * (alphaMul == null ? 1 : alphaMul);
+        if (a <= 0) return;
+
+        const ins = getSafeInsets();
+        const sideM = lu(57.6) + ins.side;
+        const logoPos = document.getElementById('logoPosition')?.value || 'top-right';
+        const right = !(loadedLogo && logoPos === 'bottom-right');      // يبتعد عن الشعار إن كان أسفل اليمين
+        const nameSize = lu(44), roleSize = lu(30), padX = lu(22), padY = lu(10), bar = lu(9);
+        const name = String(lt.name || '').trim(), role = String(lt.role || '').trim();
+
+        ctx.save();
+        ctx.direction = 'rtl';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold ' + nameSize + 'px "IBM Plex Sans Arabic", sans-serif';
+        const nameW = name ? ctx.measureText(name).width + padX * 2 : 0;
+        ctx.font = roleSize + 'px "IBM Plex Sans Arabic", sans-serif';
+        const roleW = role ? ctx.measureText(role).width + padX * 2 : 0;
+        const nameH = name ? nameSize + padY * 2 : 0, roleH = role ? roleSize + padY * 2 : 0;
+        const maxW = OUT_W - sideM * 2 - bar;
+        const boxW = Math.min(maxW, Math.max(nameW, roleW));
+
+        let bottom = bottomBase() - subReserve;
+        if (frameTextTop !== null && frameTextTop - lu(14) < bottom) bottom = frameTextTop - lu(14);
+        const top = bottom - nameH - roleH;
+        const slide = (1 - pIn) * lu(60);
+        const edge = right ? OUT_W - sideM + slide : sideM - slide;      // الحافة الخارجية (عند الشريط الأخضر)
+        const dir = right ? -1 : 1;
+
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#77bd1d';                                       // أخضر الهوية
+        ctx.fillRect(right ? edge - bar : edge, top, bar, nameH + roleH);
+        const inner = right ? edge - bar : edge + bar;
+        if (name) {
+            const w = Math.min(maxW, nameW);
+            ctx.fillStyle = 'rgba(12,14,22,0.9)';
+            ctx.fillRect(right ? inner - w : inner, top, w, nameH);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold ' + nameSize + 'px "IBM Plex Sans Arabic", sans-serif';
+            ctx.textAlign = right ? 'right' : 'left';
+            ctx.fillText(name, inner + dir * padX, top + nameH / 2, w - padX * 2);
+        }
+        if (role) {
+            const w = Math.min(maxW, roleW);
+            ctx.fillStyle = 'rgba(255,255,255,0.94)';
+            ctx.fillRect(right ? inner - w : inner, top + nameH, w, roleH);
+            ctx.fillStyle = '#1a1a2e';
+            ctx.font = roleSize + 'px "IBM Plex Sans Arabic", sans-serif';
+            ctx.textAlign = right ? 'right' : 'left';
+            ctx.fillText(role, inner + dir * padX, top + nameH + roleH / 2, w - padX * 2);
+        }
+        ctx.restore();
+    }
+
+    // ---------- الترجمة النصية ----------
+    function subCues() {
+        try { const v = JSON.parse(document.getElementById('subCuesJson').value || '[]'); return Array.isArray(v) ? v : []; }
+        catch (e) { return []; }
+    }
+    function setSubCues(list, quiet) {
+        const el = document.getElementById('subCuesJson');
+        el.value = list.length ? JSON.stringify(list) : '';
+        renderSubList();
+        if (!quiet) { markDirty(); scheduleHistory(0); }
+        updateSidebarInfo();
+    }
+
+    // كتلة الترجمة للإطار الحالي — تُحسب قبل رسم النص لتحجز مكانها
+    function frameSubtitle(frameIdx) {
+        frameSub = null; subReserve = 0;
+        if (!document.getElementById('subBurn')?.checked) return;
+        const t = frameIdx / fps;
+        const cue = subCues().find(c => t >= c.start && t < c.end);
+        if (!cue || !String(cue.text || '').trim()) return;
+        const size = (parseFloat(document.getElementById('subSize').value) || 3.4) / 100 * layoutUnit();
+        const ins = getSafeInsets();
+        ctx.save();
+        ctx.font = 'bold ' + size + 'px "IBM Plex Sans Arabic", sans-serif';
+        ctx.direction = 'rtl';
+        const lines = wrapLines(String(cue.text).trim(), (OUT_W - (lu(57.6) + ins.side) * 2) * 0.92);
+        ctx.restore();
+        const lh = size * 1.45, pad = lu(10);
+        const h = lines.length * lh + pad * 2;
+        frameSub = { lines, size, lh, pad, bottom: bottomBase(), cue };
+        subReserve = h + lu(14);
+    }
+    function drawSubtitle() {
+        const f = frameSub;
+        if (!f) return;
+        ctx.save();
+        ctx.font = 'bold ' + f.size + 'px "IBM Plex Sans Arabic", sans-serif';
+        ctx.direction = 'rtl';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const total = f.lines.length * f.lh;
+        let y = f.bottom - f.pad - total;
+        // ظهور واختفاء ناعمان (0.15 ث) كي لا «ترمش» الجملة
+        const t = previewOrExportTime_;
+        const fade = Math.min(1, (t - f.cue.start) / 0.15, (f.cue.end - t) / 0.15);
+        ctx.globalAlpha = Math.max(0.15, Math.min(1, fade));
+        f.lines.forEach(line => {
+            const w = ctx.measureText(line).width + lu(24);
+            ctx.fillStyle = 'rgba(0,0,0,0.72)';
+            ctx.fillRect(OUT_W / 2 - w / 2, y, w, f.lh);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(line, OUT_W / 2, y + f.lh / 2 + f.size * 0.04);
+            y += f.lh;
+        });
+        ctx.restore();
+    }
+
+    // نص ← مقاطع قصيرة (حتى سطرين تقريباً) موزّعة على المدة بنسبة طولها، مع وقفة أطول بعد نهاية الجملة
+    function buildSubCues(text, startSec, totalSec) {
+        const words = articleCleanText(text).split(' ').filter(Boolean);
+        const chunks = [];
+        let cur = [];
+        const flush = () => { if (cur.length) { chunks.push(cur.join(' ')); cur = []; } };
+        words.forEach(w => {
+            cur.push(w);
+            const len = cur.join(' ').length;
+            if (/[.!؟?؛]$/.test(w) && len >= 18) flush();
+            else if (/[،,:]$/.test(w) && len >= 45) flush();
+            else if (len >= 72) flush();
+        });
+        flush();
+        if (!chunks.length || totalSec <= 0) return [];
+        const weight = c => c.length + (/[.!؟?؛]$/.test(c) ? 10 : /[،,:]$/.test(c) ? 4 : 0);
+        const sum = chunks.reduce((s, c) => s + weight(c), 0);
+        let t = startSec;
+        return chunks.map((c, i) => {
+            const d = totalSec * weight(c) / sum;
+            const cue = { start: +t.toFixed(2), end: +(i === chunks.length - 1 ? startSec + totalSec : t + d).toFixed(2), text: c.replace(/[،,]$/, '') };
+            t += d;
+            return cue;
+        });
+    }
+
+    function fmtSrtTime(sec) {
+        const ms = Math.max(0, Math.round(sec * 1000)), p = (n, l) => String(n).padStart(l || 2, '0');
+        return p(Math.floor(ms / 3600000)) + ':' + p(Math.floor(ms / 60000) % 60) + ':' + p(Math.floor(ms / 1000) % 60) + ',' + p(ms % 1000, 3);
+    }
+    function cuesToSrt(list, texts) {
+        return '\ufeff' + list.map((c, i) => (i + 1) + '\n' + fmtSrtTime(c.start) + ' --> ' + fmtSrtTime(c.end) + '\n' + (texts ? texts[i] : c.text) + '\n').join('\n');
+    }
+
+    function renderSubList() {
+        const box = document.getElementById('subList');
+        if (!box) return;
+        const list = subCues();
+        box.innerHTML = '';
+        if (!list.length) { box.innerHTML = '<div style="font-size:11px;color:#888;">لا ترجمة بعد.</div>'; return; }
+        list.forEach((c, i) => {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px;';
+            row.innerHTML = '<input type="number" step="0.1" min="0" style="width:72px" title="البداية (ث)"><input type="number" step="0.1" min="0" style="width:72px" title="النهاية (ث)"><input type="text" style="flex:1"><button type="button" class="hdr-btn" title="حذف السطر">✕</button>';
+            const [s, e, tx, del] = row.children;
+            s.value = c.start; e.value = c.end; tx.value = c.text;
+            const save = () => {
+                const l = subCues(); if (!l[i]) return;
+                l[i] = { start: Math.max(0, parseFloat(s.value) || 0), end: Math.max(0, parseFloat(e.value) || 0), text: tx.value };
+                if (l[i].end <= l[i].start) l[i].end = +(l[i].start + 1).toFixed(2);
+                document.getElementById('subCuesJson').value = JSON.stringify(l);
+                markDirty();
+            };
+            s.addEventListener('change', save); e.addEventListener('change', save); tx.addEventListener('input', save);
+            del.addEventListener('click', () => { const l = subCues(); l.splice(i, 1); setSubCues(l); });
+            box.appendChild(row);
+        });
+    }
+
+    (function initSubtitles() {
+        const st = document.getElementById('subStatus');
+        const say = (t, c) => { if (st) { st.textContent = t; st.style.color = c || ''; } };
+        document.getElementById('btnSubFromTts')?.addEventListener('click', () => {
+            const t = (document.getElementById('ttsText')?.value || '').trim();
+            if (!t) { say('⚠️ حقل نص التعليق الصوتي (تبويب الصوت) فارغ.', '#e0a020'); return; }
+            document.getElementById('subText').value = t;
+            say('');
+        });
+        document.getElementById('btnSubTime')?.addEventListener('click', () => {
+            const text = document.getElementById('subText').value.trim();
+            if (!text) { say('⚠️ اكتب نص الكلام أولاً.', '#e0a020'); return; }
+            let dur = 0, src = '';
+            if (voiceBuffer) {
+                const ts = parseFloat(document.getElementById('voiceTrimStart').value) || 0;
+                let te = parseFloat(document.getElementById('voiceTrimEnd').value) || voiceBuffer.duration;
+                if (te <= ts || te > voiceBuffer.duration) te = voiceBuffer.duration;
+                dur = te - ts; src = 'مدة التعليق الصوتي';
+            } else {
+                dur = Math.max(0, projectSeconds() - 1); src = 'مدة الفيديو (لا تعليق صوتي)';
+            }
+            if (dur <= 0.5) { say('⚠️ لا مدة بعد: أضف تعليقاً صوتياً أو صوراً أولاً.', '#e0a020'); return; }
+            const list = buildSubCues(text, 0, dur);
+            setSubCues(list);
+            say('✅ ' + list.length + ' سطراً على ' + dur.toFixed(1) + ' ثانية (' + src + '). شاهد المعاينة وعدّل الأوقات إن لزم.', 'var(--green)');
+            addLog('💬', 'تم توليد الترجمة النصية (' + list.length + ' سطراً).');
+        });
+        document.getElementById('btnSubClear')?.addEventListener('click', () => {
+            if (!subCues().length) return;
+            if (!confirm('مسح كل أسطر الترجمة؟ يمكنك التراجع بزر ↶.')) return;
+            setSubCues([]); say('');
+        });
+        document.getElementById('btnSubSrt')?.addEventListener('click', () => {
+            const list = subCues();
+            if (!list.length) { say('⚠️ لا ترجمة لتنزيلها.', '#e0a020'); return; }
+            downloadBlob(new Blob([cuesToSrt(list)], { type: 'application/x-subrip' }), 'S24News_' + fileStamp() + '_ar.srt');
+            say('⬇️ نزل ملف SRT العربي: ارفعه مع الفيديو في يوتيوب أو فيسبوك.', 'var(--green)');
+        });
+        document.getElementById('btnSubSrtEn')?.addEventListener('click', async e => {
+            const list = subCues();
+            if (!list.length) { say('⚠️ لا ترجمة لترجمتها.', '#e0a020'); return; }
+            const btn = e.currentTarget; btn.disabled = true;
+            say('⏳ Gemini يترجم إلى الإنجليزية…', '#888');
+            try {
+                const prompt = 'Translate each Arabic news subtitle line in this JSON array into concise, natural English for video subtitles. ' +
+                    'Keep the same number of items and the same order. Return only a JSON array of strings.\n' + JSON.stringify(list.map(c => c.text));
+                const data = await callGeminiAPI(getModel('geminiTextModel', 's24_gemini_text_model', GEMINI_TEXT_MODEL_DEFAULT),
+                    { contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } });
+                const arr = JSON.parse(geminiText(data).replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim());
+                if (!Array.isArray(arr) || arr.length !== list.length) throw new Error('عدد الأسطر في الرد لا يطابق الأصل — أعد المحاولة.');
+                downloadBlob(new Blob([cuesToSrt(list, arr.map(x => String(x || '').trim()))], { type: 'application/x-subrip' }), 'S24News_' + fileStamp() + '_en.srt');
+                say('⬇️ نزل ملف SRT الإنجليزي بالأوقات نفسها.', 'var(--green)');
+            } catch (err) {
+                say('❌ ' + (err && err.message || err), 'var(--accent)');
+            } finally { btn.disabled = false; }
+        });
+        document.getElementById('subCuesJson')?.addEventListener('change', renderSubList);
+        renderSubList();
+    })();
+
+    // v6.8: دليل «؟»
+    (function () {
+        const dlg = document.getElementById('helpDlg');
+        const btn = document.getElementById('btnHelp');
+        if (!dlg || !btn) return;
+        btn.addEventListener('click', () => { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
+        document.getElementById('helpClose')?.addEventListener('click', () => dlg.close());
+        dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    })();
 
 })();
 </script>
