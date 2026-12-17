@@ -26,8 +26,9 @@ function s24MarkActiveButton(header) {
 }
 
 // أزرار رأس القسم من تبويب «الأقسام» في لوحة 24 (17 ديسمبر 2026)
-// window.S24_HEADER_BTNS (من config.js): { '*Sy': [ { title, style: 'tiles' | 'list', items: [ { n: اسم التسمية, t: النص الظاهر } ] } ] }
-// يظهر في صفحة القسم نفسه وفي صفحة أيّ زر من أزراره، ويحلّ محل أزرار القالب في رأس الصفحة.
+// window.S24_HEADER_BTNS (من config.js): { '*Sy': [ { title, style: 'tiles' | 'list', only, also: [أسماء], items: [ { n: اسم التسمية, t: النص الظاهر, c: لون } ] } ] }
+// يظهر في صفحة القسم نفسه وفي صفحة أيّ زر من أزراره (أو اسم في also)، ويحلّ محل أزرار القالب في رأس الصفحة.
+// only: المجموعة لا تظهر إلا في صفحات أزرارها وفي صفحات also (مثل «الدوريات» في صفحة «كرة قدم» وصفحات الدوريات وحدها).
 // القسم الذي لا أزرار له في اللوحة لا يُمسّ (تبقى أزرار القالب احتياطاً). يُرجع true إن رسم شيئاً.
 function s24PanelButtons(header) {
     var all = window.S24_HEADER_BTNS || {};
@@ -38,7 +39,8 @@ function s24PanelButtons(header) {
     var code = null;
     Object.keys(all).some(function (k) {
         var hit = k === here || (all[k] || []).some(function (g) {
-            return g && Array.isArray(g.items) && g.items.some(function (it) { return it && it.n === here; });
+            return g && ((Array.isArray(g.items) && g.items.some(function (it) { return it && it.n === here; }))
+                || (Array.isArray(g.also) && g.also.indexOf(here) > -1));
         });
         if (hit) code = k;
         return hit;
@@ -47,7 +49,10 @@ function s24PanelButtons(header) {
     var tags = window.S24_TAGS || {}, br = window.S24_BRANCHES || {}, cc = window.S24_CATEGORY_COLORS || {};
     var secColor = (tags[code] && tags[code][2]) || '--sy-green';
     // لون الزر: لون القسم الرئيسي أو الفرع من اللوحة، ثم ألوان الكود، ثم لون القسم صاحب الرأس
-    function colorOf(n) {
+    // لون مكتوب للزر في اللوحة (c: #RRGGBB أو متغيّر --sy-…) يغلب الكل
+    function colorOf(n, c) {
+        if (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)) return c;
+        if (typeof c === 'string' && /^--[\w-]+$/.test(c)) return 'var(' + c + ')';
         if (tags[n] && tags[n][2]) return 'var(' + tags[n][2] + ')';
         if (br[n] && br[n].color) return 'var(' + br[n].color + ')';
         if (typeof cc[n] === 'string' && /^var\(/.test(cc[n])) return cc[n];
@@ -62,6 +67,8 @@ function s24PanelButtons(header) {
         if (!g || !Array.isArray(g.items)) return;
         var items = g.items.filter(function (it) { return it && typeof it.n === 'string' && it.n; });
         if (!items.length) return;
+        if (g.only && !items.some(function (it) { return it.n === here; })
+            && !(Array.isArray(g.also) && g.also.indexOf(here) > -1)) return;
         if (g.title) {
             var h = document.createElement('h3');
             h.className = 'sy-related-title';
@@ -76,7 +83,7 @@ function s24PanelButtons(header) {
             a.className = tiles ? 'sy-mosaic-item' : 'sy-related-btn';
             a.href = '/search/label/' + encodeURIComponent(it.n);
             if (tiles) {
-                a.style.setProperty('--mosaic-color', colorOf(it.n));
+                a.style.setProperty('--mosaic-color', colorOf(it.n, it.c));
                 var sp = document.createElement('span');
                 sp.className = 'sy-mosaic-text';
                 sp.textContent = textOf(it);

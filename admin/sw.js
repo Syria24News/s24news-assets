@@ -14,7 +14,7 @@
    متى أغيّر VERSION؟ عند تعديل هذا الملف، أو لإجبار حذف الكاش القديم كاملاً.
    (إضافة وحدة جديدة لا تتطلب ذلك، لكن يُستحسن إضافة ملفها إلى PRECACHE ليعمل دون اتصال من أول مرة.)
    ============================================================ */
-const VERSION = '2.5.10';
+const VERSION = '2.5.11';
 const SHELL = 's24-admin-shell-' + VERSION;
 const LIBS = 's24-admin-libs-v1';
 
@@ -31,6 +31,7 @@ const PRECACHE = [
   './js/sections.js',
   './js/stream.js',
   './js/help.js',
+  './js/header-buttons-seed.js',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];

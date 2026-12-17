@@ -1,5 +1,7 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 2.5 — 17 ديسمبر 2026: أزرار رأس القسم: لون للزر آخر السطر (#RRGGBB أو --sy-…)، وخانة «تظهر فقط في صفحات أزرارها»
+               مع «وأيضاً في» (only/also)، لمجموعات القالب الفرعية مثل «الدوريات» التي لا تظهر إلا في صفحاتها
    الإصدار 2.4 — 17 ديسمبر 2026: «أزرار رأس القسم» في نافذة القسم الرئيسي: مجموعات (عنوان + شكل + أسماء التسميات)
                تُحفظ في tags.<رمز>.buttons، وlabel-header.js يرسمها في رأس صفحة القسم بدل أزرار القالب
    الإصدار 2.3 — 15 ديسمبر 2026: نص دليل «طريقة العمل في الأقسام» انتقل إلى admin/js/help.js (المفتاح sections)،
@@ -29,7 +31,7 @@
 
    مستند واحد يقرؤه الموقع: site_settings/sections
      tags.<رمز>     = { short, full, custom, badge, color, desc, order, active }   ← أقسام رئيسية (*X)
-                      + buttons = [ { title, style: 'tiles'|'list', items: [ { n, t } ] } ] (2.4): أزرار رأس القسم
+                      + buttons = [ { title, style: 'tiles'|'list', only, also: [اسم], items: [ { n, t, c } ] } ] (2.4–2.5): أزرار رأس القسم
                       custom: اسم مخصّص اختياري · badge: استثناء الشارة ('' يتبع الجدول | short | full | custom)
      places         = { badge, header, tab, catlist, home } ← أيّ اسم يظهر في كل مكان (short | full | custom)
      branches.<اسم> = { color, parent, order, active, label }        ← فروع (تسميات عادية)؛ parent: رمز قسم أو اسم فرع (2.1)؛ label: الاسم الظاهر (2.2)
@@ -47,6 +49,7 @@
 import { db, $, esc, clean, fmtDate, toast, errText, smartLoad, commit,
   collection, doc, setDoc, serverTimestamp, deleteField } from './core.js';
 import { openHelp } from './help.js';
+import { HEADER_SEED } from './header-buttons-seed.js';
 
 const sectionsRef = () => doc(db, 'site_settings', 'sections');
 const CODE_RE = /^\*[A-Za-z]{1,4}$/;
@@ -215,6 +218,7 @@ const MARKUP = `
     <div class="card toolbar">
       <button class="btn btn-primary" id="scAddTag" type="button">+ قسم رئيسي</button>
       <button class="btn btn-primary" id="scAddBr" type="button">+ فرع</button>
+      <button class="btn" id="scSeedBtns" type="button" hidden>نسخ أزرار القالب</button>
       <span class="spacer"></span>
       <button class="btn" id="scReload" type="button">تحديث</button>
       <button class="btn" id="scHelpBtn" type="button" title="طريقة العمل في الأقسام" aria-label="طريقة العمل في الأقسام"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button>
@@ -457,7 +461,33 @@ export default {
       const s = swatchOf(color);
       return '<span class="sc-sw"' + (s ? ' style="background:' + s + '"' : ' title="لون القالب ' + esc(varName(color)) + '"') + '></span>';
     }
+    // الأقسام التي في HEADER_SEED ولا أزرار لها في اللوحة بعد (2.5)
+    function seedTodo() {
+      const tags = mergedTags();
+      return Object.keys(HEADER_SEED).filter((k) => tags[k] && !(Array.isArray(tags[k].buttons) && tags[k].buttons.length));
+    }
+    async function seedButtons() {
+      if (!defsReady()) { toast(DEFS_MSG, true); return; }
+      const todo = seedTodo();
+      if (!todo.length) return;
+      const tags = mergedTags();
+      if (!confirm('نسخ أزرار رؤوس الأقسام من القالب إلى اللوحة لهذه الأقسام:\n' +
+        todo.map((k) => (tags[k].short || k) + ' (' + k + ')').join('، ') +
+        '\n\nالأقسام التي لها أزرار في اللوحة لا تُمسّ. بعدها تظهر أزرار اللوحة بدل أزرار القالب، بالشكل نفسه.')) return;
+      const next = copy(), patch = { tags: {} };
+      todo.forEach((k) => {
+        const t = tags[k];
+        const base = next.tags[k] || { short: t.short, full: t.full, custom: t.custom || '', badge: t.badge || '',
+          desc: t.desc, color: t.color, order: t.order, active: t.active !== false };
+        next.tags[k] = Object.assign({}, base, { buttons: HEADER_SEED[k] });
+        patch.tags[k] = next.tags[k];
+      });
+      try { await persist(patch, next, 'نُسخت الأزرار. تصل إلى الزوار خلال 6 ساعات كحد أقصى.'); }
+      catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
+    }
+
     function render() {
+      $('scSeedBtns').hidden = !seedTodo().length;
       const tags = mergedTags();
       const br = data.branches;
       const nTags = Object.keys(tags).length, nNew = Object.keys(data.tags).filter((k) => !defs[k]).length;
@@ -647,7 +677,7 @@ export default {
     }
     /* ---- أزرار رأس القسم (2.4) ---- */
     function btnGroupHTML(g) {
-      const lines = (g.items || []).map((it) => it.n + (it.t ? ' = ' + it.t : '')).join('\n');
+      const lines = (g.items || []).map((it) => it.n + (it.t ? ' = ' + it.t : '') + (it.c ? ' ' + it.c : '')).join('\n');
       return '<div class="sc-bgrp">' +
         '<div class="sc-two">' +
           '<input class="input sc-bt" style="flex:1;min-width:160px" maxlength="' + NAME_MAX + '" placeholder="عنوان المجموعة (اختياري)" value="' + esc(g.title || '') + '">' +
@@ -658,6 +688,10 @@ export default {
           '<button class="btn btn-sm sc-bdel" type="button">حذف المجموعة</button>' +
         '</div>' +
         '<textarea class="input sc-bi" rows="5" placeholder="زر في كل سطر">' + esc(lines) + '</textarea>' +
+        '<label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+          '<input type="checkbox" class="sc-bo"' + (g.only ? ' checked' : '') + '> <span>تظهر فقط في صفحات أزرارها، وأيضاً في:</span>' +
+          '<input class="input sc-ba" style="flex:1;min-width:160px" placeholder="أسماء تفصلها فاصلة (اختياري)" value="' + esc((g.also || []).join('، ')) + '">' +
+        '</label>' +
       '</div>';
     }
     function renderBtnGroups(groups) {
@@ -669,17 +703,25 @@ export default {
       for (const box of $('scBtnGroups').querySelectorAll('.sc-bgrp')) {
         const seen = {}, items = [];
         box.querySelector('.sc-bi').value.split('\n').forEach((line) => {
+          // لون اختياري آخر السطر: #RRGGBB أو متغيّر القالب --sy-…
+          let c = '';
+          line = line.replace(/\s+(#[0-9a-fA-F]{6}|--[\w-]+)\s*$/, (all, v) => { c = v; return ''; });
           const i = line.indexOf('=');
           const n = clean(i > -1 ? line.slice(0, i) : line, NAME_MAX);
           const t = i > -1 ? clean(line.slice(i + 1), NAME_MAX) : '';
           if (!n || seen[n]) return;
           seen[n] = 1;
-          items.push(t && t !== n ? { n, t } : { n });
+          const it = { n };
+          if (t && t !== n) it.t = t;
+          if (c) it.c = c;
+          items.push(it);
         });
         if (!items.length) continue;
         if (items.length > BTN_ITEMS_MAX) return { error: 'المجموعة الواحدة تتسع لـ ' + BTN_ITEMS_MAX + ' زراً على الأكثر.' };
+        const also = box.querySelector('.sc-ba').value.split(/[,،\n]/).map((x) => clean(x, NAME_MAX)).filter(Boolean).slice(0, BTN_ITEMS_MAX);
         groups.push({ title: clean(box.querySelector('.sc-bt').value, NAME_MAX),
-          style: box.querySelector('.sc-bs').value === 'list' ? 'list' : 'tiles', items });
+          style: box.querySelector('.sc-bs').value === 'list' ? 'list' : 'tiles',
+          only: box.querySelector('.sc-bo').checked, also, items });
       }
       if (groups.length > BTN_GROUPS_MAX) return { error: 'الحد ' + BTN_GROUPS_MAX + ' مجموعات لكل قسم.' };
       return { groups };
@@ -970,6 +1012,7 @@ export default {
 
     /* ============ الأحداث ============ */
     $('scAddTag').addEventListener('click', () => openForm('tag'));
+    $('scSeedBtns').addEventListener('click', seedButtons);
     $('scAddBr').addEventListener('click', () => openForm('branch'));
     $('scReload').addEventListener('click', () => load(true));
     $('scHelpBtn').addEventListener('click', () => openHelp('sections'));
