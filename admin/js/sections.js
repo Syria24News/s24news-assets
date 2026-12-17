@@ -1,5 +1,7 @@
 /* ============================================================
    S24News — وحدة الأقسام في لوحة التحكم (admin/js/sections.js)
+   الإصدار 2.6 — 17 ديسمبر 2026: «استعادة الافتراضي» لا تمسّ أزرار رأس القسم: تعيد الاسم والوصف واللون والشارة والتشغيل فقط،
+               ولا تظهر إلا إن اختلف أحدها عن config.js (نسخ الأزرار وحده لا يجعل القسم «معدّلاً»)؛ وشارة «أزرار من اللوحة»
    الإصدار 2.5 — 17 ديسمبر 2026: أزرار رأس القسم: لون للزر آخر السطر (#RRGGBB أو --sy-…)، وخانة «تظهر فقط في صفحات أزرارها»
                مع «وأيضاً في» (only/also)، لمجموعات القالب الفرعية مثل «الدوريات» التي لا تظهر إلا في صفحاتها
    الإصدار 2.4 — 17 ديسمبر 2026: «أزرار رأس القسم» في نافذة القسم الرئيسي: مجموعات (عنوان + شكل + أسماء التسميات)
@@ -442,6 +444,17 @@ export default {
       });
       return out;
     }
+    // هل يختلف القسم الأصلي عن config.js في غير الأزرار والترتيب؟ (2.6) — القسم الجديد دائماً «معدّل»
+    const TAG_FIELDS = { short: '', full: '', custom: '', badge: '', desc: '', color: '', active: true };
+    function tagChanged(k) {
+      const v = data.tags[k];
+      if (!v) return false;
+      if (!defs[k]) return true;
+      // اللون يُقارن باسم المتغيّر: '--sy-syria' = '--sy-syria, #C0392B'
+      const norm = (f, x) => { x = String(x == null ? TAG_FIELDS[f] : x); return f === 'color' ? (varName(x) || x) : x; };
+      return Object.keys(TAG_FIELDS).some((f) => f in v && norm(f, v[f]) !== norm(f, defs[k][f]));
+    }
+    const hasBtns = (t) => Array.isArray(t && t.buttons) && t.buttons.length > 0;
     // الفروع كما يراها الموقع: الكود + تعديل اللوحة (1.8)
     function mergedBranches() {
       const out = {};
@@ -503,15 +516,16 @@ export default {
           const t = tags[k];
           const badge = t.active === false ? '<span class="badge b-off">موقوف</span>'
             : !t._def ? '<span class="badge b-new">جديد</span>'
-            : t._ovr ? '<span class="badge b-edit">معدّل</span>' : '<span class="badge b-def">افتراضي</span>';
+            : tagChanged(k) ? '<span class="badge b-edit">معدّل</span>' : '<span class="badge b-def">افتراضي</span>';
+          const btnBadge = hasBtns(t) ? ' <span class="badge b-def">أزرار من اللوحة</span>' : '';
           return '<div class="card sc-item' + (t.active === false ? ' sc-off' : '') + '">' + swHTML(t.color) +
-            '<div class="sc-main"><div class="sc-name">' + esc(t.short || k) + ' <span class="sc-code">' + esc(k) + '</span> ' + badge + '</div>' +
+            '<div class="sc-main"><div class="sc-name">' + esc(t.short || k) + ' <span class="sc-code">' + esc(k) + '</span> ' + badge + btnBadge + '</div>' +
             '<div class="sc-sub">' + esc(t.full || '') + (t.custom ? ' · مخصّص: ' + esc(t.custom) : '') +
               (t.badge ? ' · الشارة: ' + esc(NAME_KINDS[t.badge] || t.badge) : '') + (t.desc ? ' — ' + esc(t.desc) : '') + '</div></div>' +
             '<div class="sc-acts">' +
               '<button class="btn btn-sm" type="button" data-act="edit" data-kind="tag" data-key="' + esc(k) + '">تعديل</button>' +
               '<button class="btn btn-sm" type="button" data-act="toggle" data-kind="tag" data-key="' + esc(k) + '">' + (t.active === false ? 'تشغيل' : 'إيقاف') + '</button>' +
-              (t._ovr ? '<button class="btn btn-sm btn-danger" type="button" data-act="reset" data-kind="tag" data-key="' + esc(k) + '">' + (t._def ? 'استعادة الافتراضي' : 'حذف') + '</button>' : '') +
+              (tagChanged(k) ? '<button class="btn btn-sm btn-danger" type="button" data-act="reset" data-kind="tag" data-key="' + esc(k) + '">' + (t._def ? 'استعادة الافتراضي' : 'حذف') + '</button>' : '') +
             '</div></div>';
         }).join('');
 
@@ -824,11 +838,23 @@ export default {
     async function reset(kind, key) {
       const isDef = kind === 'tag' && defs[key];
       const isCode = kind === 'branch' && codeBr[key];
-      if (!confirm(isDef ? 'استعادة «' + key + '» كما في الإعداد الافتراضي؟'
-        : isCode ? 'استعادة فرع «' + key + '» كما في الكود؟' : 'حذف «' + key + '» من اللوحة؟')) return;
+      // 2.6: القسم الأصلي الذي له أزرار رأس قسم: تُحذف حقوله الأخرى وحدها وتبقى buttons
+      const keepBtns = isDef && hasBtns(data.tags[key]);
+      if (!confirm(isDef ? 'استعادة «' + key + '» كما في الإعداد الافتراضي؟\n\nيعود الاسم والوصف واللون والشارة كما في config.js، ويُشغَّل إن كان موقوفاً.' +
+            (keepBtns ? '\nأزرار رأس القسم لا تُمسّ.' : '')
+        : isCode ? 'استعادة فرع «' + key + '» كما في الكود؟'
+        : 'حذف «' + key + '» من اللوحة؟' + (kind === 'tag' && hasBtns(data.tags[key]) ? '\n\nتُحذف معه أزرار رأس القسم.' : ''))) return;
       const next = copy();
-      if (kind === 'tag') delete next.tags[key]; else delete next.branches[key];
-      const patch = kind === 'tag' ? { tags: { [key]: deleteField() } } : { branches: { [key]: deleteField() } };
+      let patch;
+      if (keepBtns) {
+        const del = {};
+        Object.keys(data.tags[key]).forEach((f) => { if (f !== 'buttons') del[f] = deleteField(); });
+        next.tags[key] = { buttons: data.tags[key].buttons };
+        patch = { tags: { [key]: del } };
+      } else {
+        if (kind === 'tag') delete next.tags[key]; else delete next.branches[key];
+        patch = kind === 'tag' ? { tags: { [key]: deleteField() } } : { branches: { [key]: deleteField() } };
+      }
       try { await persist(patch, next, isDef || isCode ? 'استُعيد الافتراضي.' : 'حُذف.'); } catch (e) { toast('تعذّر الحفظ: ' + errText(e), true); }
     }
 
