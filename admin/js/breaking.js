@@ -1,5 +1,7 @@
 /* ============================================================
    S24News — وحدة الخبر العاجل في لوحة التحكم (admin/js/breaking.js)
+   الإصدار 1.4 — 17 ديسمبر 2026 (نافذة «تمديد» فيها خيار «تغيير المدة»: المدة تُحسب من وقت النشر،
+     فيمكن تقصيرها أو تصحيحها بعد خطأ. كتابة واحدة كالتمديد، بلا تغيير في القواعد)
    الإصدار 1.3 — 15 ديسمبر 2026 (دليل الاستخدام انتقل من أعلى التبويب إلى زر «؟» في رأس اللوحة: admin/js/help.js، المفتاح breaking)
    الإصدار 1.2 — 19 أكتوبر 2026 (نقل إلى «هام»: زر في أخبار اللوحة ومقالات *A ينسخ الخبر إلى
      important_news/current بنص يُعاد صياغته، ووقت الخبر الأصلي، ومدة تبدأ من الآن (يوم افتراضياً)،
@@ -267,7 +269,7 @@ const MARKUP = `
           <label class="field"><span>أو الصق رابطاً من الموقع</span>
             <input class="input" id="brEUrl" type="url" dir="ltr" placeholder="https://www.syria24.news/...">
           </label>
-          <div class="hint">امسح الحقلين لفك الربط. المدة لا تتغير هنا: استخدم «تمديد» أو «إنهاء».</div>
+          <div class="hint">امسح الحقلين لفك الربط. المدة لا تتغير هنا: استخدم «تمديد / تغيير المدة» أو «إنهاء».</div>
           <div class="hint" id="brELive" hidden>هذا الخبر جاء من «خبر سريع» في التغطية الحية؛ تعديله هنا لا يغيّر نصه في التغطية.</div>
         </div>
       </div>
@@ -315,13 +317,19 @@ const MARKUP = `
   <dialog id="brDlgExt">
     <form method="dialog" novalidate>
       <div class="dlg-head">
-        <h2>تمديد الظهور</h2>
+        <h2 id="brXTitle">تمديد الظهور</h2>
         <button class="btn btn-sm" value="cancel" type="submit" formnovalidate>إغلاق</button>
       </div>
       <div class="dlg-body">
         <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="field" id="brXModeWrap"><span>ماذا تريد؟</span>
+            <div class="br-durs" role="radiogroup">
+              <label class="br-dur"><input type="radio" name="brXMode" value="add" checked><span>تمديد (إضافة)</span></label>
+              <label class="br-dur"><input type="radio" name="brXMode" value="set"><span>تغيير المدة</span></label>
+            </div>
+          </div>
           <div class="hint" id="brXNow"></div>
-          <div class="field"><span>أضف</span>${durChips('brXDur', DEFAULT_MIN)}</div>
+          <div class="field"><span id="brXDurLbl">أضف</span>${durChips('brXDur', DEFAULT_MIN)}</div>
           <label class="field" id="brXCustomWrap" hidden><span>ينتهي في (بتوقيت جهازك)</span>
             <input class="input" id="brXCustom" type="datetime-local">
           </label>
@@ -449,7 +457,7 @@ export default {
             : '<span class="hint">بلا رابط</span>') + '</td>' +
           '<td data-label="إجراءات"><div class="br-act">' +
             '<button class="btn btn-sm" data-act="edit" type="button">تعديل / ربط</button>' +
-            '<button class="btn btn-sm" data-act="ext" type="button">' + (st.on ? 'تمديد' : 'إعادة نشر') + '</button>' +
+            '<button class="btn btn-sm" data-act="ext" type="button">' + (st.on ? 'تمديد / تغيير المدة' : 'إعادة نشر') + '</button>' +
             (st.on ? '<button class="btn btn-sm btn-danger" data-act="end" type="button">إنهاء</button>' : '') +
             '<button class="btn btn-sm" data-act="imp" type="button">نقل إلى هام</button>' +
             '<button class="btn btn-sm btn-danger" data-act="del" type="button">حذف</button>' +
@@ -644,16 +652,36 @@ export default {
         url ? 'حُفظ الخبر (مرتبط بمقالة)' : 'حُفظ الخبر', () => Object.assign(it, prev));
     });
 
-    /* ============ تمديد / إعادة نشر ============ */
+    /* ============ تمديد / تغيير المدة / إعادة نشر ============ */
+    // «تمديد»: المدة تُضاف إلى وقت الانتهاء الحالي. «تغيير المدة» (1.4): تُحسب من وقت النشر،
+    // فتصحّح مدة اختيرت خطأً (أطول أو أقصر). الخبر المنتهي: «إعادة نشر» من الآن فقط.
+    function extMode() {
+      const r = root.querySelector('input[name="brXMode"]:checked');
+      return r && r.value === 'set' ? 'set' : 'add';
+    }
+    function extHint() {
+      const it = items()[extId];
+      if (!it) return;
+      const on = itemState(it, Date.now()).on;
+      const set = on && extMode() === 'set';
+      $('brXDurLbl').textContent = set ? 'المدة الصحيحة (من وقت النشر)' : on ? 'أضف' : 'المدة (من الآن)';
+      $('brXNow').textContent = !on
+        ? 'منتهٍ — سيعود إلى الشريط من الآن للمدة المختارة.'
+        : set
+          ? 'نُشر ' + fmtDate(Number(it.start)) + ' — ينتهي بعد المدة المختارة من وقت النشر (للتقصير أو التصحيح).'
+          : 'ينتهي حالياً ' + fmtDate(Number(it.end)) + ' — المدة المختارة تُضاف إلى ذلك.';
+      $('brXSave').textContent = set ? 'تغيير المدة' : on ? 'تمديد' : 'إعادة نشر';
+    }
+    root.querySelectorAll('input[name="brXMode"]').forEach((r) => r.addEventListener('change', extHint));
     function openExt(id) {
       const it = items()[id];
       if (!it) return;
       extId = id;
-      const now = Date.now();
-      const on = itemState(it, now).on;
-      $('brXNow').textContent = on
-        ? 'ينتهي حالياً ' + fmtDate(Number(it.end)) + ' — المدة المختارة تُضاف إلى ذلك.'
-        : 'منتهٍ — سيعود إلى الشريط من الآن للمدة المختارة.';
+      const on = itemState(it, Date.now()).on;
+      root.querySelector('input[name="brXMode"][value="add"]').checked = true;
+      $('brXModeWrap').hidden = !on;
+      $('brXTitle').textContent = on ? 'تمديد أو تغيير المدة' : 'إعادة نشر';
+      extHint();
       $('brXMsg').textContent = '';
       $('brDlgExt').showModal();
     }
@@ -662,8 +690,10 @@ export default {
       if (!it) return $('brDlgExt').close();
       const now = Date.now();
       const on = itemState(it, now).on;
-      const base = on ? Number(it.end) : now;
+      const set = on && extMode() === 'set';
+      const base = set ? Number(it.start) : on ? Number(it.end) : now;
       const end = chosenEnd('brXDur', 'brXCustom', base);
+      if (set && end && end <= now + 60000) { $('brXMsg').textContent = 'هذه المدة انتهت فعلاً منذ النشر — استخدم «إنهاء»'; return; }
       if (!end || end <= now + 60000) { $('brXMsg').textContent = 'اختر وقت انتهاء بعد دقيقة على الأقل من الآن'; return; }
       if (end > now + 7 * 24 * 3600000) { $('brXMsg').textContent = 'أقصى مدة 7 أيام من الآن'; return; }
       const prev = { start: it.start, end: it.end, hidden: it.hidden };
@@ -671,7 +701,7 @@ export default {
       it.end = end; it.hidden = false;
       if (!on) { it.start = now; f['items.' + extId + '.start'] = now; }
       $('brDlgExt').close();
-      await save(f, 'يظهر حتى ' + fmtDate(end), () => Object.assign(it, prev));
+      await save(f, (set ? 'تغيّرت المدة — يظهر حتى ' : 'يظهر حتى ') + fmtDate(end), () => Object.assign(it, prev));
     });
 
     /* ============ إنهاء / حذف ============ */
