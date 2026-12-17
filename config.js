@@ -248,6 +248,15 @@ window.S24_PLACES = window.S24_PLACES || {
       return r.json().then(function (j) { return fv({ mapValue: { fields: j.fields || {} } }) || {}; });
     }).then(function (d) {
       try { localStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), data: { tags: d.tags || {}, branches: d.branches || {}, places: d.places || {}, priority: Array.isArray(d.priority) ? d.priority : [], hidden: Array.isArray(d.hidden) ? d.hidden : null } })); } catch (e) {}
+      // أزرار رأس القسم (17 ديسمبر 2026): تُطبَّق من الجلب الجديد في الصفحة نفسها، لا من الصفحة التالية،
+      // فلا يرى الزائر الجديد (بلا كاش) أزرار القالب، ولا يبقى على أزرار قديمة. label-header.js يستمع للحدث ويعيد الرسم.
+      var hb = {}, tg = d.tags || {};
+      Object.keys(tg).forEach(function (k) {
+        var x = tg[k] || {};
+        if (/^\*[A-Za-z]{1,4}$/.test(k) && x.active !== false && Array.isArray(x.buttons) && x.buttons.length) hb[k] = x.buttons;
+      });
+      window.S24_HEADER_BTNS = hb;
+      try { document.dispatchEvent(new Event('s24:header-btns')); } catch (e) {}
     }).catch(function (e) { console.warn('[S24 sections] تعذّر الجلب', e); });
   } catch (e) {}
 })();
