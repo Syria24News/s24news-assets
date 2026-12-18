@@ -1,5 +1,5 @@
 /*!
- * bulletin.js — استوديو النشرة داخل الاستوديو (v7.1 — 18 ديسمبر 2026؛ v7.1.1: زر الاستماع ■؛ v7.2: الإخراج — البطاقات والعدّاد وشريط التقدّم)
+ * bulletin.js — استوديو النشرة داخل الاستوديو (v7.1 — 18 ديسمبر 2026؛ v7.1.1: زر الاستماع ■؛ v7.2: الإخراج — البطاقات والعدّاد وشريط التقدّم؛ v7.3: رفع مقاطع إلى المكتبة)
  * ─────────────────────────────────────────────────────────────────────────────
  * برنامج داخل الاستوديو: يختار المحرر عدة أخبار من الموقع (حتى 10)، فيصنع منها نشرة فيديو واحدة.
  * الخطوات: ① الأخبار ② الشكل ③ المراجعة ④ الصوت والإنشاء. والنتيجة مشروع عادي في الاستوديو
@@ -664,11 +664,51 @@
           '<button type="button" class="bn-mini" id="bnLibReload">↻ تحديث المكتبة</button>' +
           ((S.lib && !S.libErr) ? '<button type="button" class="bn-mini" id="bnLibImport" title="ينسخ المقاطع المجانية المفحوصة من Pixabay إلى Drive اللوحة (مرة واحدة)">📥 استيراد المكتبة إلى Drive</button>' : '') +
         '</div>' +
-        '<div style="font-size:11px;color:#999;line-height:1.7;margin-top:6px">المقاطع من Pixabay (رخصة مجانية للاستعمال التجاري بلا ذكر المصدر)، واختيرت فقط غير المسجلة في Content ID كي لا يُوقف يوتيوب الفيديو. الملفات تبقى في Drive اللوحة ولا تُنشر.</div>' +
+        // v7.3: مقاطع من مكتبة يوتيوب الصوتية — تنزّلها أنت من YouTube Studio ثم ترفعها إلى Drive اللوحة
+        '<div class="bn-row" style="margin-top:8px;margin-bottom:0">' +
+          '<a class="bn-mini" href="https://studio.youtube.com/channel/UC/music" target="_blank" rel="noopener" title="تفتح مكتبة يوتيوب الصوتية في قناتك (YouTube Studio)">🎵 فتح مكتبة يوتيوب</a>' +
+          ((S.lib && !S.libErr) ? '<button type="button" class="bn-mini" id="bnUpPick">📁 رفع إلى المكتبة</button>' : '') +
+        '</div>' + viewUpload() +
+        '<div style="font-size:11px;color:#999;line-height:1.7;margin-top:6px">مقاطع Pixabay اختيرت فقط غير المسجلة في Content ID. ومن مكتبة يوتيوب اختر فلتر «Attribution not required» (لا يحتاج ذكر المصدر)، ويوتيوب يضمن ألا تُطالَب بحقوق. الملفات تبقى في Drive اللوحة ولا تُنشر.</div>' +
       '</div></div>' +
       '<div class="bn-panel" style="margin-top:14px;text-align:center">' +
         '<button type="button" class="btn btn-primary" id="bnCreate" style="min-width:260px">🎬 إنشاء النشرة في الاستوديو</button>' +
         '<div style="font-size:11.5px;color:#999;margin-top:6px;line-height:1.7">تُستبدل عناصر المشروع الحالي (يمكنك التراجع بزر ↶). بعدها راجع المعاينة وصدّر كالمعتاد.</div></div>';
+  }
+
+  // نموذج الرفع: يظهر بعد اختيار الملف — النوع والاسم والمصدر
+  function viewUpload() {
+    var u = S.up;
+    if (!u) return '';
+    var kinds = SLOTS.map(function (x) { return '<option value="' + x.k + '"' + (u.kind === x.k ? ' selected' : '') + '>' + x.name + '</option>'; }).join('');
+    return '<div class="bn-panel" style="margin-top:8px;background:var(--card2)">' +
+      '<div style="font-size:12px;margin-bottom:6px">📁 ' + esc(u.file.name) + ' (' + (u.file.size / 1048576).toFixed(1) + ' ميغابايت)</div>' +
+      '<div class="bn-row"><select id="bnUpKind" style="width:auto">' + kinds + '</select>' +
+        '<input type="text" id="bnUpTitle" maxlength="80" placeholder="اسم يظهر في القائمة" value="' + esc(u.title) + '" style="flex:1;min-width:140px"></div>' +
+      '<div class="bn-row"><select id="bnUpSrc" style="flex:1">' +
+        '<option value="youtube"' + (u.source === 'youtube' ? ' selected' : '') + '>من مكتبة يوتيوب (لا يحتاج ذكر المصدر)</option>' +
+        '<option value="other"' + (u.source === 'other' ? ' selected' : '') + '>مصدر آخر مجاني تأكدت من رخصته</option></select></div>' +
+      '<div class="bn-row" style="margin-bottom:0"><button type="button" class="bn-mini" id="bnUpGo">⬆️ رفع</button>' +
+        '<button type="button" class="bn-mini" id="bnUpCancel">إلغاء</button></div></div>';
+  }
+  function uploadToLibrary() {
+    var u = S.up;
+    u.kind = $('bnUpKind').value; u.title = $('bnUpTitle').value.trim(); u.source = $('bnUpSrc').value;
+    if (!u.title) { say('اكتب اسماً للمقطع يظهر في القائمة.', 'warn'); return; }
+    S.busy = true; renderSteps(); say('⏳ رفع المقطع إلى Drive اللوحة…');
+    var fr = new FileReader();
+    fr.onload = function () {
+      gateway('st_audioUpload', [u.kind, u.file.name, fr.result, { title: u.title, source: u.source === 'youtube' ? 'YouTube Audio Library' : 'other' }], 180000)
+        .then(function (r) {
+          S.up = null; S.audioIds[r.kind] = r.id; saveAudioPrefs();
+          say('✅ رُفع «' + r.title + '» واختير في قائمة ' + (SLOTS.find(function (x) { return x.k === r.kind; }) || {}).name + '.', 'ok');
+          S.lib = null; loadLibrary(true);
+        })
+        .catch(function (e) { say('❌ ' + e.message, 'err'); })
+        .then(function () { S.busy = false; render(); });
+    };
+    fr.onerror = function () { S.busy = false; say('❌ تعذّر قراءة الملف.', 'err'); render(); };
+    fr.readAsDataURL(u.file);
   }
 
   var auditionEl = null, auditionKey = '';
@@ -699,6 +739,21 @@
     }
     if (t.id === 'bnLibReload') { S.lib = null; loadLibrary(true); render(); return; }
     if (t.id === 'bnLibImport') { importLibrary(); return; }
+    if (t.id === 'bnUpPick') {
+      var inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,audio/ogg,.mp3,.wav,.m4a,.ogg';
+      inp.onchange = function () {
+        var f = inp.files[0];
+        if (!f) return;
+        if (f.size > 20 * 1048576) { say('الملف أكبر من 20 ميغابايت.', 'warn'); return; }
+        S.up = { file: f, kind: 'background', source: 'youtube', title: f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 80) };
+        render();
+      };
+      inp.click();
+      return;
+    }
+    if (t.id === 'bnUpCancel') { S.up = null; render(); return; }
+    if (t.id === 'bnUpGo') { uploadToLibrary(); return; }
     if (t.id === 'bnTTS') { ttsAll(); return; }
     if (t.id === 'bnCreate') { create(); }
   }
