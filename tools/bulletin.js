@@ -142,7 +142,7 @@
     '.bn-warn{font-size:11.5px;color:#e0a020;line-height:1.7;margin-top:4px}' +
     '.bn-err{font-size:12px;color:var(--accent);line-height:1.7}' +
     '.bn-ok{color:var(--green)}' +
-    '.bn-audio{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:center;margin-bottom:8px}' +
+    '.bn-audio{display:grid;grid-template-columns:110px 1fr auto auto;gap:8px;align-items:center;margin-bottom:8px}' +
     '.bn-audio select{width:100%}' +
     'body.light-mode #bnOverlay{background:rgba(30,30,40,.45)}';
   document.head.appendChild(css);
@@ -339,6 +339,9 @@
     }
     if (S.step === 2) {
       if ((el = t.closest('[data-tpl]'))) {
+        if (el.getAttribute('data-tpl') === S.prefs.tpl) return;
+        var work = S.picked.filter(function (p) { return p.voice || p.edited; }).length;
+        if (work && !confirm('تغيير القالب يعيد نصوص المراجعة إلى نص الخبر الأصلي ويمسح الأصوات المولّدة (' + work + ' أخبار فيها عمل). متابعة؟')) return;
         S.prefs.tpl = el.getAttribute('data-tpl'); savePrefs();
         if (tpl().single && S.picked.length > 1) say('قالب «خبر واحد موسّع» يستعمل الخبر الأول فقط من قائمتك (' + S.picked.length + ' أخبار).', 'warn');
         resetDrafts(); render(); return;
@@ -442,7 +445,7 @@
   function stories() {
     return tpl().single ? S.picked.slice(0, 1) : S.picked;
   }
-  function resetDrafts() { S.picked.forEach(function (p) { p.slides = null; p.narration = null; p.voice = null; }); }
+  function resetDrafts() { S.picked.forEach(function (p) { p.slides = null; p.narration = null; p.voice = null; p.edited = false; }); }
   function resetVoices() { S.picked.forEach(function (p) { p.voice = null; }); }
 
   function slideCount(a) {
@@ -554,8 +557,8 @@
   }
   function onReviewInput(e) {
     var t = e.target, r;
-    if (t.hasAttribute('data-st')) { r = parseRef(t.getAttribute('data-st')); stories()[r[0]].slides[r[1]].text = t.value; }
-    if (t.hasAttribute('data-nar')) { var p = stories()[+t.getAttribute('data-nar')]; p.narration = t.value; p.voice = null; }
+    if (t.hasAttribute('data-st')) { r = parseRef(t.getAttribute('data-st')); stories()[r[0]].slides[r[1]].text = t.value; stories()[r[0]].edited = true; }
+    if (t.hasAttribute('data-nar')) { var p = stories()[+t.getAttribute('data-nar')]; p.narration = t.value; p.voice = null; p.edited = true; }
   }
   function onReviewChange() {}
 
@@ -591,6 +594,7 @@
           }
           var nar = A.articleCleanText(x.narration || '');
           if (nar) { p.narration = nar; p.voice = null; }
+          p.edited = true;
         });
         say(done ? '✅ صاغ Gemini نصوص ' + done + ' أخبار. راجعها وعدّل ما تريد.' : '⚠️ ردّ Gemini ناقص — بقيت نصوص الخبر الأصلية.', done ? 'ok' : 'warn');
       })
@@ -648,11 +652,12 @@
     var lib = SLOTS.map(function (s) {
       return '<div class="bn-audio"><div style="font-size:13px">' + s.name + '<div style="font-size:10.5px;color:#999">' + s.hint + '</div></div>' +
         '<select data-slot="' + s.k + '">' + slotOptions(s.k) + '</select>' +
-        '<button type="button" class="bn-mini" data-play="' + s.k + '" title="' + (auditionKey === s.k ? 'إيقاف' : 'استماع') + '">' + (auditionKey === s.k ? '■' : '▶') + '</button></div>';
+        '<button type="button" class="bn-mini" data-play="' + s.k + '" title="' + (auditionKey === s.k ? 'إيقاف' : 'استماع') + '">' + (auditionKey === s.k ? '■' : '▶') + '</button>' +
+        (S.audioIds[s.k] && !(S.audio[s.k] && S.audio[s.k].local) ? '<button type="button" class="bn-mini" data-rmlib="' + s.k + '" title="حذف هذا المقطع من المكتبة (إلى سلة Drive)">🗑️</button>' : '<span></span>') + '</div>';
     }).join('');
     var libNote = S.libBusy ? '⏳ جاري جلب المكتبة الصوتية من Drive…'
       : S.libErr ? '⚠️ ' + esc(S.libErr)
-      : (S.lib && !S.lib.length) ? 'المكتبة الصوتية في Drive فارغة. اضغط «📥 استيراد المكتبة إلى Drive» مرة واحدة (15 مقطعاً مجانياً مفحوصاً).' : '';
+      : (S.lib && !S.lib.length) ? 'المكتبة الصوتية في Drive فارغة. اضغط «📥 استيراد المكتبة إلى Drive» مرة واحدة (' + LIBRARY.length + ' مقطعاً مجانياً مفحوصاً).' : '';
     return '<div class="bn-cols"><div class="bn-panel"><h3>🎙️ التعليق الصوتي</h3>' +
         (o.narration
           ? '<div style="font-size:12.5px;line-height:1.8;margin-bottom:8px">' + voiced + ' من ' + list.length + ' أخبار لها صوت جاهز. الصوت: «' + esc(($('ttsVoice') || {}).value || 'Kore') + '» (يتغير من تبويب الصوت في الاستوديو).</div>' +
@@ -706,7 +711,7 @@
       gateway('st_audioUpload', [u.kind, u.file.name, fr.result, { title: u.title, source: u.source === 'youtube' ? 'YouTube Audio Library' : 'other' }], 180000)
         .then(function (r) {
           S.up = null; S.audioIds[r.kind] = r.id; saveAudioPrefs();
-          say('✅ رُفع «' + r.title + '» واختير في قائمة ' + (SLOTS.find(function (x) { return x.k === r.kind; }) || {}).name + '.', 'ok');
+          say((r.dup ? '✅ المقطع موجود في المكتبة من قبل («' + r.title + '»)، فلم يُكرَّر، واختير في قائمة ' : '✅ رُفع «' + r.title + '» واختير في قائمة ') + (SLOTS.find(function (x) { return x.k === r.kind; }) || {}).name + '.', 'ok');
           S.lib = null; loadLibrary(true);
         })
         .catch(function (e) { say('❌ ' + e.message, 'err'); })
@@ -740,6 +745,22 @@
         if (pb) { pb.textContent = '■'; pb.title = 'إيقاف'; }
         say('▶ ' + a.name + ' — اضغط ■ للإيقاف.', 'ok');
       }).catch(function (x) { if (auditionKey === k) auditionKey = ''; say('❌ ' + x.message, 'err'); });
+      return;
+    }
+    if ((el = t.closest('[data-rmlib]'))) {   // v7.5: حذف مقطع من المكتبة (يذهب إلى سلة Drive، يُستعاد خلال 30 يوماً)
+      var rk = el.getAttribute('data-rmlib'), rid = S.audioIds[rk];
+      var rf = (S.lib || []).find(function (f) { return f.id === rid; });
+      if (!rid || !rf) return;
+      if (!confirm('حذف «' + (rf.title || rf.name) + '» من المكتبة الصوتية؟\nيذهب إلى سلة Drive اللوحة، ويمكن استعادته من هناك خلال 30 يوماً.')) return;
+      if (auditionKey === rk) stopAudition();
+      S.busy = true; renderSteps(); say('⏳ حذف المقطع…');
+      gateway('st_audioDelete', [rid], 30000).then(function () {
+        delete S.audioIds[rk]; delete libCache[rid]; saveAudioPrefs();
+        say('🗑️ حُذف «' + (rf.title || rf.name) + '» من المكتبة (في سلة Drive).', 'ok');
+        S.lib = null; loadLibrary(true);
+      }).catch(function (x) {
+        say(/غير مسموحة/.test(x.message) ? '⚠️ الحذف يحتاج تحديث ملف Bulletin.gs في اللوحة (v7.5).' : '❌ ' + x.message, 'err');
+      }).then(function () { S.busy = false; render(); });
       return;
     }
     if (t.id === 'bnLibReload') { S.lib = null; loadLibrary(true); render(); return; }
@@ -784,6 +805,7 @@
     delete S.audio[k];
     if (t.value) S.audioIds[k] = t.value; else delete S.audioIds[k];
     saveAudioPrefs();
+    render();   // يظهر زر الحذف 🗑️ للمقطع المختار
   }
   function saveAudioPrefs() { try { localStorage.setItem(AUDIO_KEY, JSON.stringify({ ids: S.audioIds, bgVol: S.bgVol })); } catch (e) {} }
 
@@ -899,10 +921,27 @@
       var p = list[i++];
       p.voiceErr = '';
       say('🎙️ توليد تعليق الخبر ' + i + ' من ' + list.length + '…');
-      A.generateTTSWithAI(p.narration.trim(), voice).then(decode).then(function (b) { p.voice = b; })
+      ttsTry(p, voice, i, list.length, 0).then(decode).then(function (b) { p.voice = b; })
         .catch(function (e) { p.voiceErr = (e && e.message) || String(e); })
         .then(function () { render(); next(); });
     })();
+  }
+
+  // v7.5: حين يرفض Gemini لكثرة الطلبات ينتظر ويعيد وحده (20 ثم 40 ثم 60 ثانية)
+  function isRateLimit(e) { return /429|RESOURCE_EXHAUSTED|rate.?limit|quota|too many|كثرة الطلبات/i.test(String(e && e.message || e)); }
+  function ttsTry(p, voice, i, n, tries) {
+    return A.generateTTSWithAI(p.narration.trim(), voice).catch(function (e) {
+      if (!isRateLimit(e) || tries >= 3) throw e;
+      var wait = 20 * (tries + 1);
+      return new Promise(function (res) {
+        var left = wait;
+        (function tick() {
+          say('⏳ Gemini طلب التمهّل (كثرة الطلبات). إعادة محاولة الخبر ' + i + ' من ' + n + ' بعد ' + left + ' ثانية…', 'warn');
+          if (left-- <= 0) return res();
+          setTimeout(tick, 1000);
+        })();
+      }).then(function () { return ttsTry(p, voice, i, n, tries + 1); });
+    });
   }
 
   // ============================================================
@@ -990,7 +1029,38 @@
   // ============================================================
   // 🎬 الإنشاء: الصور ← عناصر الاستوديو بنصوصها وشاراتها ومددها، والصوت ← مسار واحد ممزوج
   // ============================================================
+  // v7.5: الحل من الأصل — معالج الصور (v3.35) يحفظ مع كل صورة للموقع نسخة _Video بلا شعار ولا رابط في Drive اللوحة.
+  // اسم صورة المقال: DDMMYYYY_S24News[_كلمات]_NNNN_S24.webp ← نبحث عن DDMMYYYY_S24News[_كلمات]_NNNN_Video.*
+  // لا توجد (صورة أقدم من الميزة، أو رُفعت بغير المعالج) ← مسح الشعار كما كان.
+  var videoCopyCache = {}, videoCopyOff = false;
+  function videoCopyBase(url) {
+    var name = String(url).split('?')[0].split('/').pop();
+    try { name = decodeURIComponent(name); } catch (e) {}
+    var m = /^(\d{8}_S24News(?:_[\p{L}\p{N}-]{1,50})?_\d{4})_S24\.(?:webp|jpe?g|png)$/iu.exec(name);
+    return m ? m[1] : '';
+  }
+  function fetchVideoCopy(url) {
+    var base = videoCopyBase(url);
+    if (!base || videoCopyOff) return Promise.resolve(null);
+    if (base in videoCopyCache) return Promise.resolve(videoCopyCache[base]);
+    return gateway('st_videoCopy', [base], 60000).then(function (v) {
+      if (!v || !v.b64) return (videoCopyCache[base] = null);
+      var bin = atob(v.b64), u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return (videoCopyCache[base] = new Blob([u], { type: v.mime || 'image/webp' }));
+    }).catch(function (e) {
+      if (/غير مسموحة|غير مربوط/.test(e.message)) videoCopyOff = true;   // اللوحة لم تُحدَّث بعد: لا نعيد السؤال لكل صورة
+      return null;
+    });
+  }
   function fetchImage(url, hide) {
+    if (hide) return fetchVideoCopy(url).then(function (b) {
+      if (b) { S.videoCopies = (S.videoCopies || 0) + 1; return b; }
+      return fetchSiteImage(url, true);
+    });
+    return fetchSiteImage(url, false);
+  }
+  function fetchSiteImage(url, hide) {
     return fetch(url, { mode: 'cors' }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.blob();
@@ -1135,6 +1205,13 @@
         });
         if (cards.rates) cardItem('rates', ratesDur);
         if (cards.end) cardItem('end', endDur);
+        // v7.5: بصمة التوقيت — الصوت ممزوج على هذه المدد وهذا المقاس، فأي تغيير بعدها يُنبَّه إليه
+        var sig = bnSig(), struct = bnStruct();
+        A.imageItems.forEach(function (it) {
+          if (!it.bulletin) return;
+          it.bulletin.dur = it.duration; it.bulletin.sig = sig; it.bulletin.struct = struct;
+          it.bulletin.size = [A.OUT_W, A.OUT_H]; it.bulletin.sizeKey = o.size;
+        });
         // الشريط: عناوين الأخبار
         if (o.ticker && typeof A.tickerScheduleEnabled !== 'undefined' && !A.tickerScheduleEnabled && typeof A.tickerTextInput !== 'undefined') {
           A.tickerTextInput.value = timing.map(function (x) { return x.p.title; }).join(' ★ ');
@@ -1185,6 +1262,8 @@
         A.markDirty();
         if (typeof A.scheduleHistory === 'function') A.scheduleHistory(0);
         var secs = total.toFixed(0);
+        if (S.videoCopies) log('🎬', S.videoCopies + ' صورة جاءت من «نسخة الفيديو» النظيفة في Drive (بلا مسح).');
+        S.videoCopies = 0;
         log('📺', 'استوديو النشرة: ' + timing.length + ' أخبار، ' + plan.length + ' لقطة' + (cards.intro || cards.rates || cards.end ? ' وبطاقات الإخراج' : '') + '، ' + secs + ' ثانية.');
         S.busy = false;
         var st = $('articleStatus');
@@ -1577,6 +1656,11 @@
     t = String(t || '').replace(/[^\p{L}\p{N}_ ]/gu, ' ').trim().replace(/\s+/g, '_');
     return t ? '#' + t : '';
   }
+  var TAG_PLACES = ['دمشق', 'ريف دمشق', 'حلب', 'حمص', 'حماة', 'اللاذقية', 'طرطوس', 'إدلب', 'دير الزور', 'الرقة', 'الحسكة', 'القامشلي',
+    'درعا', 'السويداء', 'القنيطرة', 'تدمر', 'منبج', 'عفرين', 'جبلة', 'بانياس', 'البوكمال', 'الميادين', 'دوما', 'جرمانا', 'الزبداني',
+    'السلمية', 'القصير', 'الباب', 'أعزاز', 'جرابلس', 'تل أبيض', 'رأس العين', 'سراقب', 'معرة النعمان', 'الجولان',
+    'بيروت', 'عمّان', 'عمان', 'بغداد', 'أنقرة', 'إسطنبول', 'القاهرة', 'الرياض', 'الدوحة', 'أبوظبي', 'دبي', 'طهران', 'القدس', 'غزة',
+    'واشنطن', 'نيويورك', 'موسكو', 'باريس', 'لندن', 'برلين', 'بروكسل', 'جنيف', 'بكين', 'كييف'];
   function storyLink(p) { return p.link || (p.path ? A.ARTICLE_HOST + p.path : ''); }
 
   // الفصول: الأول عند 0:00 (يضم الافتتاح)، وفصل لكل خبر؛ الأسعار والختام تُضم إلى آخر خبر.
@@ -1599,7 +1683,10 @@
       ? brandName() + ' | ' + shortText(ps[0].title, 100 - brandName().length - shortDate.length - 22) + ' وأخبار أخرى — ' + shortDate
       : shortText(ps[0].title, 100);
     var tags = ['سوريا24', 'أخبار_سوريا'];
-    ps.forEach(function (p) { [p.art.section, p.art.location].forEach(function (t) { if (t && t !== 'سوريا') tags.push(t); }); });
+    ps.forEach(function (p) {
+      if (p.art.section && p.art.section !== 'سوريا') tags.push(p.art.section);
+      if (TAG_PLACES.indexOf(p.art.location) > -1) tags.push(p.art.location);   // الأماكن المعروفة فقط، لا البلدات الصغيرة البعيدة
+    });
     tags = tags.map(hashTag).filter(function (t, i, a) { return t && a.indexOf(t) === i; }).slice(0, 8);
     var chapters = buildChapters(timing, total);
     var why = !chapters ? (n < 3 ? 'الفصول تحتاج 3 أخبار على الأقل.' : 'بعض الأخبار أقصر من 10 ثوانٍ، ويوتيوب يرفض الفصول حينها.') : '';
@@ -1702,7 +1789,7 @@
       var gr = g.createLinearGradient(0, H * 0.35, 0, H);
       gr.addColorStop(0, 'rgba(8,10,16,0)'); gr.addColorStop(0.45, 'rgba(8,10,16,0.78)'); gr.addColorStop(1, 'rgba(8,10,16,0.95)');
       g.fillStyle = gr; g.fillRect(0, H * 0.35, W, H * 0.65);
-      var side = W * 0.05, top = H * 0.06;
+      var side = W * 0.05, top = H * (tall ? 0.09 : 0.06);   // العمودي: تحت شريط أعلى التطبيقات
       // شارة البرنامج يميناً والتاريخ يساراً
       var label = ps.length > 1 ? brandName() : 'سوريا 24', ls = Math.round(44 * u);
       g.font = 'bold ' + ls + 'px ' + FONT;
@@ -1723,16 +1810,25 @@
       // عنوان الخبر الأول + «و4 أخبار أخرى»
       var ts = Math.round((tall ? 74 : 80) * u);
       g.font = 'bold ' + ts + 'px ' + FONT; g.textAlign = 'right';
-      var lines = wrapText(g, ps[0].title, W - side * 2, tall ? 4 : 2);
+      // في العمودي: أسفل الشاشة (نحو 25%) وجانبها الأيمن تغطيهما أزرار تيك توك وإنستغرام ويوتيوب شورتس،
+      // فيُكتب العنوان في الوسط بهامش 12% من الجانبين، وينتهي عند 70% من الارتفاع
+      var tside = tall ? W * 0.12 : side, tx = W - tside, bottomY = tall ? H * 0.70 : H - H * 0.07;
+      var lines = wrapText(g, ps[0].title, W - tside * 2, tall ? 4 : 2);
       var m = ps.length - 1, more = m === 1 ? 'وخبر آخر' : m === 2 ? 'وخبران آخران' : m > 2 ? 'و' + m + ' أخبار أخرى' : '';
-      var ms = Math.round(44 * u), y = H - H * 0.07 - (more ? ms * 2.2 : 0) - (lines.length - 1) * ts * 1.3;
+      var ms = Math.round(44 * u), y = bottomY - (more ? ms * 2.2 : 0) - (lines.length - 1) * ts * 1.3;
+      if (tall) {   // تعتيم إضافي خلف العنوان في الوسط
+        var g2 = g.createLinearGradient(0, y - ts * 2.2, 0, bottomY + ms);
+        g2.addColorStop(0, 'rgba(8,10,16,0)'); g2.addColorStop(0.3, 'rgba(8,10,16,0.7)'); g2.addColorStop(1, 'rgba(8,10,16,0.85)');
+        g.fillStyle = g2; g.fillRect(0, y - ts * 2.2, W, bottomY + ms * 1.2 - (y - ts * 2.2));
+        g.font = 'bold ' + ts + 'px ' + FONT;
+      }
       var col = sectionColor(ps[0].art && ps[0].art.section);
-      g.fillStyle = col; g.fillRect(W - side + 10 * u, y - ts * 0.55, 10 * u, ts * 1.3 * lines.length - ts * 0.2);
+      g.fillStyle = col; g.fillRect(tx + 10 * u, y - ts * 0.55, 10 * u, ts * 1.3 * lines.length - ts * 0.2);
       g.fillStyle = '#ffffff';
       g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 12 * u;
-      lines.forEach(function (ln, j) { g.fillText(ln, W - side, y + j * ts * 1.3); });
+      lines.forEach(function (ln, j) { g.fillText(ln, tx, y + j * ts * 1.3); });
       g.shadowBlur = 0;
-      if (more) { g.font = 'bold ' + ms + 'px ' + FONT; g.fillStyle = BRAND; g.fillText(more, W - side, H - H * 0.07); }
+      if (more) { g.font = 'bold ' + ms + 'px ' + FONT; g.fillStyle = BRAND; g.fillText(more, tx, bottomY); }
       return toBlob(k);
     });
   }
@@ -1772,6 +1868,82 @@
       if (typeof A.scheduleHistory === 'function') A.scheduleHistory(0);
       log('🏷️', anyOn ? 'أُخفيت الشارات من كل اللقطات.' : 'أُظهرت الشارات في كل اللقطات.');
       if (typeof A.statusDiv !== 'undefined') { A.statusDiv.textContent = anyOn ? '🏷️ أُخفيت الشارات من كل اللقطات' : '🏷️ ظهرت الشارات في كل اللقطات'; setTimeout(function () { A.statusDiv.textContent = ''; }, 2500); }
+    });
+  }
+
+  // ============================================================
+  // ⚠️ v7.5 — حارس التوقيت: صوت النشرة ممزوج على مدد اللقطات ومقاس الفيديو لحظة الإنشاء.
+  // أي تغيير بعدها (مدة لقطة، حذف أو إضافة أو نقل، المقاس) يُخرج الصوت والترجمة والفصول عن الصور، فيُنبَّه إليه.
+  // ============================================================
+  function bnTag(it) { return it.bulletin ? String(it.bulletin.card || it.bulletin.story) : 'x'; }
+  function bnStruct() { return A.imageItems.map(bnTag).join('|'); }
+  function bnSig() { return A.imageItems.map(function (it) { return bnTag(it) + ':' + (+it.duration).toFixed(2); }).join('|') + '@' + A.OUT_W + 'x' + A.OUT_H; }
+  function bnFirst() { return A.imageItems.find(function (it) { return it.bulletin && it.bulletin.sig; }); }
+
+  var grid = $('mediaGridPanel');
+  var warn = document.createElement('div');
+  warn.id = 'bnWarn';
+  warn.style.cssText = 'display:none;margin-bottom:10px;padding:10px 12px;border:1px solid #e0a020;border-radius:10px;background:rgba(224,160,32,.10);font-size:12.5px;line-height:1.8';
+  if (grid) grid.parentNode.insertBefore(warn, grid);
+  var dismissed = '';
+  function checkTiming() {
+    var b = bnFirst(), tb = $('btnBnOverlay');
+    if (tb) tb.style.display = b ? '' : 'none';
+    if (!b || A.isExporting || !A.voiceBuffer) { warn.style.display = 'none'; return; }
+    var sig = bnSig();
+    if (sig === b.bulletin.sig || sig === dismissed) { warn.style.display = 'none'; return; }
+    var why = [], btns = '';
+    var durs = A.imageItems.some(function (it) { return it.bulletin && it.bulletin.dur && Math.abs(it.duration - it.bulletin.dur) > 0.01; });
+    var size = b.bulletin.size && (b.bulletin.size[0] !== A.OUT_W || b.bulletin.size[1] !== A.OUT_H);
+    var struct = bnStruct() !== b.bulletin.struct;
+    if (durs) { why.push('مدة لقطة أو أكثر'); btns += '<button type="button" class="bn-mini" id="bnFixDur">↺ إرجاع المدد الأصلية</button> '; }
+    if (size) { why.push('مقاس الفيديو (البطاقات مرسومة بالمقاس الأول)'); btns += '<button type="button" class="bn-mini" id="bnFixSize">↺ إرجاع المقاس</button> '; }
+    if (struct) why.push('عدد اللقطات أو ترتيبها — استعمل ↶ تراجع، أو أعد «إنشاء النشرة»');
+    if (!why.length) { warn.style.display = 'none'; return; }
+    var key = why.join('|') + sig;
+    if (warn.getAttribute('data-k') !== key) {
+      warn.setAttribute('data-k', key);
+      warn.innerHTML = '⚠️ <b>صوت النشرة لم يعد مطابقاً للصور.</b> التعليق والموسيقى والترجمة مركّبة على التوقيت الأصلي، وتغيّر: ' + why.join('، ') + '.' +
+        '<div style="margin-top:6px">' + btns + '<button type="button" class="bn-mini" id="bnFixIgnore" title="إن كان التغيير مقصوداً">إخفاء التنبيه</button></div>';
+    }
+    warn.style.display = '';
+  }
+  warn.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.id === 'bnFixDur') {
+      A.imageItems.forEach(function (it) { if (it.bulletin && it.bulletin.dur) it.duration = it.bulletin.dur; });
+      if (typeof A.closeDetail === 'function') A.closeDetail();
+      A.renderMediaGrid(); A.updateTotalDuration(); A.updateSidebarInfo(); A.markDirty();
+      if (typeof A.scheduleHistory === 'function') A.scheduleHistory(0);
+      log('↺', 'أُرجعت مدد لقطات النشرة إلى توقيت صوتها.');
+    }
+    if (t.id === 'bnFixSize') { var b = bnFirst(); if (b) setSize(b.bulletin.sizeKey); }
+    if (t.id === 'bnFixIgnore') dismissed = bnSig();
+    checkTiming();
+  });
+  setInterval(checkTiming, 1000);
+
+  // ▬ v7.5 — العدّاد وشريط التقدّم بعد الإنشاء: تشغيل وإطفاء لكل النشرة بلا إعادة إنشاء
+  var tagsBtn = $('btnTagsAll');
+  if (tagsBtn) {
+    var ob = document.createElement('button');
+    ob.type = 'button'; ob.className = 'media-type-btn'; ob.id = 'btnBnOverlay';
+    ob.style.cssText = 'width:auto;padding:7px 14px;font-size:12px;display:none';
+    ob.title = 'إظهار أو إخفاء شريط التقدّم والعدّاد «2 من 5» في النشرة';
+    ob.textContent = '▬ العدّاد والشريط';
+    tagsBtn.parentNode.insertBefore(ob, tagsBtn.nextSibling);
+    ob.addEventListener('click', function () {
+      var its = A.imageItems.filter(function (it) { return it.bulletin; });
+      if (!its.length) return;
+      var p = its.some(function (it) { return it.bulletin.progress; }), c = its.some(function (it) { return it.bulletin.counter; });
+      // دورة: الاثنان ← الشريط فقط ← العدّاد فقط ← لا شيء ← الاثنان
+      var next = p && c ? [true, false] : p ? [false, true] : c ? [false, false] : [true, true];
+      its.forEach(function (it) { it.bulletin.progress = next[0]; it.bulletin.counter = next[1]; });
+      A.markDirty();
+      if (typeof A.scheduleHistory === 'function') A.scheduleHistory(0);
+      var msg = next[0] && next[1] ? 'شريط التقدّم والعدّاد ظاهران' : next[0] ? 'شريط التقدّم فقط' : next[1] ? 'العدّاد فقط' : 'أُخفي شريط التقدّم والعدّاد';
+      log('▬', msg + '.');
+      if (typeof A.statusDiv !== 'undefined') { A.statusDiv.textContent = '▬ ' + msg; setTimeout(function () { A.statusDiv.textContent = ''; }, 2500); }
     });
   }
 

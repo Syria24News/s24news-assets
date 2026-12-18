@@ -1873,7 +1873,8 @@ window.addEventListener('error', function (e) {
       <li><b>المكتبة الصوتية</b> في Drive اللوحة (مجلد S24News_Audio): مقاطع Pixabay مجانية اختيرت لأنها غير مسجلة في Content ID، فلا يوقف يوتيوب الفيديو. أول مرة: «📥 استيراد المكتبة إلى Drive». تقدر أيضاً تختار ملفاً من جهازك.</li>
       <li><b>إضافة مقطع من مكتبة يوتيوب:</b> «🎵 فتح مكتبة يوتيوب» يفتحها في YouTube Studio بحسابك. اختر فلتر «Attribution not required» ونزّل المقطع. ثم «📁 رفع إلى المكتبة»: اختر الملف، ونوعه (بداية، فاصل، ختام، خلفية)، واسماً يظهر في القائمة، ثم «⬆️ رفع». يصير في القائمة لكل المحررين ويُختار فوراً. الحد 20 ميغابايت (mp3 أو wav أو m4a أو ogg).</li>
       <li>مقاطع مكتبة يوتيوب مضمونة على يوتيوب فقط. يوتيوب لا يقول شيئاً عن فيسبوك وتيك توك، فالأسلم هناك مقاطع Pixabay.</li>
-      <li><b>إخفاء الشعار المطبوع</b> يملأ مكان شعار «سوريا 24» ورابط الموقع في صور المقالات من ألوان ما حولهما. على خلفية مزدحمة قد يظهر أثر ناعم؛ أطفئ المفتاح لخبر كهذا إن لم يعجبك.</li>
+      <li><b>إخفاء الشعار المطبوع:</b> أولاً يبحث الاستوديو في Drive اللوحة عن «نسخة الفيديو» النظيفة للصورة، وهي نسخة بلا شعار ولا رابط يحفظها معالج الصور (v3.35) مع كل «تحميل مع الشعار» ما دام مربع «🎬 نسخة للفيديو» مفعّلاً. إن وجدها استعملها كما هي، بلا أي أثر.</li>
+      <li>إن لم يجدها (صورة أقدم، أو رُفعت بغير المعالج) يملأ مكان الشعار والرابط من ألوان ما حولهما. على خلفية مزدحمة قد يظهر أثر ناعم؛ أطفئ المفتاح لخبر كهذا إن لم يعجبك.</li>
       <li><b>🏷️ الشارات</b> (فوق شبكة الصور): يظهر شارتي القسم والمكان في كل اللقطات، أو يخفيهما كلها، بضغطة.</li>
     </ul>
 
@@ -1885,8 +1886,13 @@ window.addEventListener('error', function (e) {
       <li><b>🎨 لون شارة القسم:</b> كل قسم بلونه في الموقع (العاجل أحمر). الأقسام الفاتحة (الأصفر والأخضر الفاقع) يُكتب عليها بالأسود كي تُقرأ.</li>
       <li><b>💱 الأسعار والطقس (مطفأ في البداية):</b> بطاقة 6 ثوانٍ قبل الختام: الدولار واليورو والليرة التركية في السوق (شراء ومبيع، بالليرة الجديدة، مع وقت آخر تحديث)، وطقس دمشق غداً. تُقرأ من ملفات الموقع نفسها (rates.json وweather.json)، فهي مثل صفحة الأسعار في الموقع تماماً. إن تعذّر جلبها تُحذف البطاقة وحدها وتكمل النشرة.</li>
       <li><b>🏁 بطاقة الختام:</b> أبرز العناوين بنقطة بلون قسم كل خبر، و«التفاصيل على syria24.news». 5 ثوانٍ، ونغمة الختام تحتها. فيديو الأوترو (إن رفعته) يأتي بعدها.</li>
-      <li>البطاقات صور عادية في شبكة الصور: تقدر تحذفها أو تغيّر مدتها. لكن إن غيّرت المدد فأعد الإنشاء من النشرة كي يبقى الصوت مطابقاً.</li>
-      <li>«حفظ المشروع» يحفظ البطاقات وألوان الشارات والعدّاد وشريط التقدّم مع اللقطات.</li>
+      <li>البطاقات صور عادية في شبكة الصور: تقدر تحذفها أو تغيّر مدتها. لكن صوت النشرة مركّب على التوقيت الأصلي.</li>
+      <li><b>تنبيه «صوت النشرة لم يعد مطابقاً»</b> (فوق شبكة الصور): يظهر إن غيّرت مدة لقطة، أو المقاس، أو حذفت أو نقلت لقطة. «↺ إرجاع المدد الأصلية» و«↺ إرجاع المقاس» يصلحانه بضغطة. أما الحذف والنقل فبـ ↶ تراجع، أو أعد «إنشاء النشرة» (الأصوات المولّدة محفوظة في الجلسة، فلا تُطلب من Gemini ثانية).</li>
+      <li><b>«▬ العدّاد والشريط»</b> (بجانب «🏷️ الشارات»): كل ضغطة تبدّل: الاثنان ← شريط التقدّم فقط ← العدّاد فقط ← لا شيء. بلا إعادة إنشاء.</li>
+      <li>«حفظ المشروع» يحفظ البطاقات وألوان الشارات والعدّاد وشريط التقدّم مع اللقطات، و<b>صوت النشرة كاملاً</b> (التعليق مع الموسيقى). الملف أكبر لذلك (نحو 4 ميغابايت لكل دقيقة صوت).</li>
+      <li>«↶ تراجع» بعد إنشاء النشرة يرجع مشروعك السابق بصوته هو، لا بصوت النشرة.</li>
+      <li>إن رفض Gemini توليد صوت لكثرة الطلبات، ينتظر الاستوديو ويعيد المحاولة وحده (حتى 3 مرات)، ويكتب العدّ التنازلي.</li>
+      <li><b>🗑️ بجانب مقطع في المكتبة:</b> يحذفه من المكتبة إلى سلة Drive اللوحة (يُستعاد منها خلال 30 يوماً). ورفع الملف نفسه مرتين لا يكرره.</li>
     </ul>
 
     <h3>حزمة النشر (خطوة «⑤ النشر»)</h3>
@@ -1899,6 +1905,7 @@ window.addEventListener('error', function (e) {
       <li><b>#️⃣ الوسوم:</b> #سوريا24 و#أخبار_سوريا وأقسام الأخبار وأماكنها، حتى 8 وسوم.</li>
       <li>كل النصوص قابلة للتعديل قبل «📋 نسخ». «📄 كل النصوص في ملف» ينزّلها في ملف واحد.</li>
       <li><b>🖼️ صورة الغلاف:</b> صور أول 4 أخبار في شبكة، وعنوان الخبر الأول كبيراً (يُقرأ في الصور الصغيرة)، وتصير صورة الغلاف في الاستوديو أيضاً. «⬇️ تنزيل صورة الغلاف» وارفعها في يوتيوب «الصورة المصغّرة».</li>
+      <li>في المقاس العمودي يُكتب العنوان في وسط الصورة لا أسفلها، لأن أسفل الشاشة وجانبها الأيمن تغطيهما أزرار تيك توك وإنستغرام وشورتس.</li>
       <li>إن غيّرت الأخبار أو ترتيبها، أعد «إنشاء النشرة» لتتجدد الأوقات والنصوص.</li>
     </ul>
 
@@ -1920,7 +1927,7 @@ window.addEventListener('error', function (e) {
 
     <h3>ما يضيع بلا تنبيه</h3>
     <ul>
-      <li><b>«حفظ المشروع» لا يحفظ الفيديوهات ولا الموسيقى ولا التعليق ولا الأوترو.</b> يحفظ الصور والنصوص والإعدادات والشعار والغلاف واسم المتحدث والترجمة فقط. احتفظ بملفاتك الأصلية لترفعها من جديد.</li>
+      <li><b>«حفظ المشروع» لا يحفظ الفيديوهات ولا الموسيقى الخلفية ولا الأوترو.</b> يحفظ الصور والنصوص والإعدادات والشعار والغلاف واسم المتحدث والترجمة و<b>التعليق الصوتي</b> (ومنه صوت النشرة كاملاً بموسيقاه). احتفظ بملفات الفيديو والموسيقى الأصلية لترفعها من جديد.</li>
       <li>«مشروع جديد» يفرغ كل شيء ولا يمكن التراجع عنه.</li>
       <li>التراجع (↶ أو Ctrl+Z) يحفظ 50 خطوة، ويُمسح عند فتح مشروع أو بدء مشروع جديد.</li>
       <li>إغلاق التبويب قبل «حفظ المشروع» يضيع العمل (يظهر تحذير المتصفح).</li>
@@ -1940,7 +1947,7 @@ window.addEventListener('error', function (e) {
     <h3>الكلفة</h3>
     <p>كل شيء يعمل على جهازك مجاناً. العناوين والتعليق الصوتي و«اختصار بالذكاء الاصطناعي» للمقالة وملف SRT الإنجليزي فقط تمرّ عبر خادم اللوحة إلى Gemini بالحصة المجانية، وكل ضغطة طلب واحد. في النشرة: الصياغة طلب واحد، والتعليق طلب لكل خبر، وكل مقطع من المكتبة الصوتية طلب واحد إلى خادم اللوحة (يُحفظ في الصفحة حتى تغلقها).</p>
   </div>
-  <div class="hf">آخر تحديث لهذا الدليل: 18 ديسمبر 2026 · v7.4</div>
+  <div class="hf">آخر تحديث لهذا الدليل: 18 ديسمبر 2026 · v7.5</div>
 </dialog>
 <script>
 (function () {
@@ -2016,6 +2023,7 @@ window.addEventListener('error', function (e) {
     let voiceStream     = null;
     let voiceChunks     = [];
     let voiceBuffer     = null;
+    let voiceBlob       = null;   // v7.5: ملف التعليق الحالي — للتراجع ولحفظه مع المشروع
     let recordTimerInterval = null;
     let recordSeconds   = 0;
 
@@ -2140,7 +2148,8 @@ window.addEventListener('error', function (e) {
     //  • شارة القسم بلون قسمها (newsTypeBg/newsTypeFg)، وتُحفظ مع المشروع هي وbulletin.
     // v7.3 (18 ديسمبر 2026): المكتبة الصوتية — «🎵 فتح مكتبة يوتيوب» و«📁 رفع إلى المكتبة» (st_audioUpload في Bulletin.gs).
     // v7.4 (18 ديسمبر 2026): حزمة النشر في النشرة (⑤ النشر: عنوان ووصف بفصول يوتيوب ونص منشور ووسوم وصورة غلاف)، وإبراز الكلمة المنطوقة في الترجمة.
-    const APP_VERSION = 'S24News_Studio_v7.4';
+    // v7.5 (18 ديسمبر 2026): المراجعة الشاملة — التعليق يُحفظ مع المشروع ويرجع مع التراجع، حارس توقيت النشرة، إعادة المحاولة عند حدود Gemini، غلاف الريلز، حذف مقاطع المكتبة، زر العدّاد والشريط.
+    const APP_VERSION = 'S24News_Studio_v7.5';
     let isExporting = false;
     let deleteItem; // تُعرَّف لاحقًا (كانت متغيرًا عامًّا ضمنيًا)
     const appVersionLabel = document.getElementById('appVersionLabel');
@@ -2317,7 +2326,7 @@ window.addEventListener('error', function (e) {
 
     // مشتركة بين تسجيل الميكروفون والتعليق المولَّد بالذكاء الاصطناعي: تجهّز المشغّل
     // وتفكّ التشفير وتضبط حقول القص — نفس المنطق بالضبط، بلا ازدواجية أو احتمال تعارض.
-    async function setVoiceFromBlob(blob) {
+    async function setVoiceFromBlob(blob, quiet) {
         if (voicePlayer.src) { try { URL.revokeObjectURL(voicePlayer.src); } catch(err){} }
         voicePlayer.src = URL.createObjectURL(blob);
         voicePlayerContainer.style.display = 'block';
@@ -2325,6 +2334,7 @@ window.addEventListener('error', function (e) {
             const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
             voiceBuffer = await tempCtx.decodeAudioData(await blob.arrayBuffer());
             tempCtx.close();
+            voiceBlob = blob;
 
             const vDur = voiceBuffer.duration;
             document.getElementById('voiceTrimStart').value = 0;
@@ -2338,6 +2348,7 @@ window.addEventListener('error', function (e) {
             }
             const ttsStatus = document.getElementById('ttsVoiceStatus');
             if (ttsStatus) ttsStatus.style.display = 'flex';
+            if (!quiet && !historyRestoring) { markDirty(); scheduleHistory(0); }   // v7.5: تغيير التعليق خطوة في سجل التراجع
             return true;
         } catch (err) {
             console.error('خطأ في فك تشفير الصوت:', err);
@@ -2841,8 +2852,9 @@ window.addEventListener('error', function (e) {
         btnStopRecord.disabled = true;
     });
 
-    function clearVoiceClip() {
+    function clearVoiceClip(quiet) {
         voiceBuffer = null;
+        voiceBlob = null;
         if (voicePlayer.src) { try { URL.revokeObjectURL(voicePlayer.src); } catch(err){} }
         voicePlayer.src = '';
         voicePlayerContainer.style.display = 'none';
@@ -2851,6 +2863,7 @@ window.addEventListener('error', function (e) {
         document.getElementById('voiceTrimEnd').value = 0;
         const ttsStatus = document.getElementById('ttsVoiceStatus');
         if (ttsStatus) ttsStatus.style.display = 'none';
+        if (!quiet && !historyRestoring) { markDirty(); scheduleHistory(0); }
     }
 
     btnDeleteRecord.addEventListener('click', () => {
@@ -5628,6 +5641,18 @@ window.addEventListener('error', function (e) {
                 });
             }
 
+            // v7.5: التعليق المحفوظ مع المشروع، ثم قصّه كما كان
+            if (project.voiceAudio && /^data:audio\//.test(project.voiceAudio)) {
+                try {
+                    const vb = await (await fetch(project.voiceAudio)).blob();
+                    if (await setVoiceFromBlob(vb, true)) {
+                        const st0 = project.settings || {};
+                        if (st0.voiceTrimStart != null) document.getElementById('voiceTrimStart').value = st0.voiceTrimStart;
+                        if (st0.voiceTrimEnd != null) document.getElementById('voiceTrimEnd').value = st0.voiceTrimEnd;
+                    }
+                } catch (e) { console.warn('تعذّر استعادة التعليق:', e); }
+            } else if (voiceBuffer) clearVoiceClip(true);
+
             renderMediaGrid();
             updateTotalDuration();
 
@@ -5757,6 +5782,24 @@ window.addEventListener('error', function (e) {
         updateLivePreviewInfo();
     };
 
+    // v7.5: التعليق الصوتي داخل ملف المشروع — أحادي 32 كيلوهرتز (نحو 4 ميغابايت للدقيقة)، كافٍ للكلام والموسيقى الخفيفة
+    async function voiceForProject() {
+        try {
+            const RATE = 32000, src = voiceBuffer;
+            const oc = new OfflineAudioContext(1, Math.max(1, Math.ceil(src.duration * RATE)), RATE);
+            const n = oc.createBufferSource(); n.buffer = src; n.connect(oc.destination); n.start(0);
+            const b = await oc.startRendering(), d = b.getChannelData(0), len = d.length;
+            const out = new DataView(new ArrayBuffer(44 + len * 2));
+            const w = (o, t) => { for (let i = 0; i < t.length; i++) out.setUint8(o + i, t.charCodeAt(i)); };
+            w(0, 'RIFF'); out.setUint32(4, 36 + len * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+            out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+            out.setUint32(24, RATE, true); out.setUint32(28, RATE * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true);
+            w(36, 'data'); out.setUint32(40, len * 2, true);
+            for (let i = 0, o = 44; i < len; i++, o += 2) { const v = Math.max(-1, Math.min(1, d[i])); out.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7FFF, true); }
+            return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(new Blob([out], { type: 'audio/wav' })); });
+        } catch (e) { console.warn('تعذّر حفظ التعليق مع المشروع:', e); return null; }
+    }
+
     ['btnSaveProject','btnSaveProject2'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -5822,6 +5865,7 @@ window.addEventListener('error', function (e) {
                 }),
                 logoSrc:      loadedLogo      ? loadedLogo.src      : null,
                 thumbnailSrc: loadedThumbnail ? loadedThumbnail.src : null,
+                voiceAudio:   voiceBuffer ? await voiceForProject() : null,   // v7.5: التعليق (وصوت النشرة الممزوج) يُحفظ مع المشروع
                 items: itemsData
             };
 
@@ -6517,7 +6561,7 @@ window.addEventListener('error', function (e) {
     }
     // مفتاح المقارنة: الوسائط تُستبدل برقم ثابت لكل كائن، فلا تدخل بيانات الصور في المقارنة
     function stateKey(st) {
-        return JSON.stringify({ items: st.items, fields: st.fields, cues: st.cues, sched: st.sched, res: st.res, logo: st.logo || null }, (k, v) => {
+        return JSON.stringify({ items: st.items, fields: st.fields, cues: st.cues, sched: st.sched, res: st.res, logo: st.logo || null, voice: st.voice || null }, (k, v) => {
             if (v && typeof v === 'object' && !isPlainVal(v)) {
                 if (!mediaIds.has(v)) mediaIds.set(v, ++mediaSeq);
                 return '#m' + mediaIds.get(v);
@@ -6533,6 +6577,7 @@ window.addEventListener('error', function (e) {
             sched: !!tickerScheduleEnabled,
             res: [OUT_W, OUT_H],
             logo: loadedLogo,
+            voice: voiceBlob,
             sel: selectedIdx
         };
         st.key = stateKey(st);
@@ -6594,6 +6639,16 @@ window.addEventListener('error', function (e) {
                 loadedLogo = st.logo;
                 if (loadedLogo) updateLogoPreview();
                 else { const w = document.getElementById('logoPreviewWrap'); if (w) w.style.display = 'none'; }
+            }
+            // v7.5: التعليق الصوتي يرجع مع الخطوة (كان يبقى الأحدث فيُركَّب صوت النشرة على مشروع قديم)
+            if ((st.voice || null) !== voiceBlob) {
+                if (st.voice) {
+                    const vs = st.fields.voiceTrimStart, ve = st.fields.voiceTrimEnd;
+                    setVoiceFromBlob(st.voice, true).then(() => {
+                        document.getElementById('voiceTrimStart').value = vs;
+                        document.getElementById('voiceTrimEnd').value = ve;
+                    });
+                } else clearVoiceClip(true);
             }
             selectedIdx = (st.sel !== null && st.sel < imageItems.length) ? st.sel : null;
             renderMediaGrid();
@@ -7340,6 +7395,7 @@ window.addEventListener('error', function (e) {
         get lpRunning() { return typeof lpRunning !== 'undefined' && lpRunning; },
         get tickerScheduleEnabled() { return tickerScheduleEnabled; },
         get audioBuffer() { return audioBuffer; },
+        get voiceBuffer() { return voiceBuffer; },
         get OUT_W() { return OUT_W; }, get OUT_H() { return OUT_H; },
         tickerTextInput, statusDiv, ARTICLE_HOST, ARTICLE_SECTIONS, ARTICLE_KB, GEMINI_TEXT_MODEL_DEFAULT,
         articleJsonp, articlePath, articleCleanText, articleParse, articleSetThumbnail,
@@ -7360,6 +7416,6 @@ window.addEventListener('error', function (e) {
 
 })();
 </script>
-<script src="bulletin.js?v=7.4"></script>
+<script src="bulletin.js?v=7.5"></script>
 </body>
 </html>

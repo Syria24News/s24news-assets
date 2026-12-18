@@ -1007,6 +1007,8 @@ canvas{display:none}
           <button class="btn btn-outline btn-sm" id="btnDriveSave" type="button" style="display:none">☁️ الحفظ في مجلد Drive</button>
           <div class="hint" id="downloadDirStatus">سيتم الحفظ في مجلد التنزيلات الافتراضي للمتصفح.</div>
           <div class="hint" id="driveSaveStatus" style="display:none"></div>
+          <label class="hint" style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:6px" title="تُحفظ في Drive مع كل «تحميل مع الشعار» إذا كان المعالج مربوطاً باللوحة">
+            <input type="checkbox" id="chkVideoCopy" checked> 🎬 نسخة للفيديو في Drive (بلا شعار ولا رابط، لاستوديو النشرة)</label>
         </div>
         <div class="prog-wrap" id="progressWrap">
           <div class="prog-bar"><div class="prog-fill" id="progressFill"></div></div>
@@ -1166,6 +1168,8 @@ canvas{display:none}
       ولا يُستخدم أي اسم عام آخر عند التسليم.
    ──────────────────────────────────────────────────────────────
     سجل التغييرات:
+   v3.35 — (18 ديسمبر 2026) «🎬 نسخة للفيديو»: مع كل تحميل بالشعار تُحفظ في Drive نسخة _Video بلا شعار ولا رابط ولا نصوص
+           (بقصّها وتحسينها وتمويهها)، يجدها استوديو النشرة من اسم صورة المقال. والتحميل النظيف صار يحفظ التمويه (كان يُسقطه).
    v3.34 — (22 نوفمبر 2026) شاشة القفل: الصفحة غير المربوطة لا تعرض الأداة بل «افتحها من مربّعها في اللوحة المركزية».
            استقبال الربط (#pe=) والقفل صارا في الملف المشترك tools/tools-link.js بدل نسخة في كل أداة.
    v3.33 — (22 نوفمبر 2026) الترويسة الموحّدة مع الاستوديو: صف واحد 44px بدل ثلاثة أسطر 56px — «🖼️ معالج الصور» ·
@@ -1201,7 +1205,7 @@ canvas{display:none}
    v3.0–v3.19 — (مختصر) الدمج والتراكب والسحب على المعاينة، النصوص الحرة وتلوين [ما بين قوسين]، مكتبة الشعارات
            وحفظها في Drive، رابط الموقع السفلي، اختيار مجلد الحفظ، القص اليدوي، الحفظ التلقائي، حذف الصور، صيغ JPEG/PNG/WebP.
    ══════════════════════════════════════════════════════════════ */
-var APP_VERSION = 'S24News_PE_v3.34';
+var APP_VERSION = 'S24News_PE_v3.35';
 function timeNow(){ return new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
 
 /* ══════════════ THEME ══════════════ */
@@ -2800,25 +2804,25 @@ function renderFrame(img,W,H,wm,s,isClean,skipUrl){
 
   // v3.25: تحسين الصورة (تشبع، حدة، تظليل الأطراف) — قبل أي إضافة، ويظهر في التحميل النظيف أيضاً
   applyEnhance(W,H,s);
+  // CENSOR — v3.35: يُرسم في «التحميل النظيف» أيضاً (كان يُتخطّى فتظهر الوجوه والأرقام المموّهة)
+  if (s.cBoxes && s.cBoxes.length > 0) {
+    var snap=ctx.getImageData(0,0,W,H);
+    var tmp=document.createElement('canvas'); tmp.width=W; tmp.height=H;
+    var tCtx=tmp.getContext('2d'); tCtx.putImageData(snap,0,0);
+    ctx.imageSmoothingEnabled=false;
+    s.cBoxes.forEach(function(b){
+      var bx2=Math.round(b.x*W),by2=Math.round(b.y*H),bw2=Math.max(4,Math.round(b.w*W)),bh2=Math.max(4,Math.round(b.h*H));
+      var px=Math.max(4,Math.round(W*0.022)),sw2=Math.max(1,Math.round(bw2/px)),sh2=Math.max(1,Math.round(bh2/px));
+      tCtx.drawImage(tmp,bx2,by2,bw2,bh2,bx2,by2,sw2,sh2); ctx.drawImage(tmp,bx2,by2,sw2,sh2,bx2,by2,bw2,bh2);
+    });
+    ctx.imageSmoothingEnabled=true;
+  }
   if (!isClean) {
     // BOTTOM GRADIENT — تظليل أسود متدرج أسفل الصورة يُبرز النص الأبيض والشعار (v3.17)
     if (s.bottomGrad) {
       var gH=Math.round(H*.45), gr=ctx.createLinearGradient(0,H-gH,0,H);
       gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(.55,'rgba(0,0,0,.55)'); gr.addColorStop(1,'rgba(0,0,0,.85)');
       ctx.fillStyle=gr; ctx.fillRect(0,H-gH,W,gH);
-    }
-    // CENSOR
-    if (s.cBoxes && s.cBoxes.length > 0) {
-      var snap=ctx.getImageData(0,0,W,H);
-      var tmp=document.createElement('canvas'); tmp.width=W; tmp.height=H;
-      var tCtx=tmp.getContext('2d'); tCtx.putImageData(snap,0,0);
-      ctx.imageSmoothingEnabled=false;
-      s.cBoxes.forEach(function(b){
-        var bx2=Math.round(b.x*W),by2=Math.round(b.y*H),bw2=Math.max(4,Math.round(b.w*W)),bh2=Math.max(4,Math.round(b.h*H));
-        var px=Math.max(4,Math.round(W*0.022)),sw2=Math.max(1,Math.round(bw2/px)),sh2=Math.max(1,Math.round(bh2/px));
-        tCtx.drawImage(tmp,bx2,by2,bw2,bh2,bx2,by2,sw2,sh2); ctx.drawImage(tmp,bx2,by2,sw2,sh2,bx2,by2,bw2,bh2);
-      });
-      ctx.imageSmoothingEnabled=true;
     }
     // FREE TEXTS
     if (s.freeTexts && s.freeTexts.length > 0) s.freeTexts.forEach(function(ft,i){ drawFreeText(ctx,W,H,ft,i); });
@@ -3074,6 +3078,7 @@ async function processAndDownload(useAdditions){
     var ext0=extForFormat(sy_batch[0].settings.format);
     var url=renderFrame(sy_batch[0].img,W,H,wm,sy_batch[0].settings,isClean,false);
     await dlFile(url,base+'_'+sfx+'.'+ext0);
+    if (useAdditions) await saveVideoCopy(sy_batch[0],W,H,base+'_Video.'+ext0);
     btn.disabled=false; btn.textContent=origTxt;
     processedCount+=1; updateInfo();
     addLog('⬇️','تم تحميل: '+base+'_'+sfx+'.'+ext0); toast('✅ تم التحميل بنجاح'); return;
@@ -3100,6 +3105,29 @@ async function processAndDownload(useAdditions){
   processedCount+=sy_batch.length; updateInfo();
   addLog('📦','تم تحميل '+sy_batch.length+' صورة في ملف ZIP.'); toast('✅ تم تحميل '+sy_batch.length+' صورة في ZIP');
 }
+/* ══════════════ v3.35: «نسخة للفيديو» ══════════════
+   مع كل «تحميل مع الشعار والإضافات» تُحفظ في Drive (S24News_PE_Images ← مجلد اليوم) نسخة ثانية بالاسم نفسه
+   مع _Video بدل _S24: الصورة بقصّها وتحسينها وتمويهها، بلا شعار ولا رابط ولا QR ولا شريط ولا نصوص.
+   استوديو النشرة يجدها من اسم صورة المقال في الموقع فيستعملها بدل مسح الشعار المطبوع. */
+var VIDEO_COPY_KEY = 'sy_pe_video_copy';
+function videoCopyOn(){ try { return localStorage.getItem(VIDEO_COPY_KEY) !== '0'; } catch(e){ return true; } }
+async function saveVideoCopy(item,W,H,name){
+  if (!videoCopyOn() || !driveReady()) return;
+  try {
+    var url = renderFrame(item.img,W,H,null,item.settings,true,false);
+    updatePrev();   // المعاينة ترجع كما كانت
+    toast('🎬 حفظ نسخة الفيديو في Drive…', 6000);
+    await gasCall('pe_saveImage', [name, url], 180000);
+    addLog('🎬', 'نسخة الفيديو في Drive: ' + name);
+  } catch(e) { toast('⚠️ تعذّر حفظ نسخة الفيديو (' + e.message + ') — الصورة نفسها حُفظت', 5000); }
+}
+(function(){
+  var c = document.getElementById('chkVideoCopy');
+  if (!c) return;
+  c.checked = videoCopyOn();
+  c.addEventListener('change', function(){ try { localStorage.setItem(VIDEO_COPY_KEY, c.checked ? '1' : '0'); } catch(e){} });
+})();
+
 /* ══════════════ اختيار مجلد الحفظ (File System Access API) ══════════════
    يتيح للمستخدم تحديد مجلد ثابت على جهازه تُحفظ فيه كل الملفات المصدَّرة
    مباشرة (صورة مفردة أو ملف ZIP) دون نافذة "حفظ باسم" منبثقة في كل مرة.
