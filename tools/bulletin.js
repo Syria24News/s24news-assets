@@ -44,6 +44,7 @@
     ticker: true,         // عناوين الأخبار في الشريط
     narration: true,      // تعليق صوتي لكل خبر
     subtitles: false,     // ترجمة نصية من التعليق
+    wordHi: true,         // v7.4: إبراز الكلمة المنطوقة في الترجمة
     hideMarks: true,      // إخفاء شعار الموقع والرابط المطبوعين على صور الموقع
     // v7.2 — الإخراج
     sectionColor: true,   // شارة القسم بلون قسمها في الموقع
@@ -160,7 +161,7 @@
     '</div>';
   document.body.appendChild(ov);
 
-  var STEPS = ['① الأخبار', '② الشكل', '③ المراجعة', '④ الصوت والإنشاء'];
+  var STEPS = ['① الأخبار', '② الشكل', '③ المراجعة', '④ الصوت والإنشاء', '⑤ النشر'];
   function say(msg, kind) {
     var el = $('bnMsg');
     el.textContent = msg || '';
@@ -168,6 +169,7 @@
   }
   function canGo(n) {
     if (n <= 1) return true;
+    if (n === 5) return !!S.pack;
     if (!S.picked.length) return false;
     return true;
   }
@@ -218,6 +220,7 @@
     if (S.step === 1) b.innerHTML = viewPick();
     else if (S.step === 2) b.innerHTML = viewShape();
     else if (S.step === 3) b.innerHTML = viewReview();
+    else if (S.step === 5) b.innerHTML = viewPack();
     else b.innerHTML = viewAudio();
   }
 
@@ -343,6 +346,7 @@
     }
     if (S.step === 3) onReviewClick(e);
     if (S.step === 4) onAudioClick(e);
+    if (S.step === 5) onPackClick(e);
   });
   $('bnBody').addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;
@@ -405,6 +409,7 @@
         optRow('ticker', '📰 عناوين الأخبار في الشريط', 'شريط أسفل الفيديو بعناوين أخبار النشرة') +
         optRow('narration', '🎙️ تعليق صوتي لكل خبر', 'بصوت Gemini، ومدة كل خبر تتبع طول تعليقه') +
         optRow('subtitles', '💬 ترجمة نصية من التعليق', 'يُكتب التعليق على الشاشة بتوقيته، ويمكن تنزيله SRT') +
+        (o.subtitles ? optRow('wordHi', '🟩 إبراز الكلمة المنطوقة', 'تتلوّن الكلمة التي تُقال الآن، كترجمات الريلز وتيك توك') : '') +
         optRow('hideMarks', '🧽 إخفاء شعار الموقع والرابط المطبوعين على الصور', 'صور الموقع عليها شعار «سوريا 24» ورابط الموقع؛ تُمسح من نسخة الفيديو فقط، والفيديو يضع شعاره هو') +
         optRow('sectionColor', '🎨 شارة القسم بلون قسمها في الموقع', 'الاقتصاد بلونه، والرياضة بلونها، والعاجل أحمر') +
         '<h3 style="margin-top:14px">🎬 الإخراج</h3>' +
@@ -1153,6 +1158,7 @@
           });
           A.setSubCues(cues, true);
           var sb = $('subBurn'); if (sb && !sb.checked) { sb.checked = true; sb.dispatchEvent(new Event('change', { bubbles: true })); }
+          var wh = $('subWordHi'); if (wh) wh.checked = !!o.wordHi;
         }
         if (typeof A.articleSetThumbnail === 'function') A.articleSetThumbnail(cards.intro ? files[0] : plan[0].file);
         A.renderMediaGrid(); A.updateTotalDuration(); A.updateSidebarInfo();
@@ -1163,14 +1169,28 @@
         if (typeof A.audioBuffer !== 'undefined' && A.audioBuffer) $('btnRemoveAudio') && $('btnRemoveAudio').click();
         if (wav) return A.setVoiceFromBlob(wav);
       }).then(function () {
+        // v7.4: حزمة النشر — الغلاف (يصير صورة الغلاف في الاستوديو) ثم النصوص
+        say('🖼️ صورة الغلاف…');
+        var firsts = timing.map(function (x, si) { var f = plan.find(function (y) { return y.si === si; }); return f && f.file; }).filter(Boolean);
+        return makeCover(firsts.slice(0, 4), timing.map(function (x) { return x.p; })).then(function (bl) {
+          var cover = new File([bl], 'S24News_cover_' + stamp() + '.jpg', { type: 'image/jpeg' });
+          if (typeof A.articleSetThumbnail === 'function') A.articleSetThumbnail(cover);
+          return cover;
+        }, function (e) { log('⚠️', 'تعذّر رسم صورة الغلاف: ' + (e && e.message || e)); return null; });
+      }).then(function (cover) {
+        if (S.pack && S.pack.coverUrl) URL.revokeObjectURL(S.pack.coverUrl);
+        S.pack = buildPack(timing, marks, total, o);
+        S.pack.cover = cover;
+        S.pack.coverUrl = cover ? URL.createObjectURL(cover) : '';
         A.markDirty();
         if (typeof A.scheduleHistory === 'function') A.scheduleHistory(0);
         var secs = total.toFixed(0);
         log('📺', 'استوديو النشرة: ' + timing.length + ' أخبار، ' + plan.length + ' لقطة' + (cards.intro || cards.rates || cards.end ? ' وبطاقات الإخراج' : '') + '، ' + secs + ' ثانية.');
         S.busy = false;
-        close();
         var st = $('articleStatus');
-        if (st) { st.textContent = '✅ جهزت النشرة: ' + timing.length + ' أخبار في ' + plan.length + ' لقطة (' + fmtDur(total) + '). راجع المعاينة ثم صدّر.'; st.style.color = 'var(--green)'; }
+        if (st) { st.textContent = '✅ جهزت النشرة: ' + timing.length + ' أخبار في ' + plan.length + ' لقطة (' + fmtDur(total) + '). راجع المعاينة ثم صدّر. نصوص النشر في «📺 نشرة من عدة أخبار» ← «⑤ النشر».'; st.style.color = 'var(--green)'; }
+        S.step = 5; render();
+        say('✅ جهزت النشرة في الاستوديو. هنا ما تنشره معها؛ أغلق النافذة لتراجع المعاينة وتصدّر.', 'ok');
       });
     }).catch(function (e) {
       S.busy = false; renderSteps();
@@ -1535,6 +1555,188 @@
   // ============================================================
   // أزرار الاستوديو: «📺 نشرة من عدة أخبار» في بطاقة المقالة، و«🏷️ الشارات» لكل اللقطات
   // ============================================================
+  // ============================================================
+  // 📦 v7.4 — حزمة النشر: عنوان يوتيوب، الوصف بالفصول والروابط، نص المنشور، الوسوم، صورة الغلاف
+  // ============================================================
+  function stamp() {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+    return p(d.getDate()) + p(d.getMonth() + 1) + d.getFullYear() + '_' + p(d.getHours()) + p(d.getMinutes());
+  }
+  function ytTime(sec) {   // 0:00 أو 1:05 أو 1:02:03 — الصيغة التي يفهمها يوتيوب
+    sec = Math.max(0, Math.floor(sec));
+    var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60, p = function (n) { return String(n).padStart(2, '0'); };
+    return h ? h + ':' + p(m) + ':' + p(s) : m + ':' + p(s);
+  }
+  function shortText(t, max) {
+    t = String(t || '').replace(/\s+/g, ' ').trim();
+    if (t.length <= max) return t;
+    var cut = t.slice(0, max - 1), sp = cut.lastIndexOf(' ');
+    return (sp > max * 0.6 ? cut.slice(0, sp) : cut) + '…';
+  }
+  function hashTag(t) {
+    t = String(t || '').replace(/[^\p{L}\p{N}_ ]/gu, ' ').trim().replace(/\s+/g, '_');
+    return t ? '#' + t : '';
+  }
+  function storyLink(p) { return p.link || (p.path ? A.ARTICLE_HOST + p.path : ''); }
+
+  // الفصول: الأول عند 0:00 (يضم الافتتاح)، وفصل لكل خبر؛ الأسعار والختام تُضم إلى آخر خبر.
+  // شروط يوتيوب: 3 فصول على الأقل، وكل فصل 10 ثوانٍ أو أكثر — وإلا لا تُكتب الفصول أصلاً.
+  function buildChapters(timing, total) {
+    var ch = timing.map(function (x, i) { return { at: i === 0 ? 0 : x.start, title: shortText(x.p.title, 70) }; });
+    for (var i = ch.length - 1; i > 0; i--) {
+      var end = i === ch.length - 1 ? total : ch[i + 1].at;
+      if (end - ch[i].at < 10) ch.splice(i, 1);   // فصل قصير يُضم إلى الذي قبله
+    }
+    if (ch.length > 1 && ch[1].at < 10) ch.splice(1, 1);   // والأول كذلك
+    return ch.length >= 3 ? ch : null;
+  }
+
+  function buildPack(timing, marks, total, o) {
+    var ps = timing.map(function (x) { return x.p; }), n = ps.length, date = arDate(new Date());
+    var shortDate = (function () { try { return new Date().toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'long' }); } catch (e) { return ''; } })();
+    var head = n > 1 ? brandName() : ps[0].title;
+    var title = n > 1
+      ? brandName() + ' | ' + shortText(ps[0].title, 100 - brandName().length - shortDate.length - 22) + ' وأخبار أخرى — ' + shortDate
+      : shortText(ps[0].title, 100);
+    var tags = ['سوريا24', 'أخبار_سوريا'];
+    ps.forEach(function (p) { [p.art.section, p.art.location].forEach(function (t) { if (t && t !== 'سوريا') tags.push(t); }); });
+    tags = tags.map(hashTag).filter(function (t, i, a) { return t && a.indexOf(t) === i; }).slice(0, 8);
+    var chapters = buildChapters(timing, total);
+    var why = !chapters ? (n < 3 ? 'الفصول تحتاج 3 أخبار على الأقل.' : 'بعض الأخبار أقصر من 10 ثوانٍ، ويوتيوب يرفض الفصول حينها.') : '';
+    var d = [];
+    d.push(head + ' — ' + date, '');
+    if (n > 1) { d.push('في هذه النشرة:'); ps.forEach(function (p) { d.push('• ' + p.title); }); d.push(''); }
+    else { d.push(shortText((ps[0].narration || '').trim(), 400)); d.push(''); }
+    if (chapters) { d.push('الفصول:'); chapters.forEach(function (c) { d.push(ytTime(c.at) + ' ' + c.title); }); d.push(''); }
+    d.push(n > 1 ? 'التفاصيل الكاملة لكل خبر:' : 'التفاصيل الكاملة:');
+    ps.forEach(function (p) { var l = storyLink(p); if (l) d.push((n > 1 ? '▪ ' + shortText(p.title, 60) + '\n' : '') + l); });
+    d.push('', 'تابعوا آخر الأخبار على ' + A.ARTICLE_HOST.replace(/^https?:\/\//, ''), '', tags.join(' '));
+    var cap = [];
+    cap.push('📺 ' + head + ' | ' + date, '');
+    ps.forEach(function (p) { cap.push((n > 1 ? '🔴 ' : '') + p.title); });
+    cap.push('', 'التفاصيل على syria24.news', '', tags.join(' '));
+    return {
+      title: title, desc: d.join('\n'), caption: cap.join('\n'), tags: tags.join(' '), chapters: chapters, why: why,
+      count: n, total: total, size: o.size, subs: !!(o.subtitles && o.narration), made: new Date()
+    };
+  }
+
+  function viewPack() {
+    var k = S.pack;
+    if (!k) return '<div class="bn-err">أنشئ النشرة أولاً من الخطوة ④.</div>';
+    function field(id, label, val, rows, hint) {
+      return '<div style="margin-bottom:12px"><div class="bn-row" style="margin-bottom:4px"><b style="font-size:13px;flex:1">' + label + '</b>' +
+        '<button type="button" class="bn-mini" data-copy="' + id + '">📋 نسخ</button></div>' +
+        (rows === 1 ? '<input type="text" id="' + id + '" value="' + esc(val) + '" style="width:100%">'
+                    : '<textarea id="' + id + '" rows="' + rows + '" style="width:100%;font:inherit;font-size:13px;line-height:1.7">' + esc(val) + '</textarea>') +
+        (hint ? '<div style="font-size:11px;color:#999;line-height:1.7;margin-top:3px">' + hint + '</div>' : '') + '</div>';
+    }
+    var made = k.made.toLocaleTimeString('ar-SY-u-nu-latn', { hour: '2-digit', minute: '2-digit' });
+    return '<div class="bn-cols"><div class="bn-panel"><h3>📝 نصوص النشر (عدّلها كما تشاء قبل النسخ)</h3>' +
+        field('bnPkTitle', '▶️ عنوان يوتيوب', k.title, 1, 'حتى 100 حرف (الآن ' + k.title.length + ').') +
+        field('bnPkDesc', '📄 وصف يوتيوب', k.desc, 12,
+          k.chapters ? '✅ فيه ' + k.chapters.length + ' فصول: يوتيوب يقسم شريط الفيديو بها تلقائياً (بشرط أن تبقى في الوصف كما هي).' : 'ℹ️ بلا فصول: ' + k.why) +
+        field('bnPkCap', '📱 نص المنشور (فيسبوك، إنستغرام، تيك توك)', k.caption, 7) +
+        field('bnPkTags', '#️⃣ الوسوم', k.tags, 1, 'أول 3 وسوم تظهر فوق عنوان الفيديو في يوتيوب.') +
+      '</div><div class="bn-panel"><h3>🖼️ صورة الغلاف</h3>' +
+        (k.coverUrl ? '<img src="' + k.coverUrl + '" alt="" style="width:100%;border-radius:8px;border:1px solid var(--border)">' +
+          '<div style="font-size:11.5px;color:#999;line-height:1.7;margin:6px 0 8px">صور أول ' + Math.min(4, k.count) + ' أخبار وعنوان الخبر الأول. صارت صورة الغلاف في الاستوديو أيضاً.</div>' +
+          '<button type="button" class="btn btn-secondary btn-sm" id="bnPkCover">⬇️ تنزيل صورة الغلاف</button>'
+          : '<div class="bn-warn">تعذّر رسم صورة الغلاف.</div>') +
+        '<h3 style="margin-top:14px">⬇️ ملفات</h3><div class="bn-row">' +
+          '<button type="button" class="btn btn-secondary btn-sm" id="bnPkTxt">📄 كل النصوص في ملف</button>' +
+          (k.subs ? '<button type="button" class="btn btn-secondary btn-sm" id="bnPkSrt">💬 ملف الترجمة SRT</button>' : '') +
+        '</div>' +
+        '<div style="font-size:11.5px;color:#999;line-height:1.8;margin-top:8px">هذه الحزمة من إنشاء الساعة ' + made + ' (' + k.count + ' أخبار، ' + fmtDur(k.total) + '). إن غيّرت الأخبار فأعد الإنشاء من «④» لتتجدد.</div>' +
+      '</div></div>';
+  }
+
+  function download(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  function copyText(id, btn) {
+    var el = $(id), v = el.value;
+    var done = function () { btn.textContent = '✅ نُسخ'; setTimeout(function () { btn.textContent = '📋 نسخ'; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, function () { el.select(); document.execCommand('copy'); done(); });
+    else { el.select(); document.execCommand('copy'); done(); }
+  }
+  function onPackClick(e) {
+    var t = e.target.closest('button');
+    if (!t || !S.pack) return;
+    if (t.hasAttribute('data-copy')) { copyText(t.getAttribute('data-copy'), t); return; }
+    if (t.id === 'bnPkCover' && S.pack.cover) download(S.pack.cover, S.pack.cover.name);
+    if (t.id === 'bnPkSrt') { var b = $('btnSubSrt'); if (b) b.click(); }
+    if (t.id === 'bnPkTxt') {
+      var txt = '▶️ العنوان:\n' + $('bnPkTitle').value + '\n\n📄 الوصف:\n' + $('bnPkDesc').value + '\n\n📱 المنشور:\n' + $('bnPkCap').value + '\n\n#️⃣ الوسوم:\n' + $('bnPkTags').value + '\n';
+      download(new Blob(['\ufeff' + txt], { type: 'text/plain;charset=utf-8' }), 'S24News_publish_' + stamp() + '.txt');
+    }
+  }
+
+  // صورة الغلاف بمقاس الفيديو: شبكة من صور أول الأخبار، وعنوان الخبر الأول كبيراً (يُقرأ في المصغّرات)
+  function makeCover(files, ps) {
+    return Promise.all(files.map(function (f) { return createImageBitmap(f).catch(function () { return null; }); })).then(function (bmps) {
+      bmps = bmps.filter(Boolean);
+      var k = cardCanvas(), g = k.g, W = k.W, H = k.H, u = k.u, tall = H > W, gap = Math.round(6 * u);
+      g.fillStyle = '#10131c'; g.fillRect(0, 0, W, H);
+      var n = bmps.length, cells;
+      // الخلايا من اليمين (الخبر الأول في أكبر خلية)
+      if (n <= 1) cells = [[0, 0, W, H]];
+      else if (n === 2) cells = tall ? [[0, 0, W, H / 2], [0, H / 2, W, H / 2]] : [[W / 2, 0, W / 2, H], [0, 0, W / 2, H]];
+      else if (n === 3) cells = tall ? [[0, 0, W, H * 0.55], [W / 2, H * 0.55, W / 2, H * 0.45], [0, H * 0.55, W / 2, H * 0.45]]
+                                     : [[W * 0.4, 0, W * 0.6, H], [0, 0, W * 0.4, H / 2], [0, H / 2, W * 0.4, H / 2]];
+      else cells = [[W / 2, 0, W / 2, H / 2], [0, 0, W / 2, H / 2], [W / 2, H / 2, W / 2, H / 2], [0, H / 2, W / 2, H / 2]];
+      bmps.forEach(function (b, i) {
+        var c = cells[i]; if (!c) return;
+        var x = c[0] + (c[0] > 0 ? gap / 2 : 0), y = c[1] + (c[1] > 0 ? gap / 2 : 0);
+        var w = c[2] - (c[0] > 0 ? gap / 2 : 0) - (c[0] + c[2] < W ? gap / 2 : 0), h = c[3] - (c[1] > 0 ? gap / 2 : 0) - (c[1] + c[3] < H ? gap / 2 : 0);
+        var s = Math.max(w / b.width, h / b.height), dw = b.width * s, dh = b.height * s;
+        g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+        g.drawImage(b, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+        g.restore();
+        b.close && b.close();
+      });
+      // تعتيم سفلي للعنوان
+      var gr = g.createLinearGradient(0, H * 0.35, 0, H);
+      gr.addColorStop(0, 'rgba(8,10,16,0)'); gr.addColorStop(0.45, 'rgba(8,10,16,0.78)'); gr.addColorStop(1, 'rgba(8,10,16,0.95)');
+      g.fillStyle = gr; g.fillRect(0, H * 0.35, W, H * 0.65);
+      var side = W * 0.05, top = H * 0.06;
+      // شارة البرنامج يميناً والتاريخ يساراً
+      var label = ps.length > 1 ? brandName() : 'سوريا 24', ls = Math.round(44 * u);
+      g.font = 'bold ' + ls + 'px ' + FONT;
+      var lw = g.measureText(label).width + ls * 1.3, lh = ls * 1.7;
+      g.fillStyle = BRAND; g.beginPath();
+      if (g.roundRect) g.roundRect(W - side - lw, top, lw, lh, lh / 2); else g.rect(W - side - lw, top, lw, lh);
+      g.fill();
+      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.fillText(label, W - side - lw / 2, top + lh / 2 + ls * 0.05);
+      if (!tall) {
+        var dt = (function () { try { return new Date().toLocaleDateString('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } })();
+        g.font = 'bold ' + Math.round(34 * u) + 'px ' + FONT;
+        var dw2 = g.measureText(dt).width + 40 * u;
+        g.fillStyle = 'rgba(8,10,16,0.72)'; g.beginPath();
+        if (g.roundRect) g.roundRect(side, top, dw2, lh, lh / 2); else g.rect(side, top, dw2, lh);
+        g.fill();
+        g.fillStyle = '#ffffff'; g.fillText(dt, side + dw2 / 2, top + lh / 2);
+      }
+      // عنوان الخبر الأول + «و4 أخبار أخرى»
+      var ts = Math.round((tall ? 74 : 80) * u);
+      g.font = 'bold ' + ts + 'px ' + FONT; g.textAlign = 'right';
+      var lines = wrapText(g, ps[0].title, W - side * 2, tall ? 4 : 2);
+      var m = ps.length - 1, more = m === 1 ? 'وخبر آخر' : m === 2 ? 'وخبران آخران' : m > 2 ? 'و' + m + ' أخبار أخرى' : '';
+      var ms = Math.round(44 * u), y = H - H * 0.07 - (more ? ms * 2.2 : 0) - (lines.length - 1) * ts * 1.3;
+      var col = sectionColor(ps[0].art && ps[0].art.section);
+      g.fillStyle = col; g.fillRect(W - side + 10 * u, y - ts * 0.55, 10 * u, ts * 1.3 * lines.length - ts * 0.2);
+      g.fillStyle = '#ffffff';
+      g.shadowColor = 'rgba(0,0,0,0.6)'; g.shadowBlur = 12 * u;
+      lines.forEach(function (ln, j) { g.fillText(ln, W - side, y + j * ts * 1.3); });
+      g.shadowBlur = 0;
+      if (more) { g.font = 'bold ' + ms + 'px ' + FONT; g.fillStyle = BRAND; g.fillText(more, W - side, H - H * 0.07); }
+      return toBlob(k);
+    });
+  }
+
   var card = $('articleCard');
   if (card) {
     var row = document.createElement('div');

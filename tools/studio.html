@@ -762,6 +762,9 @@ window.addEventListener('error', function (e) {
             <div class="field" style="display:flex;align-items:flex-end;padding-bottom:9px;">
               <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;">
                 <input type="checkbox" id="subBurn" checked /> إظهارها داخل الفيديو
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin-inline-start:12px;" title="تتلوّن الكلمة التي يُنطق بها الآن، كما في ترجمات الشبكات الاجتماعية">
+                <input type="checkbox" id="subWordHi" /> إبراز الكلمة المنطوقة
               </label></div>
             <div class="field"><label class="field-label">حجم الخط (%)</label><input type="number" id="subSize" value="3.4" min="2" max="7" step="0.1" /></div>
           </div>
@@ -1886,11 +1889,25 @@ window.addEventListener('error', function (e) {
       <li>«حفظ المشروع» يحفظ البطاقات وألوان الشارات والعدّاد وشريط التقدّم مع اللقطات.</li>
     </ul>
 
+    <h3>حزمة النشر (خطوة «⑤ النشر»)</h3>
+    <ul>
+      <li>بعد «إنشاء النشرة» تفتح الخطوة الخامسة وحدها، وفيها كل ما تنشره مع الفيديو. ترجع إليها متى شئت من «📺 نشرة من عدة أخبار» ← «⑤ النشر».</li>
+      <li><b>▶️ عنوان يوتيوب:</b> اسم البرنامج وعنوان الخبر الأول و«وأخبار أخرى» والتاريخ، في حدود 100 حرف.</li>
+      <li><b>📄 وصف يوتيوب:</b> عناوين النشرة، ثم <b>الفصول</b> (وقت بدء كل خبر)، ثم رابط كل خبر في الموقع، ثم الوسوم. الصقه كما هو: يوتيوب يقسم شريط الفيديو بالفصول تلقائياً.</li>
+      <li>شروط يوتيوب للفصول: 3 فصول على الأقل، وكل فصل 10 ثوانٍ أو أكثر. الخبر الأقصر يُضم إلى الذي قبله، وإن قلّت عن 3 لا تُكتب الفصول (ويُكتب السبب تحت الوصف).</li>
+      <li><b>📱 نص المنشور:</b> لفيسبوك وإنستغرام وتيك توك: العناوين و«التفاصيل على syria24.news» والوسوم.</li>
+      <li><b>#️⃣ الوسوم:</b> #سوريا24 و#أخبار_سوريا وأقسام الأخبار وأماكنها، حتى 8 وسوم.</li>
+      <li>كل النصوص قابلة للتعديل قبل «📋 نسخ». «📄 كل النصوص في ملف» ينزّلها في ملف واحد.</li>
+      <li><b>🖼️ صورة الغلاف:</b> صور أول 4 أخبار في شبكة، وعنوان الخبر الأول كبيراً (يُقرأ في الصور الصغيرة)، وتصير صورة الغلاف في الاستوديو أيضاً. «⬇️ تنزيل صورة الغلاف» وارفعها في يوتيوب «الصورة المصغّرة».</li>
+      <li>إن غيّرت الأخبار أو ترتيبها، أعد «إنشاء النشرة» لتتجدد الأوقات والنصوص.</li>
+    </ul>
+
     <h3>اسم المتحدث والترجمة والصوت</h3>
     <ul>
       <li><b>اسم المتحدث (الشريط السفلي):</b> اضغط الصورة أو المقطع، ثم قسم «🪪 الثلث السفلي»: الاسم والصفة ومتى يظهر وكم يبقى. يظهر في الجهة المقابلة للشعار.</li>
       <li><b>الترجمة (تبويب الطبقات):</b> «📝 من نص التعليق الصوتي» يأخذ نص التعليق، ثم «⏱️ توليد التوقيت» يقسمه على مدة التعليق (أو الفيديو). عدّل أي سطر أو توقيته من الجدول.</li>
       <li>«إظهارها داخل الفيديو» يكتبها في الصورة (أغلب المشاهدين بلا صوت). «⬇️ ملف SRT عربي» ملف منفصل ترفعه مع الفيديو على يوتيوب أو فيسبوك.</li>
+      <li><b>«إبراز الكلمة المنطوقة»:</b> تتلوّن الكلمة التي تُقال الآن بالأخضر، كترجمات الريلز وتيك توك. موضعها تقديري (وقت الجملة موزّع على كلماتها)، فقد يسبق الصوت أو يتأخر قليلاً. في النشرة يُفعَّل من «② الشكل».</li>
       <li><b>«🎚️ تسوية علو الصوت» (تبويب الصوت):</b> يرفع الصوت المنخفض ويخفض العالي ليكون كل فيديو بنفس العلو (-16 LUFS، معيار المنصات). اتركه مفعّلاً.</li>
     </ul>
 
@@ -1923,7 +1940,7 @@ window.addEventListener('error', function (e) {
     <h3>الكلفة</h3>
     <p>كل شيء يعمل على جهازك مجاناً. العناوين والتعليق الصوتي و«اختصار بالذكاء الاصطناعي» للمقالة وملف SRT الإنجليزي فقط تمرّ عبر خادم اللوحة إلى Gemini بالحصة المجانية، وكل ضغطة طلب واحد. في النشرة: الصياغة طلب واحد، والتعليق طلب لكل خبر، وكل مقطع من المكتبة الصوتية طلب واحد إلى خادم اللوحة (يُحفظ في الصفحة حتى تغلقها).</p>
   </div>
-  <div class="hf">آخر تحديث لهذا الدليل: 18 ديسمبر 2026 · v7.3</div>
+  <div class="hf">آخر تحديث لهذا الدليل: 18 ديسمبر 2026 · v7.4</div>
 </dialog>
 <script>
 (function () {
@@ -2122,7 +2139,8 @@ window.addEventListener('error', function (e) {
     //  • renderFrame يستدعي window.S24StudioOverlay (من bulletin.js) لعناصر النشرة فقط — المعاينة والتصدير معاً.
     //  • شارة القسم بلون قسمها (newsTypeBg/newsTypeFg)، وتُحفظ مع المشروع هي وbulletin.
     // v7.3 (18 ديسمبر 2026): المكتبة الصوتية — «🎵 فتح مكتبة يوتيوب» و«📁 رفع إلى المكتبة» (st_audioUpload في Bulletin.gs).
-    const APP_VERSION = 'S24News_Studio_v7.3';
+    // v7.4 (18 ديسمبر 2026): حزمة النشر في النشرة (⑤ النشر: عنوان ووصف بفصول يوتيوب ونص منشور ووسوم وصورة غلاف)، وإبراز الكلمة المنطوقة في الترجمة.
+    const APP_VERSION = 'S24News_Studio_v7.4';
     let isExporting = false;
     let deleteItem; // تُعرَّف لاحقًا (كانت متغيرًا عامًّا ضمنيًا)
     const appVersionLabel = document.getElementById('appVersionLabel');
@@ -5693,6 +5711,7 @@ window.addEventListener('error', function (e) {
         'defaultNewsTextColor','defaultNewsTextSize','defaultNewsFontFamily','defaultNewsFontStyle',
         'defaultNewsBgOpacity','defaultNewsShadow',
         'subText','subBurn','subSize','subCuesJson',   // v7.0: الترجمة النصية
+        'subWordHi',                                   // v7.4: إبراز الكلمة المنطوقة
         'audioNormalize'                               // v7.0: تسوية علو الصوت
     ];
     function readProjectFields() {
@@ -7152,12 +7171,43 @@ window.addEventListener('error', function (e) {
         const t = previewOrExportTime_;
         const fade = Math.min(1, (t - f.cue.start) / 0.15, (f.cue.end - t) / 0.15);
         ctx.globalAlpha = Math.max(0.15, Math.min(1, fade));
+        // v7.4: إبراز الكلمة المنطوقة — موضعها تقديري: وقت الجملة موزّع على كلماتها بنسبة طولها
+        const hi = document.getElementById('subWordHi')?.checked && /[\u0600-\u06FF]/.test(f.cue.text);
+        let active = -1;
+        if (hi) {
+            const all = f.lines.join(' ').split(' ').filter(Boolean);
+            const sum = all.reduce((a, w) => a + w.length + 1, 0) || 1;
+            const at = (t - f.cue.start) / Math.max(0.01, f.cue.end - f.cue.start) * sum;
+            let acc = 0;
+            active = all.length - 1;
+            for (let i = 0; i < all.length; i++) { acc += all[i].length + 1; if (at < acc) { active = i; break; } }
+        }
+        let wi = 0;
         f.lines.forEach(line => {
             const w = ctx.measureText(line).width + lu(24);
             ctx.fillStyle = 'rgba(0,0,0,0.72)';
             ctx.fillRect(OUT_W / 2 - w / 2, y, w, f.lh);
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(line, OUT_W / 2, y + f.lh / 2 + f.size * 0.04);
+            const ty = y + f.lh / 2 + f.size * 0.04;
+            if (!hi) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillText(line, OUT_W / 2, ty);
+            } else {
+                // كلمة كلمة من اليمين، فتبقى الكلمات في أماكنها نفسها مهما تلوّنت
+                const words = line.split(' ').filter(Boolean), sp = ctx.measureText(' ').width;
+                let x = OUT_W / 2 + ctx.measureText(line).width / 2;
+                ctx.textAlign = 'right';
+                words.forEach(word => {
+                    const ww = ctx.measureText(word).width;
+                    if (wi === active) {
+                        ctx.fillStyle = '#77bd1d';
+                        ctx.fillRect(x - ww - lu(5), y + f.lh * 0.1, ww + lu(10), f.lh * 0.8);
+                    }
+                    ctx.fillStyle = wi === active ? '#111111' : '#ffffff';
+                    ctx.fillText(word, x, ty);
+                    x -= ww + sp; wi++;
+                });
+                ctx.textAlign = 'center';
+            }
             y += f.lh;
         });
         ctx.restore();
@@ -7279,6 +7329,7 @@ window.addEventListener('error', function (e) {
             } finally { btn.disabled = false; }
         });
         document.getElementById('subCuesJson')?.addEventListener('change', renderSubList);
+        document.getElementById('subWordHi')?.addEventListener('change', () => { markDirty(); scheduleHistory(0); });
         renderSubList();
     })();
 
@@ -7309,6 +7360,6 @@ window.addEventListener('error', function (e) {
 
 })();
 </script>
-<script src="bulletin.js?v=7.3.1"></script>
+<script src="bulletin.js?v=7.4"></script>
 </body>
 </html>
