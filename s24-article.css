@@ -684,9 +684,3 @@ body.saved-page-mode #comments,
 body.saved-page-mode .post-header {
     display: none !important;
 }
-
-/* سطر الوقت تحت عنوان المقالة (17 ديسمبر 2026) — يضعه config.js (s24TitleTime).
-   order: 1 مثل العنوان فيبقى بعده مباشرة؛ الحشوة الجانبية بحشوة العنوان نفسها. */
-.s24-title-time { order: 1; display: block; width: 100%; box-sizing: border-box; margin: -4px 0 10px; padding: 0 20px; color: var(--text-sec); font-size: 14px; line-height: 1.5; }
-.s24-title-time .s24-title-upd { color: var(--sy-green); }
-@media (min-width: 1024px) { .s24-title-time { padding: 0 65px; } }
