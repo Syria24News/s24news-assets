@@ -1,5 +1,5 @@
 /*!
- * bulletin.js — استوديو النشرة داخل الاستوديو (v7.1 — 18 ديسمبر 2026؛ v7.1.1: زر الاستماع ■؛ v7.2: الإخراج — البطاقات والعدّاد وشريط التقدّم؛ v7.3: رفع مقاطع إلى المكتبة)
+ * bulletin.js — استوديو النشرة داخل الاستوديو (v7.1 — 18 ديسمبر 2026؛ v7.1.1: زر الاستماع ■؛ v7.2: الإخراج — البطاقات والعدّاد وشريط التقدّم؛ v7.3: رفع مقاطع إلى المكتبة؛ v7.3.1: 38 مقطعاً جديداً)
  * ─────────────────────────────────────────────────────────────────────────────
  * برنامج داخل الاستوديو: يختار المحرر عدة أخبار من الموقع (حتى 10)، فيصنع منها نشرة فيديو واحدة.
  * الخطوات: ① الأخبار ② الشكل ③ المراجعة ④ الصوت والإنشاء. والنتيجة مشروع عادي في الاستوديو
@@ -662,7 +662,7 @@
         (libNote ? '<div class="bn-warn">' + libNote + '</div>' : '') +
         '<div class="bn-row" style="margin-top:8px;margin-bottom:0">' +
           '<button type="button" class="bn-mini" id="bnLibReload">↻ تحديث المكتبة</button>' +
-          ((S.lib && !S.libErr) ? '<button type="button" class="bn-mini" id="bnLibImport" title="ينسخ المقاطع المجانية المفحوصة من Pixabay إلى Drive اللوحة (مرة واحدة)">📥 استيراد المكتبة إلى Drive</button>' : '') +
+          ((S.lib && !S.libErr) ? '<button type="button" class="bn-mini" id="bnLibImport" title="ينسخ المقاطع المجانية المفحوصة من Pixabay إلى Drive اللوحة. الموجود يُتخطّى، فاضغطه بعد كل تحديث للقائمة">📥 استيراد المكتبة إلى Drive (' + LIBRARY.length + ' مقطعاً)</button>' : '') +
         '</div>' +
         // v7.3: مقاطع من مكتبة يوتيوب الصوتية — تنزّلها أنت من YouTube Studio ثم ترفعها إلى Drive اللوحة
         '<div class="bn-row" style="margin-top:8px;margin-bottom:0">' +
@@ -814,19 +814,67 @@
     ['background', '2026/11/08/audio_5c97b42d5d.mp3', 'apalonbeats-tv-show-introduction-intro-music-633792', 'خلفية برنامج — ApalonBeats', 'https://pixabay.com/music/-633792/'],
     ['background', '2026/11/20/audio_1769183de8.mp3', 'solarflex-tv-show-introduction-intro-music-639945', 'خلفية برنامج — Solarflex', 'https://pixabay.com/music/-639945/'],
     ['background', '2026/09/15/audio_a95a9c869c.mp3', 'monume-tv-show-introduction-intro-603973', 'خلفية هادئة — Monume', 'https://pixabay.com/music/-603973/'],
-    ['background', '2026/09/15/audio_9345babe94.mp3', 'monume-news-603976', 'خلفية أخبار — Monume', 'https://pixabay.com/music/-603976/']
+    ['background', '2026/09/15/audio_9345babe94.mp3', 'monume-news-603976', 'خلفية أخبار — Monume', 'https://pixabay.com/music/-603976/'],
+    // الدفعة الثانية (18 ديسمبر 2026، 23:40): 293 مقطعاً إخبارياً فُحصت صفحةً صفحة، 255 مسجّلة في Content ID استُبعدت، وبقي 38
+    ['intro', '2021/08/27/audio_006399d690.mp3', '23117649-midnight-tv-show-opening-7739', 'Midnight Tv Show Opening — 23117649', 'https://pixabay.com/music/-7739/'],
+    ['intro', '2025/02/02/audio_3edab9e198.mp3', '48442864-podcast-intro-news-politics-296010', 'Podcast Intro News Politics — 48442864', 'https://pixabay.com/music/-296010/'],
+    ['intro', '2023/05/29/audio_c7ba1ec61e.mp3', 'amaksi-intro-news-151657', 'Intro News — amaksi', 'https://pixabay.com/music/-151657/'],
+    ['intro', '2025/10/14/audio_ac315ba145.mp3', 'lmnt_studio-tv-show-opener-419898', 'Tv Show Opener — lmnt_studio', 'https://pixabay.com/music/-419898/'],
+    ['intro', '2025/03/17/audio_351fcb8002.mp3', 'luis_humanoide-breaking-news-intro-2-314475', 'Breaking News Intro 2 — luis_humanoide', 'https://pixabay.com/music/-314475/'],
+    ['intro', '2024/10/21/audio_a6af221884.mp3', 'luis_humanoide-breaking-news-intro-253137', 'Breaking News Intro — luis_humanoide', 'https://pixabay.com/music/-253137/'],
+    ['intro', '2025/03/19/audio_b7a1cb1f76.mp3', 'luis_humanoide-breaking-news-intro-3-315624', 'Breaking News Intro 3 — luis_humanoide', 'https://pixabay.com/music/-315624/'],
+    ['intro', '2024/02/13/audio_09c79970d8.mp3', 'puropixel-sound-of-news-191121', 'Sound Of News — puropixel', 'https://pixabay.com/music/-191121/'],
+    ['intro', '2025/08/11/audio_4c7a8a8352.mp3', 'raspberrymusic-devotion-trailer-ident-388145', 'Devotion Trailer Ident — raspberrymusic', 'https://pixabay.com/music/-388145/'],
+    ['intro', '2025/08/11/audio_a41ad014b0.mp3', 'raspberrymusic-orion-documentary-ident-388122', 'Orion Documentary Ident — raspberrymusic', 'https://pixabay.com/music/-388122/'],
+    ['intro', '2025/08/30/audio_8e6ad96785.mp3', 'raspberrymusic-time-to-move-ident-394366', 'Time To Move Ident — raspberrymusic', 'https://pixabay.com/music/-394366/'],
+    ['separator', '2023/11/20/audio_e2f9be96ce.mp3', '20199743-breaking-news-177297', 'Breaking News — 20199743', 'https://pixabay.com/music/-177297/'],
+    ['separator', '2023/06/07/audio_3f97473d33.mp3', '35433346-news-modern-logo-152892', 'News Modern Logo — 35433346', 'https://pixabay.com/music/-152892/'],
+    ['separator', '2025/03/21/audio_c955b53690.mp3', 'breakzstudios-breaking-news-intro-logo-4-317060', 'Breaking News Intro Logo 4 — breakzstudios', 'https://pixabay.com/music/-317060/'],
+    ['separator', '2025/04/01/audio_1ddddeff64.mp3', 'breakzstudios-breaking-news-intro-logo-6-321547', 'Breaking News Intro Logo 6 — breakzstudios', 'https://pixabay.com/music/-321547/'],
+    ['separator', '2025/10/09/audio_cd99582c32.mp3', 'raspberrymusic-logo-is-ident-414293', 'Logo Is Ident — raspberrymusic', 'https://pixabay.com/music/-414293/'],
+    ['separator', '2025/10/02/audio_4019312159.mp3', 'raspberrymusic-tech-logo-reveal-414307', 'Tech Logo Reveal — raspberrymusic', 'https://pixabay.com/music/-414307/'],
+    ['separator', '2020/08/31/audio_05d28dff7a.mp3', 'taureon-clip_06_headlines-796', 'Clip 06 headlines — taureon', 'https://pixabay.com/music/-796/'],
+    ['outro', '2025/03/21/audio_e8e6873def.mp3', 'breakzstudios-breaking-news-intro-logo-5-317061', 'Breaking News Intro Logo 5 — breakzstudios', 'https://pixabay.com/music/-317061/'],
+    ['outro', '2025/08/30/audio_e39eecd8ae.mp3', 'raspberrymusic-eternity-epic-logo-394365', 'Eternity Epic Logo — raspberrymusic', 'https://pixabay.com/music/-394365/'],
+    ['background', '2025/09/27/audio_53f421b33b.mp3', 'alanajordan-breaking-news-411162', 'Breaking News — alanajordan', 'https://pixabay.com/music/-411162/'],
+    ['background', '2025/07/30/audio_9681522df2.mp3', 'backgroundmusicmaster-breaking-news-382655', 'Breaking News — backgroundmusicmaster', 'https://pixabay.com/music/-382655/'],
+    ['background', '2025/11/04/audio_08f6e449d6.mp3', 'backgroundmusicmaster-news-flash-431356', 'News Flash — backgroundmusicmaster', 'https://pixabay.com/music/-431356/'],
+    ['background', '2025/08/16/audio_4d14d819d4.mp3', 'desifreemusic-dynamic-news-opening-theme-390520', 'Dynamic News Opening Theme — desifreemusic', 'https://pixabay.com/music/-390520/'],
+    ['background', '2025/08/16/audio_edb79cd101.mp3', 'desifreemusic-energetic-news-intro-390513', 'Energetic News Intro — desifreemusic', 'https://pixabay.com/music/-390513/'],
+    ['background', '2025/08/16/audio_9321d789cc.mp3', 'desifreemusic-futuristic-news-intro-theme-390518', 'Futuristic News Intro Theme — desifreemusic', 'https://pixabay.com/music/-390518/'],
+    ['background', '2025/08/16/audio_bc9e4be73e.mp3', 'desifreemusic-modern-news-intro-theme-390514', 'Modern News Intro Theme — desifreemusic', 'https://pixabay.com/music/-390514/'],
+    ['background', '2025/08/16/audio_d4624a0439.mp3', 'desifreemusic-upbeat-corporate-news-theme-390517', 'Upbeat Corporate News Theme — desifreemusic', 'https://pixabay.com/music/-390517/'],
+    ['background', '2025/04/14/audio_9e36d124ff.mp3', 'lazarosv-broadcast-to-the-void-327266', 'Broadcast To The Void — lazarosv', 'https://pixabay.com/music/-327266/'],
+    ['background', '2025/05/02/audio_03a6b65bae.mp3', 'marouane_nachid-news-music-2025-335894', 'News Music 2025 — marouane_nachid', 'https://pixabay.com/music/-335894/'],
+    ['background', '2021/09/29/audio_c415737cf2.mp3', 'miyagisama-times-ticking-cinematic-urgent-8819', 'Times Ticking Cinematic Urgent — miyagisama', 'https://pixabay.com/music/-8819/'],
+    ['background', '2024/10/12/audio_cac822c9b0.mp3', 'oqu-breaking-news-symphony-249980', 'Breaking News Symphony — oqu', 'https://pixabay.com/music/-249980/'],
+    ['background', '2025/04/21/audio_521c19e9f4.mp3', 'postadordemusicas-daily-news-theme-330321', 'Daily News Theme — postadordemusicas', 'https://pixabay.com/music/-330321/'],
+    ['background', '2025/04/21/audio_2b00d1a49d.mp3', 'postadordemusicas-news-news-news-theme-330337', 'News News News Theme — postadordemusicas', 'https://pixabay.com/music/-330337/'],
+    ['background', '2025/04/21/audio_bdaa935456.mp3', 'postadordemusicas-nightly-news-theme-330330', 'Nightly News Theme — postadordemusicas', 'https://pixabay.com/music/-330330/'],
+    ['background', '2021/09/13/audio_4a8350381b.mp3', 'skilsel-news-corporate-8307', 'News Corporate — skilsel', 'https://pixabay.com/music/-8307/'],
+    ['background', '2025/10/19/audio_c02c71ce9d.mp3', 'soundsbyamelia-modern-news-broadcast-theme-422953', 'Modern News Broadcast Theme — soundsbyamelia', 'https://pixabay.com/music/-422953/'],
+    ['background', '2023/11/22/audio_1392ba65c0.mp3', 'uniquecreativeaudio-against-the-clock-177815', 'Against The Clock — uniquecreativeaudio', 'https://pixabay.com/music/-177815/']
   ];
   function importLibrary() {
-    if (!confirm('ينسخ خادم اللوحة ' + LIBRARY.length + ' مقطعاً من Pixabay إلى مجلد S24News_Audio في Drive اللوحة (الموجود منها يُتخطّى). قد يأخذ دقيقة. متابعة؟')) return;
+    if (!confirm('ينسخ خادم اللوحة ' + LIBRARY.length + ' مقطعاً من Pixabay إلى مجلد S24News_Audio في Drive اللوحة (الموجود منها يُتخطّى). قد يأخذ بضع دقائق، فلا تغلق الصفحة. متابعة؟')) return;
     S.busy = true; renderSteps(); say('⏳ الخادم ينسخ المقاطع إلى Drive…');
     var items = LIBRARY.map(function (x) {
       return { kind: x[0], url: PX + x[1] + '?filename=' + x[2] + '.mp3', name: x[2] + '.mp3', title: x[3], page: x[4], checked: '2026-12-18' };
     });
-    gateway('st_audioImport', [items], 330000).then(function (r) {
-      say('✅ أضيف ' + r.added + '، وكان موجوداً ' + r.skipped + (r.failed && r.failed.length ? '، وتعذّر ' + r.failed.length + ': ' + r.failed.join('، ') : '') + '.', r.failed && r.failed.length ? 'warn' : 'ok');
-      S.lib = null; loadLibrary(true);
-    }).catch(function (e) { say('❌ ' + e.message, 'err'); })
-      .then(function () { S.busy = false; render(); });
+    // دفعات من 12 مقطعاً: حد الخادم 40 في الطلب، وحد تنفيذ Apps Script ست دقائق
+    var tot = { added: 0, skipped: 0, failed: [] }, chunks = [];
+    for (var c = 0; c < items.length; c += 12) chunks.push(items.slice(c, c + 12));
+    chunks.reduce(function (ch, part, k) {
+      return ch.then(function () {
+        say('⏳ الخادم ينسخ المقاطع إلى Drive… (الدفعة ' + (k + 1) + ' من ' + chunks.length + ')');
+        return gateway('st_audioImport', [part], 330000).then(function (r) {
+          tot.added += r.added; tot.skipped += r.skipped; tot.failed = tot.failed.concat(r.failed || []);
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      say('✅ أضيف ' + tot.added + '، وكان موجوداً ' + tot.skipped + (tot.failed.length ? '، وتعذّر ' + tot.failed.length + ': ' + tot.failed.join('، ') : '') + '.', tot.failed.length ? 'warn' : 'ok');
+    }).catch(function (e) { say('❌ ' + e.message + (tot.added ? ' (أضيف ' + tot.added + ' قبل الخطأ؛ اضغط الزر مرة أخرى ليكمل الباقي)' : ''), 'err'); })
+      .then(function () { S.lib = null; loadLibrary(true); S.busy = false; render(); });
   }
 
   function decode(blob) {
