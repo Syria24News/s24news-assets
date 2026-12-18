@@ -2311,6 +2311,8 @@ body.item-page .post-body iframe[src*="tiktok.com"] {
     max-width: 340px !important;
 }
 .comments, #comments { padding-right: 20px !important; padding-left: 20px !important; box-sizing: border-box !important; width: 100% !important; }
+/* التعليقات بمحاذاة نص المقالة: 65px من 1024px فأعلى (آيباد أفقي والكمبيوتر) مثل .post-body، و20px تحتها (18 ديسمبر 2026) */
+@media (min-width: 1024px) { .comments, #comments { padding-right: 65px !important; padding-left: 65px !important; } }
 .news-themes__wrapper { grid-template-columns: 1fr !important; gap: 15px !important; }
 .item-page .post-title { font-size: 24px !important; /* تصغير العنوان قليلاً في الهاتف */}
 .post-title { font-size: 20px !important; }
