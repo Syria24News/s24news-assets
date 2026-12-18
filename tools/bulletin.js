@@ -1,5 +1,5 @@
 /*!
- * bulletin.js — استوديو النشرة داخل الاستوديو (v7.1 — 18 ديسمبر 2026؛ v7.1.1: زر الاستماع يصير ■ أثناء التشغيل)
+ * bulletin.js — استوديو النشرة داخل الاستوديو (v7.1 — 18 ديسمبر 2026؛ v7.1.1: زر الاستماع ■؛ v7.2: الإخراج — البطاقات والعدّاد وشريط التقدّم)
  * ─────────────────────────────────────────────────────────────────────────────
  * برنامج داخل الاستوديو: يختار المحرر عدة أخبار من الموقع (حتى 10)، فيصنع منها نشرة فيديو واحدة.
  * الخطوات: ① الأخبار ② الشكل ③ المراجعة ④ الصوت والإنشاء. والنتيجة مشروع عادي في الاستوديو
@@ -34,7 +34,8 @@
   var TEMPLATES = {
     brief:    { name: '⚡ موجز سريع', hint: 'لقطة واحدة لكل خبر، وتعليق قصير: العنوان وجملة.', slides: 1, words: 22 },
     bulletin: { name: '📺 نشرة', hint: 'لقطتان لكل خبر، وتعليق من ثلاث جمل تقريباً.', slides: 2, words: 40 },
-    deep:     { name: '🔎 خبر واحد موسّع', hint: 'خبر واحد فقط بأربع لقطات أو أكثر، وتعليق أطول.', slides: 4, words: 75, single: true }
+    deep:     { name: '🔎 خبر واحد موسّع', hint: 'خبر واحد فقط بأربع لقطات أو أكثر، وتعليق أطول.', slides: 4, words: 75, single: true,
+                defaults: { progress: false, counter: false } }
   };
   var DEFAULT_OPTS = {
     size: 'fhd',          // fhd | reels | square | keep
@@ -43,14 +44,21 @@
     ticker: true,         // عناوين الأخبار في الشريط
     narration: true,      // تعليق صوتي لكل خبر
     subtitles: false,     // ترجمة نصية من التعليق
-    hideMarks: true       // إخفاء شعار الموقع والرابط المطبوعين على صور الموقع
+    hideMarks: true,      // إخفاء شعار الموقع والرابط المطبوعين على صور الموقع
+    // v7.2 — الإخراج
+    sectionColor: true,   // شارة القسم بلون قسمها في الموقع
+    introCard: true,      // بطاقة الافتتاح
+    progress: true,       // شريط التقدّم المقسّم أعلى الفيديو
+    counter: true,        // «2 من 5» في أول كل خبر
+    ratesCard: false,     // فقرة أسعار الصرف والطقس
+    endCard: true         // بطاقة الختام: أبرز العناوين ورابط الموقع
   };
   function loadPrefs() {
     var p = {};
     try { p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') || {}; } catch (e) {}
     if (!TEMPLATES[p.tpl]) p.tpl = 'bulletin';
     p.opts = p.opts || {};
-    Object.keys(TEMPLATES).forEach(function (k) { p.opts[k] = Object.assign({}, DEFAULT_OPTS, p.opts[k] || {}); });
+    Object.keys(TEMPLATES).forEach(function (k) { p.opts[k] = Object.assign({}, DEFAULT_OPTS, TEMPLATES[k].defaults || {}, p.opts[k] || {}); });
     return p;
   }
   function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(S.prefs)); } catch (e) {} }
@@ -398,6 +406,13 @@
         optRow('narration', '🎙️ تعليق صوتي لكل خبر', 'بصوت Gemini، ومدة كل خبر تتبع طول تعليقه') +
         optRow('subtitles', '💬 ترجمة نصية من التعليق', 'يُكتب التعليق على الشاشة بتوقيته، ويمكن تنزيله SRT') +
         optRow('hideMarks', '🧽 إخفاء شعار الموقع والرابط المطبوعين على الصور', 'صور الموقع عليها شعار «سوريا 24» ورابط الموقع؛ تُمسح من نسخة الفيديو فقط، والفيديو يضع شعاره هو') +
+        optRow('sectionColor', '🎨 شارة القسم بلون قسمها في الموقع', 'الاقتصاد بلونه، والرياضة بلونها، والعاجل أحمر') +
+        '<h3 style="margin-top:14px">🎬 الإخراج</h3>' +
+        optRow('introCard', '🎺 بطاقة الافتتاح', '«' + brandName() + '» والتاريخ وعدد الأخبار، 3.5 ثوانٍ') +
+        optRow('progress', '▬ شريط التقدّم المقسّم', 'أعلى الفيديو: قطعة لكل خبر تمتلئ بلون قسمه') +
+        optRow('counter', '🔢 العدّاد «2 من 5»', 'يظهر ثانيتين في أول كل خبر') +
+        optRow('ratesCard', '💱 فقرة أسعار الصرف والطقس', 'الدولار واليورو والليرة التركية في السوق، وطقس دمشق غداً — من ملفات الموقع نفسها') +
+        optRow('endCard', '🏁 بطاقة الختام', 'أبرز العناوين و«التفاصيل على syria24.news»') +
       '</div><div class="bn-panel"><h3>المقاس</h3>' +
         '<select data-opt="size" style="width:100%;margin-bottom:12px">' +
           '<option value="fhd"' + (o.size === 'fhd' ? ' selected' : '') + '>أفقي 16:9 — يوتيوب وفيسبوك (1920×1080)</option>' +
@@ -411,9 +426,10 @@
   }
   function fmtDur(s) { s = Math.round(s); return s >= 60 ? Math.floor(s / 60) + ' د ' + (s % 60) + ' ث' : s + ' ثانية'; }
   function estimateSeconds(n) {
-    var per = { brief: 7, bulletin: 13, deep: 30 }[S.prefs.tpl] || 12;
-    return n * per + (n > 1 ? 2 : 0);
+    var per = { brief: 7, bulletin: 13, deep: 30 }[S.prefs.tpl] || 12, o = opts();
+    return n * per + (o.introCard ? 3.5 : 0) + (o.ratesCard ? 6 : 0) + (o.endCard ? 5 : 0);
   }
+  function brandName() { return S.prefs.tpl === 'brief' ? 'موجز سوريا 24' : S.prefs.tpl === 'deep' ? 'سوريا 24' : 'نشرة سوريا 24'; }
 
   // ============================================================
   // ③ المراجعة: بطاقة لكل خبر — نصوص اللقطات، صورها، نص التعليق، التحذيرات
@@ -642,7 +658,7 @@
             '<div style="font-size:11px;color:#999;margin-top:6px;line-height:1.7">طلب Gemini واحد لكل خبر. يمكنك الإنشاء بلا تعليق، فتُحسب المدة من طول النصوص.</div>'
           : '<div style="font-size:12.5px;color:#999">التعليق الصوتي مطفأ في هذا القالب (الخطوة ②).</div>') +
       '</div><div class="bn-panel"><h3>🎵 المكتبة الصوتية</h3>' + lib +
-        '<div class="bn-audio"><div style="font-size:13px">🔉 علو الخلفية</div><input type="range" id="bnBgVol" min="5" max="60" value="' + S.bgVol + '"><span style="font-size:12px">' + S.bgVol + '%</span></div>' +
+        '<div class="bn-audio"><div style="font-size:13px">🔉 مستوى صوت الموسيقى<div style="font-size:10.5px;color:#999">تنخفض تلقائياً عند الكلام</div></div><input type="range" id="bnBgVol" min="5" max="60" value="' + S.bgVol + '"><span style="font-size:12px">' + S.bgVol + '%</span></div>' +
         (libNote ? '<div class="bn-warn">' + libNote + '</div>' : '') +
         '<div class="bn-row" style="margin-top:8px;margin-bottom:0">' +
           '<button type="button" class="bn-mini" id="bnLibReload">↻ تحديث المكتبة</button>' +
@@ -933,8 +949,27 @@
       if (!plan.length) throw new Error('تعذّر تحميل صور الأخبار. تحقق من الاتصال وأعد المحاولة.');
       return loadSlots();
     }).then(function (aud) {
+      // ----- البطاقات (v7.2): تُرسم بمقاس الفيديو، فيُضبط المقاس أولاً -----
+      setSize(o.size);
+      var cards = {}, firstFile = plan[0].file, lastFile = plan[plan.length - 1].file;
+      function bmpOf(file) { return createImageBitmap(file).catch(function () { return null; }); }
+      var titles = list.map(function (p) { return { title: p.title, color: sectionColor(p.art.section) }; });
+      var ch = (document.fonts && document.fonts.load ? document.fonts.load('bold 40px "IBM Plex Sans Arabic"').catch(function () {}) : Promise.resolve());
+      if (o.introCard) ch = ch.then(function () { say('🎨 بطاقة الافتتاح…'); return bmpOf(firstFile); })
+        .then(function (b) { return makeIntroCard(b, list.length); }).then(function (bl) { cards.intro = bl; });
+      if (o.ratesCard) ch = ch.then(function () { say('💱 جلب الأسعار والطقس…'); return loadRatesWeather(); })
+        .then(function (d) {
+          if (!d.rates && !d.weather) { log('⚠️', 'تعذّر جلب الأسعار والطقس من الموقع — حُذفت فقرتهما من النشرة.'); return; }
+          return bmpOf(lastFile).then(function (b) { return makeRatesCard(b, d); }).then(function (bl) { cards.rates = bl; });
+        });
+      if (o.endCard) ch = ch.then(function () { say('🎨 بطاقة الختام…'); return bmpOf(lastFile); })
+        .then(function (b) { return makeEndCard(b, titles); }).then(function (bl) { cards.end = bl; });
+      return ch.then(function () { return { aud: aud, cards: cards }; });
+    }).then(function (r) {
+      var aud = r.aud, cards = r.cards;
       // ----- التوقيت -----
-      var lead0 = aud.intro ? Math.min(2.6, aud.intro.duration) : 0.5;
+      var introDur = cards.intro ? 3.5 : 0, ratesDur = cards.rates ? 6 : 0, endDur = cards.end ? 5 : 0;
+      var lead0 = cards.intro ? 0.4 : aud.intro ? Math.min(2.6, aud.intro.duration) : 0.5;
       var leadN = aud.separator ? Math.min(1.4, aud.separator.duration) : 0.5;
       var timing = list.map(function (p, si) {
         var slides = p.slides.filter(function (_, k) { return plan.some(function (x) { return x.si === si && x.k === k; }); });
@@ -945,18 +980,34 @@
         return { p: p, slides: slides, lead: lead, voice: v, dur: dur };
       });
       var outroLen = aud.outro ? Math.min(6, aud.outro.duration) : 0;
-      if (outroLen) timing[timing.length - 1].dur += Math.max(0, outroLen - 1.5);
-      var t = 0;
+      if (outroLen && !endDur) timing[timing.length - 1].dur += Math.max(0, outroLen - 1.5);
+      var t = introDur;
       timing.forEach(function (x) { x.start = t; x.durs = splitDur(x.dur, x.slides); x.dur = x.durs.reduce(function (a, b) { return a + b; }, 0); t += x.dur; });
+      var ratesStart = t; t += ratesDur;
+      var endStart = t; t += endDur;
       var total = t + 0.5;
+      var marks = { introDur: introDur, ratesStart: ratesDur ? ratesStart : null, endStart: endDur ? endStart : null };
+      function cardFile(bl, name) { return new File([bl], 'S24News_bulletin_' + name + '.jpg', { type: 'image/jpeg' }); }
+      var files = [].concat(cards.intro ? [cardFile(cards.intro, 'intro')] : [], plan.map(function (x) { return x.file; }),
+        cards.rates ? [cardFile(cards.rates, 'rates')] : [], cards.end ? [cardFile(cards.end, 'end')] : []);
 
       // ----- العناصر -----
       if (typeof A.lpRunning !== 'undefined' && A.lpRunning) A.lpStop();
       if (typeof A.closeDetail === 'function') A.closeDetail();
-      setSize(o.size);
       A.imageItems = [];
-      return A.addImageFiles(plan.map(function (x) { return x.file; })).then(function () {
-        var idx = 0;
+      return A.addImageFiles(files).then(function () {
+        var idx = 0, N = timing.length, prog = { of: N, progress: !!o.progress, counter: !!o.counter };
+        function cardItem(kind, dur) {
+          var it = A.imageItems[idx++];
+          if (!it) return;
+          it.textSettings.text = '';
+          it.duration = dur;
+          it.kenBurns = 'zoom-in'; it.kenBurnsIntensity = 4;
+          it.showNewsType = false; it.showNewsLocation = false; it.newsType = ''; it.newsLocation = '';
+          it.lowerThird = null;
+          it.bulletin = Object.assign({ card: kind }, prog);
+        }
+        if (cards.intro) cardItem('intro', introDur);
         timing.forEach(function (x, si) {
           var a = x.p.art;
           x.slides.forEach(function (s, k) {
@@ -969,9 +1020,13 @@
             it.showNewsType = !!a.section && (o.typeBadge === 'all' || (o.typeBadge === 'first' && k === 0));
             it.newsLocation = a.location || '';
             it.showNewsLocation = !!a.location && !!o.locBadge;
-            it.bulletinStory = si + 1;   // للمعلومة فقط (رقم الخبر في النشرة)
+            var col = sectionColor(a.section);
+            if (o.sectionColor && a.section) { it.newsTypeBg = col; it.newsTypeFg = inkOn(col); }
+            it.bulletin = Object.assign({ story: si + 1, color: col }, prog);
           });
         });
+        if (cards.rates) cardItem('rates', ratesDur);
+        if (cards.end) cardItem('end', endDur);
         // الشريط: عناوين الأخبار
         if (o.ticker && typeof A.tickerScheduleEnabled !== 'undefined' && !A.tickerScheduleEnabled && typeof A.tickerTextInput !== 'undefined') {
           A.tickerTextInput.value = timing.map(function (x) { return x.p.title; }).join(' ★ ');
@@ -996,10 +1051,10 @@
           A.setSubCues(cues, true);
           var sb = $('subBurn'); if (sb && !sb.checked) { sb.checked = true; sb.dispatchEvent(new Event('change', { bubbles: true })); }
         }
-        if (plan[0] && typeof A.articleSetThumbnail === 'function') A.articleSetThumbnail(plan[0].file);
+        if (typeof A.articleSetThumbnail === 'function') A.articleSetThumbnail(cards.intro ? files[0] : plan[0].file);
         A.renderMediaGrid(); A.updateTotalDuration(); A.updateSidebarInfo();
         say('🎚️ مزج الصوت…');
-        return mixSoundtrack(timing, total, aud);
+        return mixSoundtrack(timing, total, aud, marks);
       }).then(function (wav) {
         // الموسيقى الخلفية القديمة تُزال: الخلفية صارت داخل المسار الممزوج
         if (typeof A.audioBuffer !== 'undefined' && A.audioBuffer) $('btnRemoveAudio') && $('btnRemoveAudio').click();
@@ -1008,7 +1063,7 @@
         A.markDirty();
         if (typeof A.scheduleHistory === 'function') A.scheduleHistory(0);
         var secs = total.toFixed(0);
-        log('📺', 'استوديو النشرة: ' + timing.length + ' أخبار، ' + plan.length + ' لقطة، ' + secs + ' ثانية.');
+        log('📺', 'استوديو النشرة: ' + timing.length + ' أخبار، ' + plan.length + ' لقطة' + (cards.intro || cards.rates || cards.end ? ' وبطاقات الإخراج' : '') + '، ' + secs + ' ثانية.');
         S.busy = false;
         close();
         var st = $('articleStatus');
@@ -1061,7 +1116,8 @@
 
   // مسار واحد: البداية والفواصل والختام والتعليق والخلفية — يُعيَّن تعليقاً صوتياً للمشروع
   // الأهداف: التعليق -20 ديسيبل، النغمات -24، والخلفية -20 مضروبة في نسبة علوها (22% ≈ -33، وتحت التعليق ≈ -41)
-  function mixSoundtrack(timing, total, aud) {
+  function mixSoundtrack(timing, total, aud, marks) {
+    marks = marks || {};
     var anyVoice = timing.some(function (x) { return x.voice; });
     if (!anyVoice && !aud.intro && !aud.separator && !aud.outro && !aud.background) return Promise.resolve(null);
     var SR = 48000, len = Math.ceil(total * SR);
@@ -1108,7 +1164,7 @@
       bg.start(0);
     }
     if (aud.intro) {
-      var lead0 = timing[0].lead;
+      var lead0 = timing[0].start + timing[0].lead;
       var gi = levelTo(aud.intro, -24);
       play(aud.intro, 0, timing[0].voice ? { vol: gi, max: 7, duckAt: lead0, duckTo: 0.18, fade: 1.2 } : { vol: gi, max: 6, fade: 1.5 });
     }
@@ -1117,11 +1173,13 @@
       if (i > 0 && aud.separator) play(aud.separator, x.start, { vol: gs, max: 3.5, duckAt: x.voice ? x.start + x.lead : null, duckTo: 0.2, fade: 0.8 });
       if (x.voice) play(x.p.voice, x.start + x.lead, { vol: levelTo(x.p.voice, -20), fade: 0.05 });
     });
+    if (marks.ratesStart != null && aud.separator) play(aud.separator, marks.ratesStart, { vol: gs, max: 3.5, fade: 0.8 });
     if (aud.outro) {
       var last = timing[timing.length - 1];
       var vEnd = last.voice ? last.start + last.lead + last.voice + 0.2 : last.start + 1;
       var ol = Math.min(6, aud.outro.duration);
-      play(aud.outro, Math.max(vEnd, total - ol), { vol: levelTo(aud.outro, -24), max: ol, fade: 1.2 });
+      var oAt = marks.endStart != null ? Math.max(vEnd, marks.endStart) : Math.max(vEnd, total - ol);
+      play(aud.outro, oAt, { vol: levelTo(aud.outro, -24), max: Math.max(ol, total - oAt), fade: 1.2 });
     }
     return oc.startRendering().then(wavBlob);
   }
@@ -1142,6 +1200,234 @@
     }
     return new Blob([out], { type: 'audio/wav' });
   }
+
+  // ============================================================
+  // 🎬 v7.2 — الإخراج: ألوان الأقسام، والبطاقات (افتتاح، أسعار وطقس، ختام)، وطبقة التقدّم والعدّاد
+  // ============================================================
+  // ألوان الأقسام كما في قالب الموقع (config.js ← S24_TAGS، والدرجات من admin/js/sections.js THEME_COLORS)
+  var SECTION_COLORS = {
+    'عاجل': '#e71414', 'سوريا': '#C0392B', 'محلي': '#0bfa02', 'سياسي': '#1b6950', 'سوريا والعالم': '#8E1B2E',
+    'عربي': '#ebdf09', 'أخبار العالم': '#0000ff', 'اقتصاد': '#e01010', 'رياضة': '#FF5A36', 'منوعات': '#d53ef7',
+    'تقارير': '#800080', 'ثقافة': '#8d6e63', 'تعليم': '#7986cb', 'صحة': '#2ecc71', 'وثائق': '#2c3e50', 'وثائقي': '#5E35B1'
+  };
+  var BRAND = '#77bd1d';
+  function sectionColor(name) { return SECTION_COLORS[name] || BRAND; }
+  function inkOn(hex) {   // نص أسود على الألوان الفاتحة (الأصفر والأخضر الفاقع)، وأبيض على غيرها
+    var n = parseInt(String(hex).slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? '#111111' : '#ffffff';
+  }
+  var FONT = '"IBM Plex Sans Arabic", "Readex Pro", sans-serif';
+
+  function cardCanvas() {
+    var c = document.createElement('canvas');
+    c.width = A.OUT_W; c.height = A.OUT_H;
+    var g = c.getContext('2d');
+    g.direction = 'rtl'; g.textBaseline = 'middle';
+    return { c: c, g: g, W: c.width, H: c.height, u: Math.min(c.width, c.height) / 1080 };
+  }
+  // خلفية البطاقة: صورة من النشرة مموّهة ومعتمة، أو تدرّج داكن
+  function cardBackground(k, bmp) {
+    var g = k.g, W = k.W, H = k.H;
+    g.fillStyle = '#10131c'; g.fillRect(0, 0, W, H);
+    if (bmp) {
+      var s = Math.max(W / bmp.width, H / bmp.height) * 1.08, w = bmp.width * s, h = bmp.height * s;
+      g.save(); g.filter = 'blur(' + Math.round(18 * k.u) + 'px) brightness(0.55) saturate(1.1)';
+      g.drawImage(bmp, (W - w) / 2, (H - h) / 2, w, h); g.restore();
+    }
+    var gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, 'rgba(10,12,20,0.35)'); gr.addColorStop(1, 'rgba(10,12,20,0.85)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+  function fitText(g, text, maxW) {
+    text = String(text || '');
+    if (g.measureText(text).width <= maxW) return text;
+    var w = text.split(' ');
+    while (w.length > 1 && g.measureText(w.join(' ') + '…').width > maxW) w.pop();
+    return w.join(' ') + '…';
+  }
+  function wrapText(g, text, maxW, maxLines) {
+    var words = String(text || '').split(/\s+/), lines = [], cur = '';
+    words.forEach(function (w) {
+      var t = cur ? cur + ' ' + w : w;
+      if (cur && g.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t;
+    });
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = fitText(g, lines[maxLines - 1] + ' …', maxW); }
+    return lines;
+  }
+  function pill(g, cx, cy, text, size, bg, fg) {
+    g.font = 'bold ' + size + 'px ' + FONT;
+    var w = g.measureText(text).width + size * 1.3, h = size * 1.7;
+    g.fillStyle = bg;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(cx - w / 2, cy - h / 2, w, h, h / 2); else g.rect(cx - w / 2, cy - h / 2, w, h);
+    g.fill();
+    g.fillStyle = fg; g.textAlign = 'center';
+    g.fillText(text, cx, cy + size * 0.05);
+  }
+  function toBlob(k) { return new Promise(function (res) { k.c.toBlob(function (b) { res(b); }, 'image/jpeg', 0.92); }); }
+  function arDate(d) {
+    try { return d.toLocaleDateString('ar-SY-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+    catch (e) { return d.toDateString(); }
+  }
+
+  function makeIntroCard(bmp, n) {
+    var k = cardCanvas(), g = k.g, W = k.W, H = k.H, u = k.u;
+    cardBackground(k, bmp);
+    var cy = H / 2;
+    g.fillStyle = BRAND; g.fillRect(W / 2 - 70 * u, cy - 170 * u, 140 * u, 10 * u);
+    g.textAlign = 'center'; g.fillStyle = '#ffffff';
+    g.font = 'bold ' + Math.round(118 * u) + 'px ' + FONT;
+    g.fillText(fitText(g, brandName(), W * 0.86), W / 2, cy - 60 * u);
+    g.font = Math.round(46 * u) + 'px ' + FONT; g.fillStyle = '#dfe3ea';
+    g.fillText(arDate(new Date()), W / 2, cy + 40 * u);
+    if (n > 1) pill(g, W / 2, cy + 140 * u, n + ' أخبار في هذه النشرة', Math.round(38 * u), BRAND, '#ffffff');
+    return toBlob(k);
+  }
+
+  function makeEndCard(bmp, stories) {
+    var k = cardCanvas(), g = k.g, W = k.W, H = k.H, u = k.u;
+    cardBackground(k, bmp);
+    // في العمودي: العنوان على سطرين، والقائمة في وسط الشاشة
+    var tall = H > W, side = W * 0.08, top = H * (tall ? 0.24 : 0.16), bottom = H * (tall ? 0.74 : 0.80);
+    g.textAlign = 'right'; g.fillStyle = BRAND;
+    g.font = 'bold ' + Math.round(66 * u) + 'px ' + FONT;
+    g.fillText(stories.length > 1 ? 'أبرز العناوين' : 'الخبر', W - side, top);
+    var list = stories.slice(0, 10), maxL = tall ? 2 : 1, avail = bottom - (top + 70 * u);
+    var size = Math.max(22 * u, Math.min(46 * u, avail / (list.length * (maxL * 1.3 + 0.5))));
+    g.font = 'bold ' + Math.round(size) + 'px ' + FONT;
+    var textW = W - side * 2 - size, y = top + 70 * u + size;
+    list.forEach(function (x) {
+      var lines = wrapText(g, x.title, textW, maxL);
+      g.fillStyle = x.color; g.fillRect(W - side - size * 0.5, y - size * 0.25, size * 0.5, size * 0.5);
+      g.fillStyle = '#ffffff';
+      lines.forEach(function (ln, j) { g.fillText(ln, W - side - size * 0.95, y + j * size * 1.3); });
+      y += size * (lines.length * 1.3 + 0.5);
+    });
+    g.textAlign = 'center';
+    g.font = Math.round(44 * u) + 'px ' + FONT; g.fillStyle = '#dfe3ea';
+    g.fillText('التفاصيل على', W / 2, H * 0.88 - 34 * u);
+    g.direction = 'ltr'; g.font = 'bold ' + Math.round(56 * u) + 'px ' + FONT; g.fillStyle = BRAND;
+    g.fillText('syria24.news', W / 2, H * 0.88 + 30 * u);
+    return toBlob(k);
+  }
+
+  // أسعار السوق وطقس دمشق غداً من ملفات الموقع (rates.json وweather.json — بلا أي حصة)
+  function loadRatesWeather() {
+    function j(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+    return Promise.all([j('../rates.json').catch(function () { return null; }), j('../weather.json').catch(function () { return null; })])
+      .then(function (r) {
+        var rates = r[0], wx = r[1], out = { rates: null, weather: null };
+        if (rates && rates.market && rates.market.USD) out.rates = { m: rates.market, updated: new Date(rates.updated) };
+        var city = wx && (wx.cities || []).find(function (c) { return c.id === 'damascus'; });
+        if (city) {
+          var off = (wx.tzOffset || 3) * 3600e3, now = new Date(Date.now() + off), tm = new Date(now); tm.setUTCDate(tm.getUTCDate() + 1);
+          var day = tm.toISOString().slice(0, 10), temps = [], syms = {};
+          city.hours.forEach(function (h) {
+            var lt = new Date(new Date(h.t).getTime() + off), iso = lt.toISOString();
+            if (iso.slice(0, 10) !== day) return;
+            temps.push(h.c);
+            var hr = lt.getUTCHours();
+            if (hr >= 8 && hr <= 18) { var s = String(h.s || '').replace(/_(day|night|polartwilight)$/, ''); syms[s] = (syms[s] || 0) + 1; }
+          });
+          if (temps.length >= 6) {
+            var sym = Object.keys(syms).sort(function (a, b) { return syms[b] - syms[a]; })[0] || '';
+            out.weather = { min: Math.round(Math.min.apply(null, temps)), max: Math.round(Math.max.apply(null, temps)), desc: wxText(sym) };
+          }
+        }
+        return out;
+      });
+  }
+  function wxText(s) {
+    if (/thunder/.test(s)) return 'عواصف رعدية';
+    if (/sleet/.test(s)) return 'مطر مع ثلج';
+    if (/snow/.test(s)) return 'ثلوج';
+    if (/heavyrain/.test(s)) return 'أمطار غزيرة';
+    if (/lightrain/.test(s)) return 'أمطار خفيفة';
+    if (/rain/.test(s)) return 'ماطر';
+    if (/fog/.test(s)) return 'ضباب';
+    if (s === 'cloudy') return 'غائم';
+    if (s === 'partlycloudy') return 'غائم جزئياً';
+    if (s === 'fair') return 'صافٍ غالباً';
+    if (s === 'clearsky') return 'صحو';
+    return '';
+  }
+  function makeRatesCard(bmp, d) {
+    var k = cardCanvas(), g = k.g, W = k.W, H = k.H, u = k.u, tall = H > W;
+    cardBackground(k, bmp);
+    var side = W * 0.09, y = H * (tall ? 0.3 : 0.14);
+    g.textAlign = 'right'; g.fillStyle = BRAND; g.font = 'bold ' + Math.round(60 * u) + 'px ' + FONT;
+    g.fillText('أسعار الصرف في السوق', W - side, y);
+    if (d.rates) {
+      var cols = [W - side, W - side - W * (tall ? 0.42 : 0.38), W - side - W * (tall ? 0.64 : 0.56)];
+      y += 95 * u;
+      g.font = Math.round(32 * u) + 'px ' + FONT; g.fillStyle = '#aab2c0';
+      g.textAlign = 'right'; g.fillText('العملة', cols[0], y);
+      g.textAlign = 'center'; g.fillText('شراء', cols[1], y); g.fillText('مبيع', cols[2], y);
+      [['USD', 'الدولار الأمريكي'], ['EUR', 'اليورو'], ['TRY', 'الليرة التركية']].forEach(function (c) {
+        var r = d.rates.m[c[0]]; if (!r) return;
+        y += 78 * u;
+        g.fillStyle = 'rgba(255,255,255,0.07)'; g.fillRect(side, y - 34 * u, W - side * 2, 68 * u);
+        g.fillStyle = '#ffffff'; g.font = 'bold ' + Math.round(42 * u) + 'px ' + FONT;
+        g.textAlign = 'right'; g.fillText(c[1], cols[0] - 16 * u, y);
+        g.textAlign = 'center'; g.direction = 'ltr';
+        g.fillText(String(r.buy), cols[1], y); g.fillText(String(r.sell), cols[2], y);
+        g.direction = 'rtl';
+      });
+      y += 64 * u;
+      g.textAlign = 'right'; g.font = Math.round(28 * u) + 'px ' + FONT; g.fillStyle = '#aab2c0';
+      var t = d.rates.updated;
+      g.fillText('بالليرة السورية الجديدة' + (isNaN(t) ? '' : ' — آخر تحديث ' + t.toLocaleString('ar-SY-u-nu-latn', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })), W - side, y);
+    }
+    if (d.weather) {
+      y += (tall ? 150 : 105) * u;
+      g.fillStyle = BRAND; g.font = 'bold ' + Math.round(50 * u) + 'px ' + FONT; g.textAlign = 'right';
+      g.fillText('طقس دمشق غداً', W - side, y);
+      y += 75 * u;
+      g.fillStyle = '#ffffff'; g.font = 'bold ' + Math.round(46 * u) + 'px ' + FONT;
+      g.fillText((d.weather.desc ? d.weather.desc + '، ' : '') + 'الحرارة بين ' + d.weather.min + ' و' + d.weather.max + ' درجة', W - side, y);
+    }
+    return toBlob(k);
+  }
+
+  // طبقة النشرة فوق كل إطار (يستدعيها الاستوديو في renderFrame للمعاينة والتصدير معاً)
+  function rr(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+  window.S24StudioOverlay = function (o) {
+    var g = o.ctx, f = o.frame, fps = o.fps || 30, stories = {}, cfg = null, first = Infinity, last = -1;
+    o.items.forEach(function (it) {
+      var b = it.bulletin;
+      if (!b || !b.story || it.startFrame == null) return;
+      cfg = cfg || b;
+      var s = stories[b.story] || (stories[b.story] = { start: it.startFrame, end: it.startFrame + it.fi, color: b.color || BRAND });
+      s.start = Math.min(s.start, it.startFrame); s.end = Math.max(s.end, it.startFrame + it.fi);
+      first = Math.min(first, s.start); last = Math.max(last, s.end);
+    });
+    if (!cfg) return;
+    var N = cfg.of || Object.keys(stories).length, cur = 0;
+    Object.keys(stories).forEach(function (k) { if (f >= stories[k].start && f < stories[k].end) cur = +k; });
+    var W = o.W, lu = o.lu, top = o.insets.top + o.tickerTop + lu(26), side = o.insets.side + lu(48);
+    var fade = Math.max(0, Math.min(1, (f - first) / (0.4 * fps), (last - f) / (0.4 * fps)));
+    g.save();
+    if (cfg.progress && N > 1 && fade > 0) {
+      var gap = lu(8), h = lu(7), segW = (W - side * 2 - gap * (N - 1)) / N;
+      g.globalAlpha = fade;
+      for (var i = 1; i <= N; i++) {
+        var s = stories[i], x = W - side - i * segW - (i - 1) * gap;   // من اليمين: الخبر الأول أولاً
+        var p = !s ? 0 : f >= s.end ? 1 : f < s.start ? 0 : (f - s.start) / Math.max(1, s.end - s.start);
+        g.fillStyle = 'rgba(255,255,255,0.32)'; rr(g, x, top, segW, h, h / 2); g.fill();
+        if (p > 0) { g.fillStyle = p >= 1 ? 'rgba(255,255,255,0.92)' : (s.color || BRAND); rr(g, x + segW * (1 - p), top, segW * p, h, h / 2); g.fill(); }
+      }
+    }
+    if (cfg.counter && N > 1 && cur) {
+      var t = (f - stories[cur].start) / fps, a = Math.max(0, Math.min(1, t / 0.25, (2.1 - t) / 0.35));
+      if (a > 0) {
+        g.globalAlpha = a; g.direction = 'rtl'; g.textBaseline = 'middle';
+        var col = stories[cur].color || BRAND;
+        pill(g, W / 2, top + lu(cfg.progress ? 58 : 30), cur + ' من ' + N, Math.round(lu(36)), col, inkOn(col));
+      }
+    }
+    g.restore();
+  };
 
   // ============================================================
   // أزرار الاستوديو: «📺 نشرة من عدة أخبار» في بطاقة المقالة، و«🏷️ الشارات» لكل اللقطات

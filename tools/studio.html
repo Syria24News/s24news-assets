@@ -1872,6 +1872,18 @@ window.addEventListener('error', function (e) {
       <li><b>🏷️ الشارات</b> (فوق شبكة الصور): يظهر شارتي القسم والمكان في كل اللقطات، أو يخفيهما كلها، بضغطة.</li>
     </ul>
 
+    <h3>الإخراج في النشرة (خطوة «② الشكل»)</h3>
+    <ul>
+      <li><b>🎺 بطاقة الافتتاح:</b> «نشرة سوريا 24» (أو «موجز سوريا 24») وتاريخ اليوم وعدد الأخبار، فوق صورة الخبر الأول مموّهة. 3.5 ثوانٍ، ونغمة البداية تحتها.</li>
+      <li><b>▬ شريط التقدّم:</b> في أعلى الفيديو قطعة لكل خبر، من اليمين، تمتلئ بلون قسم الخبر وهو يُعرض. لا يظهر على البطاقات.</li>
+      <li><b>🔢 العدّاد:</b> «2 من 5» في أعلى الوسط، أول ثانيتين من كل خبر، بلون قسمه.</li>
+      <li><b>🎨 لون شارة القسم:</b> كل قسم بلونه في الموقع (العاجل أحمر). الأقسام الفاتحة (الأصفر والأخضر الفاقع) يُكتب عليها بالأسود كي تُقرأ.</li>
+      <li><b>💱 الأسعار والطقس (مطفأ في البداية):</b> بطاقة 6 ثوانٍ قبل الختام: الدولار واليورو والليرة التركية في السوق (شراء ومبيع، بالليرة الجديدة، مع وقت آخر تحديث)، وطقس دمشق غداً. تُقرأ من ملفات الموقع نفسها (rates.json وweather.json)، فهي مثل صفحة الأسعار في الموقع تماماً. إن تعذّر جلبها تُحذف البطاقة وحدها وتكمل النشرة.</li>
+      <li><b>🏁 بطاقة الختام:</b> أبرز العناوين بنقطة بلون قسم كل خبر، و«التفاصيل على syria24.news». 5 ثوانٍ، ونغمة الختام تحتها. فيديو الأوترو (إن رفعته) يأتي بعدها.</li>
+      <li>البطاقات صور عادية في شبكة الصور: تقدر تحذفها أو تغيّر مدتها. لكن إن غيّرت المدد فأعد الإنشاء من النشرة كي يبقى الصوت مطابقاً.</li>
+      <li>«حفظ المشروع» يحفظ البطاقات وألوان الشارات والعدّاد وشريط التقدّم مع اللقطات.</li>
+    </ul>
+
     <h3>اسم المتحدث والترجمة والصوت</h3>
     <ul>
       <li><b>اسم المتحدث (الشريط السفلي):</b> اضغط الصورة أو المقطع، ثم قسم «🪪 الثلث السفلي»: الاسم والصفة ومتى يظهر وكم يبقى. يظهر في الجهة المقابلة للشعار.</li>
@@ -1909,7 +1921,7 @@ window.addEventListener('error', function (e) {
     <h3>الكلفة</h3>
     <p>كل شيء يعمل على جهازك مجاناً. العناوين والتعليق الصوتي و«اختصار بالذكاء الاصطناعي» للمقالة وملف SRT الإنجليزي فقط تمرّ عبر خادم اللوحة إلى Gemini بالحصة المجانية، وكل ضغطة طلب واحد. في النشرة: الصياغة طلب واحد، والتعليق طلب لكل خبر، وكل مقطع من المكتبة الصوتية طلب واحد إلى خادم اللوحة (يُحفظ في الصفحة حتى تغلقها).</p>
   </div>
-  <div class="hf">آخر تحديث لهذا الدليل: 18 ديسمبر 2026 · v7.1</div>
+  <div class="hf">آخر تحديث لهذا الدليل: 18 ديسمبر 2026 · v7.2</div>
 </dialog>
 <script>
 (function () {
@@ -2103,7 +2115,11 @@ window.addEventListener('error', function (e) {
     //    تعليق صوتي لكل خبر، ومسار صوتي ممزوج (بداية، فواصل، ختام، خلفية تنخفض تحت التعليق) من المكتبة الصوتية في Drive.
     //  • إخفاء شعار الموقع ورابطه المطبوعين على صور المقالات (نسخة الفيديو فقط).
     //  • زر «🏷️ الشارات»: إظهار شارتي القسم والمكان في كل اللقطات أو إخفاؤهما بضغطة.
-    const APP_VERSION = 'S24News_Studio_v7.1';
+    // سجل التغييرات v7.2 (18 ديسمبر 2026 — استوديو النشرة، المرحلة 2: الإخراج):
+    //  • بطاقات الافتتاح والأسعار والطقس والختام (صور تُرسم بمقاس الفيديو)، وعدّاد «2 من 5»، وشريط تقدّم مقسّم.
+    //  • renderFrame يستدعي window.S24StudioOverlay (من bulletin.js) لعناصر النشرة فقط — المعاينة والتصدير معاً.
+    //  • شارة القسم بلون قسمها (newsTypeBg/newsTypeFg)، وتُحفظ مع المشروع هي وbulletin.
+    const APP_VERSION = 'S24News_Studio_v7.2';
     let isExporting = false;
     let deleteItem; // تُعرَّف لاحقًا (كانت متغيرًا عامًّا ضمنيًا)
     const appVersionLabel = document.getElementById('appVersionLabel');
@@ -4085,6 +4101,7 @@ window.addEventListener('error', function (e) {
 
         let y = pad + ins.top + tickTop + (fontSize * 1.7) / 2;
 
+        let textColorOverride = null;
         function drawBadge(text, bgColor) {
             const label = text;
             const boxPad = fontSize * 0.55;
@@ -4111,7 +4128,7 @@ window.addEventListener('error', function (e) {
             ctx.fill();
 
             ctx.globalAlpha = 1;
-            ctx.fillStyle = textColor;
+            ctx.fillStyle = textColorOverride || textColor;
             if (shadowAmt > 0) {
                 ctx.shadowColor = 'rgba(0,0,0,0.9)';
                 ctx.shadowBlur = lu(shadowAmt);
@@ -4126,7 +4143,14 @@ window.addEventListener('error', function (e) {
             y += boxH + pad * 0.35;
         }
 
-        if (showType) drawBadge(item.newsType.trim(), 'rgba(0,0,0,1)');
+        // v7.2: شارة القسم بلون قسمها في الموقع (تضعها النشرة)، وإلا أسود كما كان
+        if (showType) {
+            const fg0 = ctx.fillStyle;
+            if (item.newsTypeFg) textColorOverride = item.newsTypeFg;
+            drawBadge(item.newsType.trim(), item.newsTypeBg || 'rgba(0,0,0,1)');
+            textColorOverride = null;
+            ctx.fillStyle = fg0;
+        }
         if (showLoc)  drawBadge(item.newsLocation.trim(), 'rgba(0,0,0,1)');
 
         ctx.restore();
@@ -4554,6 +4578,14 @@ window.addEventListener('error', function (e) {
         }
 
         drawSubtitle();   // v7.0: الترجمة النصية فوق الصورة وتحت الشريط
+
+        // v7.2: طبقة «استوديو النشرة» (شريط التقدّم المقسّم والعدّاد) — ترسمها tools/bulletin.js لعناصر النشرة فقط
+        if (window.S24StudioOverlay && imageItems.some(it => it.bulletin)) {
+            try {
+                window.S24StudioOverlay({ ctx, frame: frameIdx, fps, W: OUT_W, H: OUT_H, items: imageItems, lu,
+                    insets: getSafeInsets(), tickerTop: document.getElementById('tickerPosition').value === 'top' ? getTickerHeight() : 0 });
+            } catch (e) {}
+        }
 
         // v6.8: الشريط يختفي مع دخول الأوترو (الخاتمة لا يغطيها شريط)، ويتلاشى مع آخر عنصر حين لا أوترو
         let tickerAlpha = 1;
@@ -5568,7 +5600,10 @@ window.addEventListener('error', function (e) {
                     newsFontStyle:      item.newsFontStyle       || nd.newsFontStyle,
                     newsBgOpacity:      (typeof item.newsBgOpacity === 'number') ? item.newsBgOpacity : nd.newsBgOpacity,
                     newsShadow:         item.newsShadow          || nd.newsShadow,
-                    lowerThird:         item.lowerThird          || null   // v7.0
+                    lowerThird:         item.lowerThird          || null,  // v7.0
+                    newsTypeBg:         item.newsTypeBg          || '',    // v7.2: لون شارة القسم
+                    newsTypeFg:         item.newsTypeFg          || '',
+                    bulletin:           item.bulletin            || null   // v7.2: موقع العنصر في النشرة (للعدّاد وشريط التقدّم)
                 });
             }
 
@@ -5730,7 +5765,10 @@ window.addEventListener('error', function (e) {
                     newsFontStyle:      item.newsFontStyle || 'bold',
                     newsBgOpacity:      (typeof item.newsBgOpacity === 'number') ? item.newsBgOpacity : 0.88,
                     newsShadow:         item.newsShadow || 0,
-                    lowerThird:         item.lowerThird || null   // v7.0
+                    lowerThird:         item.lowerThird || null,   // v7.0
+                    newsTypeBg:         item.newsTypeBg || '',     // v7.2
+                    newsTypeFg:         item.newsTypeFg || '',
+                    bulletin:           item.bulletin || null
                 };
                 if (item.type === 'video') {
                     base.imgSrc       = '';
@@ -7248,6 +7286,7 @@ window.addEventListener('error', function (e) {
         get lpRunning() { return typeof lpRunning !== 'undefined' && lpRunning; },
         get tickerScheduleEnabled() { return tickerScheduleEnabled; },
         get audioBuffer() { return audioBuffer; },
+        get OUT_W() { return OUT_W; }, get OUT_H() { return OUT_H; },
         tickerTextInput, statusDiv, ARTICLE_HOST, ARTICLE_SECTIONS, ARTICLE_KB, GEMINI_TEXT_MODEL_DEFAULT,
         articleJsonp, articlePath, articleCleanText, articleParse, articleSetThumbnail,
         addLog, addImageFiles, renderMediaGrid, updateTotalDuration, updateSidebarInfo, markDirty, scheduleHistory,
@@ -7267,6 +7306,6 @@ window.addEventListener('error', function (e) {
 
 })();
 </script>
-<script src="bulletin.js?v=7.1.1"></script>
+<script src="bulletin.js?v=7.2"></script>
 </body>
 </html>
