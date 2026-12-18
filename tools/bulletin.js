@@ -1,5 +1,5 @@
 /*!
- * bulletin.js — استوديو النشرة داخل الاستوديو (v7.1 — 18 ديسمبر 2026)
+ * bulletin.js — استوديو النشرة داخل الاستوديو (v7.1 — 18 ديسمبر 2026؛ v7.1.1: زر الاستماع يصير ■ أثناء التشغيل)
  * ─────────────────────────────────────────────────────────────────────────────
  * برنامج داخل الاستوديو: يختار المحرر عدة أخبار من الموقع (حتى 10)، فيصنع منها نشرة فيديو واحدة.
  * الخطوات: ① الأخبار ② الشكل ③ المراجعة ④ الصوت والإنشاء. والنتيجة مشروع عادي في الاستوديو
@@ -627,7 +627,7 @@
     var lib = SLOTS.map(function (s) {
       return '<div class="bn-audio"><div style="font-size:13px">' + s.name + '<div style="font-size:10.5px;color:#999">' + s.hint + '</div></div>' +
         '<select data-slot="' + s.k + '">' + slotOptions(s.k) + '</select>' +
-        '<button type="button" class="bn-mini" data-play="' + s.k + '" title="استماع">▶</button></div>';
+        '<button type="button" class="bn-mini" data-play="' + s.k + '" title="' + (auditionKey === s.k ? 'إيقاف' : 'استماع') + '">' + (auditionKey === s.k ? '■' : '▶') + '</button></div>';
     }).join('');
     var libNote = S.libBusy ? '⏳ جاري جلب المكتبة الصوتية من Drive…'
       : S.libErr ? '⚠️ ' + esc(S.libErr)
@@ -656,21 +656,29 @@
   }
 
   var auditionEl = null, auditionKey = '';
-  function stopAudition() { if (auditionEl) { try { auditionEl.pause(); } catch (e) {} auditionEl = null; } auditionKey = ''; }
+  function stopAudition() {
+    if (auditionEl) { try { auditionEl.pause(); } catch (e) {} auditionEl = null; }
+    auditionKey = '';
+    document.querySelectorAll('#bnOverlay [data-play]').forEach(function (b) { b.textContent = '▶'; b.title = 'استماع'; });
+  }
   function onAudioClick(e) {
     var t = e.target, el;
     if ((el = t.closest('[data-play]'))) {
       var k = el.getAttribute('data-play');
-      if (auditionEl && auditionKey === k) { stopAudition(); say(''); return; }
+      if (auditionKey === k) { stopAudition(); say(''); return; }
       stopAudition();
       auditionKey = k;
       say('⏳ تحميل المقطع…');
       slotBuffer(k).then(function (a) {
-        if (!a) { say('اختر مقطعاً أولاً.', 'warn'); return; }
+        if (auditionKey !== k) return;   // ضُغط زر آخر أو الإيقاف أثناء التحميل
+        if (!a) { auditionKey = ''; say('اختر مقطعاً أولاً.', 'warn'); return; }
         auditionEl = new Audio(URL.createObjectURL(a.blob));
+        auditionEl.onended = function () { stopAudition(); say(''); };
         auditionEl.play();
-        say('▶ ' + a.name + ' — اضغط ▶ مرة أخرى للإيقاف.', 'ok');
-      }).catch(function (x) { say('❌ ' + x.message, 'err'); });
+        var pb = document.querySelector('#bnOverlay [data-play="' + k + '"]');
+        if (pb) { pb.textContent = '■'; pb.title = 'إيقاف'; }
+        say('▶ ' + a.name + ' — اضغط ■ للإيقاف.', 'ok');
+      }).catch(function (x) { if (auditionKey === k) auditionKey = ''; say('❌ ' + x.message, 'err'); });
       return;
     }
     if (t.id === 'bnLibReload') { S.lib = null; loadLibrary(true); render(); return; }
@@ -683,6 +691,7 @@
     if (t.id === 'bnBgVol') { S.bgVol = +t.value; saveAudioPrefs(); render(); return; }
     if (!t.hasAttribute('data-slot')) return;
     var k = t.getAttribute('data-slot');
+    if (auditionKey === k) stopAudition();   // تغيّر المقطع أثناء الاستماع
     if (t.value === 'pick') {
       var inp = document.createElement('input');
       inp.type = 'file'; inp.accept = 'audio/*';
