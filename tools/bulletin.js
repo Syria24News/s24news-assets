@@ -1029,7 +1029,38 @@
   // ============================================================
   // 🎬 الإنشاء: الصور ← عناصر الاستوديو بنصوصها وشاراتها ومددها، والصوت ← مسار واحد ممزوج
   // ============================================================
+  // v7.5: الحل من الأصل — معالج الصور (v3.35) يحفظ مع كل صورة للموقع نسخة _Video بلا شعار ولا رابط في Drive اللوحة.
+  // اسم صورة المقال: DDMMYYYY_S24News[_كلمات]_NNNN_S24.webp ← نبحث عن DDMMYYYY_S24News[_كلمات]_NNNN_Video.*
+  // لا توجد (صورة أقدم من الميزة، أو رُفعت بغير المعالج) ← مسح الشعار كما كان.
+  var videoCopyCache = {}, videoCopyOff = false;
+  function videoCopyBase(url) {
+    var name = String(url).split('?')[0].split('/').pop();
+    try { name = decodeURIComponent(name); } catch (e) {}
+    var m = /^(\d{8}_S24News(?:_[\p{L}\p{N}-]{1,50})?_\d{4})_S24\.(?:webp|jpe?g|png)$/iu.exec(name);
+    return m ? m[1] : '';
+  }
+  function fetchVideoCopy(url) {
+    var base = videoCopyBase(url);
+    if (!base || videoCopyOff) return Promise.resolve(null);
+    if (base in videoCopyCache) return Promise.resolve(videoCopyCache[base]);
+    return gateway('st_videoCopy', [base], 60000).then(function (v) {
+      if (!v || !v.b64) return (videoCopyCache[base] = null);
+      var bin = atob(v.b64), u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return (videoCopyCache[base] = new Blob([u], { type: v.mime || 'image/webp' }));
+    }).catch(function (e) {
+      if (/غير مسموحة|غير مربوط/.test(e.message)) videoCopyOff = true;   // اللوحة لم تُحدَّث بعد: لا نعيد السؤال لكل صورة
+      return null;
+    });
+  }
   function fetchImage(url, hide) {
+    if (hide) return fetchVideoCopy(url).then(function (b) {
+      if (b) { S.videoCopies = (S.videoCopies || 0) + 1; return b; }
+      return fetchSiteImage(url, true);
+    });
+    return fetchSiteImage(url, false);
+  }
+  function fetchSiteImage(url, hide) {
     return fetch(url, { mode: 'cors' }).then(function (r) {
       if (!r.ok) throw new Error(r.status);
       return r.blob();
@@ -1231,6 +1262,8 @@
         A.markDirty();
         if (typeof A.scheduleHistory === 'function') A.scheduleHistory(0);
         var secs = total.toFixed(0);
+        if (S.videoCopies) log('🎬', S.videoCopies + ' صورة جاءت من «نسخة الفيديو» النظيفة في Drive (بلا مسح).');
+        S.videoCopies = 0;
         log('📺', 'استوديو النشرة: ' + timing.length + ' أخبار، ' + plan.length + ' لقطة' + (cards.intro || cards.rates || cards.end ? ' وبطاقات الإخراج' : '') + '، ' + secs + ' ثانية.');
         S.busy = false;
         var st = $('articleStatus');
