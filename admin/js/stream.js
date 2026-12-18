@@ -1,5 +1,6 @@
 /* ============================================================
    S24News — وحدة البث المباشر في لوحة التحكم (admin/js/stream.js)
+   الإصدار 1.9 — 18 ديسمبر 2026: مراقبة المحطات تعرض «الحدث الكبير» باسمه (كان يُكتب «الشريط»)، وتُخفي نتيجته إن أُطفئ الحدث أو تغيّر رابطه
    الإصدار 1.8 — 15 ديسمبر 2026: دليل الاستخدام انتقل من أعلى التبويب إلى زر «؟» في رأس اللوحة (admin/js/help.js، المفتاح stream)
    الإصدار 1.7 — 11 ديسمبر 2026: «وضع الحدث الكبير» (live-player.js 2.26) — صندوق تحت النموذج: مصدر الحدث (البث الرئيسي
                 أو رابط آخر) وعنوانه ومدة الإطفاء الآلي، و«تشغيل الحدث» / «إيقاف الحدث» يُحفظان فوراً بعد التأكيد في الحقل
@@ -61,6 +62,7 @@ const SW_LABEL = {
   error: 'تعذّر الفحص'
 };
 const SW_RED = { ended: 1, gone: 1, noembed: 1, nolive: 1 };
+const SW_ROLE = { main: 'البث الرئيسي', strip: 'الشريط', event: 'الحدث الكبير' };   // 1.9 (كما في StreamWatch.gs)
 const swTone = (st) => (st === 'live' ? 'ok' : SW_RED[st] ? 'bad' : 'warn');
 
 /* ============ استخراج المعرّفات من الروابط ============ */
@@ -466,12 +468,13 @@ export default {
         // نتيجة تخص مصدراً غُيّر بعد الفحص: لا تُعرض حتى الفحص القادم
         if (x.role === 'main' && x.id !== mainId) return;
         if (x.role === 'strip' && !channels.some((c) => c.id === x.id)) return;
+        if (x.role === 'event' && !(data.event && data.event.on === true && data.event.id === x.id)) return;   // 1.9: حدث أُطفئ أو تغيّر رابطه
         total++;
         if (x.state === 'live') return;
         const tone = swTone(x.state);
         if (tone === 'bad') bad++;
         lines.push('<div class="st-line ' + tone + '"><span class="st-dot ' + tone + '"></span>' + esc(x.name) +
-          ' (' + (x.role === 'main' ? 'البث الرئيسي' : 'الشريط') + '): ' + esc(SW_LABEL[x.state] || x.state) +
+          ' (' + (SW_ROLE[x.role] || x.role) + '): ' + esc(SW_LABEL[x.state] || x.state) +
           (x.note ? ' — ' + esc(x.note) : '') + '</div>');
       });
       if (total && !lines.length) lines.push('<div class="st-line"><span class="st-dot ok"></span>كل المحطات على الهواء (' + total + ').</div>');
