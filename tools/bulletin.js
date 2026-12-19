@@ -1,5 +1,5 @@
 /*!
- * bulletin.js — استوديو النشرة داخل الاستوديو (v7.1 — 18 ديسمبر 2026؛ v7.1.1: زر الاستماع ■؛ v7.2: الإخراج — البطاقات والعدّاد وشريط التقدّم؛ v7.3: رفع مقاطع إلى المكتبة؛ v7.3.1: 38 مقطعاً جديداً)
+ * bulletin.js — استوديو النشرة داخل الاستوديو (v7.6 — 19 ديسمبر 2026: اتجاه الشريط، اختيار الصوت وعينته، بطاقات بمقاس كل ملف في الدفعة؛ v7.1 — 18 ديسمبر 2026؛ v7.1.1: زر الاستماع ■؛ v7.2: الإخراج — البطاقات والعدّاد وشريط التقدّم؛ v7.3: رفع مقاطع إلى المكتبة؛ v7.3.1: 38 مقطعاً جديداً)
  * ─────────────────────────────────────────────────────────────────────────────
  * برنامج داخل الاستوديو: يختار المحرر عدة أخبار من الموقع (حتى 10)، فيصنع منها نشرة فيديو واحدة.
  * الخطوات: ① الأخبار ② الشكل ③ المراجعة ④ الصوت والإنشاء. والنتيجة مشروع عادي في الاستوديو
@@ -42,6 +42,7 @@
     typeBadge: 'first',   // first | all | none — شارة القسم
     locBadge: true,       // شارة المكان
     ticker: true,         // عناوين الأخبار في الشريط
+    tickerDir: 'ltr',     // v7.6: اتجاه حركة الشريط — ltr من اليسار لليمين | rtl
     narration: true,      // تعليق صوتي لكل خبر
     subtitles: false,     // ترجمة نصية من التعليق
     wordHi: true,         // v7.4: إبراز الكلمة المنطوقة في الترجمة
@@ -222,6 +223,7 @@
     else if (S.step === 3) b.innerHTML = viewReview();
     else if (S.step === 5) b.innerHTML = viewPack();
     else b.innerHTML = viewAudio();
+    fillVoicePickers();
   }
 
   // ============================================================
@@ -318,6 +320,16 @@
   }
 
   $('bnBody').addEventListener('click', function (e) {
+    var smp = e.target.closest && e.target.closest('[data-sample]');
+    if (smp) {
+      var sel = $(smp.getAttribute('data-sample'));
+      if (sel && typeof A.playTtsSample === 'function') {
+        smp.disabled = true;
+        A.playTtsSample(sel.value, function (m, c) { say(m, c === 'var(--green)' ? 'ok' : c === 'var(--accent)' ? 'err' : ''); })
+          .then(function () { smp.disabled = false; });
+      }
+      return;
+    }
     var t = e.target, el;
     if (S.step === 1) {
       if ((el = t.closest('[data-f]'))) { pickToggle(S.feed[+el.getAttribute('data-f')]); render(); return; }
@@ -359,6 +371,7 @@
   $('bnBody').addEventListener('change', function (e) {
     var t = e.target;
     if (S.step === 1 && t.id === 'bnSec') { S.q = $('bnQ').value.trim(); S.sec = t.value; loadFeed(true); }
+    if (t.hasAttribute('data-voice')) { onVoicePick(t); return; }
     if (S.step === 2 && t.hasAttribute('data-opt')) {
       var k = t.getAttribute('data-opt');
       opts()[k] = t.type === 'checkbox' ? t.checked : t.value;
@@ -410,7 +423,12 @@
             '<option value="none"' + (o.typeBadge === 'none' ? ' selected' : '') + '>لا تظهر</option></select></div>' +
         optRow('locBadge', '📍 شارة المكان', 'من أول سطر في الخبر («دمشق – …») إن وُجد') +
         optRow('ticker', '📰 عناوين الأخبار في الشريط', 'شريط أسفل الفيديو بعناوين أخبار النشرة') +
+        (o.ticker ? '<div class="bn-opt"><label for="bnO_tickerDir">↔️ اتجاه حركة الشريط<small>يتغير بعد الإنشاء من تبويب الطبقات ← شريط الأخبار</small></label>' +
+          '<select id="bnO_tickerDir" data-opt="tickerDir" style="width:auto">' +
+            '<option value="ltr"' + (o.tickerDir !== 'rtl' ? ' selected' : '') + '>➡ من اليسار لليمين</option>' +
+            '<option value="rtl"' + (o.tickerDir === 'rtl' ? ' selected' : '') + '>⬅ من اليمين لليسار</option></select></div>' : '') +
         optRow('narration', '🎙️ تعليق صوتي لكل خبر', 'بصوت Gemini، ومدة كل خبر تتبع طول تعليقه') +
+        (o.narration ? voicePicker('bnO_voice') : '') +
         optRow('subtitles', '💬 ترجمة نصية من التعليق', 'يُكتب التعليق على الشاشة بتوقيته، ويمكن تنزيله SRT') +
         (o.subtitles ? optRow('wordHi', '🟩 إبراز الكلمة المنطوقة', 'تتلوّن الكلمة التي تُقال الآن، كترجمات الريلز وتيك توك') : '') +
         optRow('hideMarks', '🧽 إخفاء شعار الموقع والرابط المطبوعين على الصور', 'صور الموقع عليها شعار «سوريا 24» ورابط الموقع؛ تُمسح من نسخة الفيديو فقط، والفيديو يضع شعاره هو') +
@@ -431,6 +449,24 @@
         '<div style="font-size:11.5px;color:#999">مع التعليق الصوتي تتبع المدة طول التعليق فعلاً. يوتيوب شورتس حتى 3 دقائق، والريلز يُفضّل أقل من 90 ثانية.</div></div>' +
         '<div style="font-size:11.5px;color:#999;line-height:1.8;margin-top:10px">الألوان والخطوط والشعار والشريط تأتي من إعدادات الاستوديو نفسها (والقالب المحفوظ فيه إن اخترته). تُعدَّل بعد الإنشاء كأي مشروع.</div>' +
       '</div></div>';
+  }
+  // v7.6: من يقرأ التعليق — نفس اختيار «نبرة الصوت» في تبويب الصوت، مع عينة
+  function curVoice() { return ($('ttsVoice') || {}).value || 'Kore'; }
+  function voicePicker(id) {
+    return '<div class="bn-opt"><label for="' + id + '">🗣️ من يقرأ التعليق<small>⭐ الأنسب للأخبار. العينة طلب قصير واحد لكل صوت</small></label>' +
+      '<span style="display:flex;gap:6px;align-items:center"><select id="' + id + '" data-voice="1" style="width:auto"></select>' +
+      '<button type="button" class="bn-mini" data-sample="' + id + '" title="سماع عينة">▶</button></span></div>';
+  }
+  function fillVoicePickers() {
+    document.querySelectorAll('#bnBody select[data-voice]').forEach(function (sel) {
+      if (typeof A.fillVoiceSelect === 'function') A.fillVoiceSelect(sel, curVoice());
+    });
+  }
+  function onVoicePick(sel) {
+    if (typeof A.setTtsVoice === 'function') A.setTtsVoice(sel.value);
+    var had = stories().some(function (p) { return p.voice && p.voiceName && p.voiceName !== sel.value; });
+    if (had) { resetVoices(); say('🗣️ تغيّر الصوت إلى ' + sel.value + '. ولّد التعليق من جديد في الخطوة ④.', 'warn'); }
+    render();
   }
   function fmtDur(s) { s = Math.round(s); return s >= 60 ? Math.floor(s / 60) + ' د ' + (s % 60) + ' ث' : s + ' ثانية'; }
   function estimateSeconds(n) {
@@ -660,7 +696,7 @@
       : (S.lib && !S.lib.length) ? 'المكتبة الصوتية في Drive فارغة. اضغط «📥 استيراد المكتبة إلى Drive» مرة واحدة (' + LIBRARY.length + ' مقطعاً مجانياً مفحوصاً).' : '';
     return '<div class="bn-cols"><div class="bn-panel"><h3>🎙️ التعليق الصوتي</h3>' +
         (o.narration
-          ? '<div style="font-size:12.5px;line-height:1.8;margin-bottom:8px">' + voiced + ' من ' + list.length + ' أخبار لها صوت جاهز. الصوت: «' + esc(($('ttsVoice') || {}).value || 'Kore') + '» (يتغير من تبويب الصوت في الاستوديو).</div>' +
+          ? '<div style="font-size:12.5px;line-height:1.8;margin-bottom:8px">' + voiced + ' من ' + list.length + ' أخبار لها صوت جاهز.</div>' + voicePicker('bnA_voice') +
             '<button type="button" class="btn btn-secondary btn-sm" id="bnTTS"' + (voiced === list.length ? ' disabled' : '') + '>🎙️ توليد التعليق لكل الأخبار</button>' +
             '<div id="bnTTSList" style="font-size:12px;line-height:1.9;margin-top:8px">' + list.map(function (p, i) {
               return (i + 1) + '. ' + esc(p.title.slice(0, 60)) + ' — ' + (p.voice ? '<span class="bn-ok">✓ ' + p.voice.duration.toFixed(1) + ' ث</span>' : p.voiceErr ? '<span class="bn-err">' + esc(p.voiceErr) + '</span>' : '<span style="color:#999">لم يُولَّد</span>');
@@ -913,7 +949,7 @@
   function ttsAll() {
     var list = stories().filter(function (p) { return p.slides && !p.err && !p.voice && p.narration.trim(); });
     if (!list.length) return;
-    var voice = ($('ttsVoice') || {}).value || 'Kore';
+    var voice = curVoice();
     S.busy = true; renderSteps();
     var i = 0;
     (function next() {
@@ -921,7 +957,7 @@
       var p = list[i++];
       p.voiceErr = '';
       say('🎙️ توليد تعليق الخبر ' + i + ' من ' + list.length + '…');
-      ttsTry(p, voice, i, list.length, 0).then(decode).then(function (b) { p.voice = b; })
+      ttsTry(p, voice, i, list.length, 0).then(decode).then(function (b) { p.voice = b; p.voiceName = voice; })
         .catch(function (e) { p.voiceErr = (e && e.message) || String(e); })
         .then(function () { render(); next(); });
     })();
@@ -1087,6 +1123,58 @@
     return out.map(function (x) { return Math.round(x * 10) / 10; });
   }
 
+  // ============================================================
+  // 📦 v7.6 — تصدير دفعة بعدة مقاسات: البطاقات صور مرسومة بمقاس الإنشاء، فتُرسم من جديد بمقاس كل ملف
+  // ثم تعود الأصلية بعد الدفعة. يستدعيها الاستوديو قبل كل ملف (p) وبعد الدفعة (null).
+  // ============================================================
+  var cardRecipe = null, batchOrig = null, batchWarned = false;
+  function imgFromBlob(bl) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () { createImageBitmap(im).then(function (b) { res({ img: im, bmp: b }); }, function () { res({ img: im, bmp: null }); }); };
+        im.onerror = rej;
+        im.src = fr.result;
+      };
+      fr.onerror = rej;
+      fr.readAsDataURL(bl);
+    });
+  }
+  function drawCardNow(kind, R) {
+    var x = R[kind];
+    if (!x) return Promise.resolve(null);
+    var keep = S.prefs.tpl; S.prefs.tpl = R.tpl;
+    var bm = createImageBitmap(x.file).catch(function () { return null; });
+    return bm.then(function (b) {
+      return kind === 'intro' ? makeIntroCard(b, x.n) : kind === 'rates' ? makeRatesCard(b, x.d) : makeEndCard(b, x.titles);
+    }).then(function (bl) { S.prefs.tpl = keep; return bl; }, function (e) { S.prefs.tpl = keep; throw e; });
+  }
+  window.S24StudioBatchSize = function (p) {
+    var items = A.imageItems.filter(function (it) { return it.bulletin && it.bulletin.card; });
+    function restore() {
+      if (batchOrig) batchOrig.forEach(function (o, it) { it.img = o.img; it.bmp = o.bmp; });
+    }
+    if (!p) { restore(); batchOrig = null; batchWarned = false; return Promise.resolve(); }
+    if (!items.length) return Promise.resolve();
+    if (!batchOrig) { batchOrig = new Map(); items.forEach(function (it) { batchOrig.set(it, { img: it.img, bmp: it.bmp }); }); }
+    var base = items[0].bulletin.size;
+    if (base && base[0] === A.OUT_W && base[1] === A.OUT_H) { restore(); return Promise.resolve(); }
+    var R = cardRecipe;
+    if (!R || items.some(function (it) { return it.bulletin.rid !== R.id; })) {
+      if (!batchWarned) log('⚠️', 'بطاقات هذه النشرة لا يمكن رسمها بمقاس آخر (المشروع مفتوح من ملف أو الصفحة أُعيد تحميلها). تظهر مقصوصة في المقاسات الأخرى؛ أعد «إنشاء النشرة» بالمقاس المطلوب لنتيجة أدق.');
+      batchWarned = true;
+      return Promise.resolve();
+    }
+    var chain = Promise.resolve();
+    items.forEach(function (it) {
+      chain = chain.then(function () { return drawCardNow(it.bulletin.card, R); })
+        .then(function (bl) { return bl ? imgFromBlob(bl) : null; })
+        .then(function (r) { if (r) { it.img = r.img; it.bmp = r.bmp || null; } });
+    });
+    return chain;
+  };
+
   function create() {
     var list = stories().filter(function (p) { return p.slides && p.slides.length && !p.err; });
     if (!list.length) { say('لا أخبار جاهزة في النشرة.', 'warn'); return; }
@@ -1130,19 +1218,21 @@
       // ----- البطاقات (v7.2): تُرسم بمقاس الفيديو، فيُضبط المقاس أولاً -----
       setSize(o.size);
       var cards = {}, firstFile = plan[0].file, lastFile = plan[plan.length - 1].file;
+      // v7.6: وصفة البطاقات — لإعادة رسمها بمقاس كل ملف في «تصدير دفعة بعدة مقاسات»
+      var recipe = { id: Date.now().toString(36), tpl: S.prefs.tpl };
       function bmpOf(file) { return createImageBitmap(file).catch(function () { return null; }); }
       var titles = list.map(function (p) { return { title: p.title, color: sectionColor(p.art.section) }; });
       var ch = (document.fonts && document.fonts.load ? document.fonts.load('bold 40px "IBM Plex Sans Arabic"').catch(function () {}) : Promise.resolve());
       if (o.introCard) ch = ch.then(function () { say('🎨 بطاقة الافتتاح…'); return bmpOf(firstFile); })
-        .then(function (b) { return makeIntroCard(b, list.length); }).then(function (bl) { cards.intro = bl; });
+        .then(function (b) { return makeIntroCard(b, list.length); }).then(function (bl) { cards.intro = bl; recipe.intro = { file: firstFile, n: list.length }; });
       if (o.ratesCard) ch = ch.then(function () { say('💱 جلب الأسعار والطقس…'); return loadRatesWeather(); })
         .then(function (d) {
           if (!d.rates && !d.weather) { log('⚠️', 'تعذّر جلب الأسعار والطقس من الموقع — حُذفت فقرتهما من النشرة.'); return; }
-          return bmpOf(lastFile).then(function (b) { return makeRatesCard(b, d); }).then(function (bl) { cards.rates = bl; });
+          return bmpOf(lastFile).then(function (b) { return makeRatesCard(b, d); }).then(function (bl) { cards.rates = bl; recipe.rates = { file: lastFile, d: d }; });
         });
       if (o.endCard) ch = ch.then(function () { say('🎨 بطاقة الختام…'); return bmpOf(lastFile); })
-        .then(function (b) { return makeEndCard(b, titles); }).then(function (bl) { cards.end = bl; });
-      return ch.then(function () { return { aud: aud, cards: cards }; });
+        .then(function (b) { return makeEndCard(b, titles); }).then(function (bl) { cards.end = bl; recipe.end = { file: lastFile, titles: titles }; });
+      return ch.then(function () { cardRecipe = recipe; return { aud: aud, cards: cards }; });
     }).then(function (r) {
       var aud = r.aud, cards = r.cards;
       // ----- التوقيت -----
@@ -1183,7 +1273,7 @@
           it.kenBurns = 'zoom-in'; it.kenBurnsIntensity = 4;
           it.showNewsType = false; it.showNewsLocation = false; it.newsType = ''; it.newsLocation = '';
           it.lowerThird = null;
-          it.bulletin = Object.assign({ card: kind }, prog);
+          it.bulletin = Object.assign({ card: kind, rid: cardRecipe && cardRecipe.id }, prog);
         }
         if (cards.intro) cardItem('intro', introDur);
         timing.forEach(function (x, si) {
@@ -1215,6 +1305,7 @@
         // الشريط: عناوين الأخبار
         if (o.ticker && typeof A.tickerScheduleEnabled !== 'undefined' && !A.tickerScheduleEnabled && typeof A.tickerTextInput !== 'undefined') {
           A.tickerTextInput.value = timing.map(function (x) { return x.p.title; }).join(' ★ ');
+          var td = $('tickerDirection'); if (td) td.value = o.tickerDir === 'rtl' ? 'rtl' : 'ltr';   // v7.6
           A.updateTickerPreview();
         }
         // نص التعليق كاملاً في تبويب الصوت (للمراجعة)، والترجمة النصية بتوقيت كل خبر
@@ -1889,7 +1980,7 @@
   function checkTiming() {
     var b = bnFirst(), tb = $('btnBnOverlay');
     if (tb) tb.style.display = b ? '' : 'none';
-    if (!b || A.isExporting || !A.voiceBuffer) { warn.style.display = 'none'; return; }
+    if (!b || A.isExporting || A.batchRunning || !A.voiceBuffer) { warn.style.display = 'none'; return; }
     var sig = bnSig();
     if (sig === b.bulletin.sig || sig === dismissed) { warn.style.display = 'none'; return; }
     var why = [], btns = '';
