@@ -153,29 +153,12 @@ textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Conso
       <button data-m="full">نص كامل مرقّم</button>
       <button data-m="plain">نص خام</button>
       <button data-m="tag">علامة [آية س:ن]</button>
-      <button data-m="article">📄 مقالة نص السورة كاملة</button>
     </div>
 
     <div class="opts" id="brOpts">
       <label><input id="nums" type="checkbox"/> إظهار أرقام الآيات</label>
       <label><input id="bism" type="checkbox"/> إضافة البسملة</label>
     </div>
-    <div id="artFields" class="is-hidden" style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--bd)">
-      <div class="row">
-        <div class="f" style="flex:2">
-          <label>رابط المقالة التعريفية (اتركه فارغاً إن لم تُنشر)</label>
-          <input id="infoUrl" type="text" placeholder="/2026/09/blog-post_05.html" dir="ltr"/>
-        </div>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <div class="f">
-          <label>رابط صورة الغلاف (تُخفى في الصفحة وتظهر عند المشاركة)</label>
-          <input id="imgUrl" type="text" placeholder="https://blogger.googleusercontent.com/…" dir="ltr"/>
-        </div>
-      </div>
-      <p class="hint" style="margin:12px 0 0">تُخرج المقالة كاملة (كل آيات السورة مرقّمة): الغلاف المخفي، وسطر التمييز، والبسملة، والنص مع <b>data-sura</b> فيظهر مشغّل التلاوة، ومصدر النص، والتنقل، وبطاقة الختام.</p>
-    </div>
-
     <div class="msg" id="brMsg"></div>
   </div>
 
@@ -6627,7 +6610,6 @@ textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Conso
     $(id).addEventListener("input",render);
     $(id).addEventListener("change",fixRangeFields);
   });
-  ["infoUrl","imgUrl"].forEach(function(id){ $(id).addEventListener("input",render); });
   ["nums","bism"].forEach(function(id){ $(id).addEventListener("change",render); });
 
   var plainText="";   /* نص الآيات الخام لزر «نسخ النص وحده» */
@@ -6639,60 +6621,9 @@ textarea{width:100%;min-height:150px;padding:12px;font-family:ui-monospace,Conso
     $("prev").innerHTML=(bism?'<div class="bsm">'+esc(bism)+"</div>":"")+(pv||"—");
   }
 
-  /* رابط مقبول: http(s) أو رابط داخلي يبدأ بـ / — غير ذلك (مثل javascript:) يُترك فارغاً مع تنبيه */
-  function safeUrl(u){ u=(u||"").trim(); return (!u||/^(https?:\/\/|\/(?!\/))/i.test(u)) ? u : null; }
-  function articleCode(s,list){
-    var nm=suraName(s);
-    var info=safeUrl($("infoUrl").value)||"";
-    var img=safeUrl($("imgUrl").value)||"";
-    var bism=basmalaFor(s);
-    var cover = img
-      ? '<div class="s24-cover-thumb"><div class="separator" style="clear: both; text-align: center;">\n'
-        +'  <a href="'+esc(img)+'" style="margin-left: 1em; margin-right: 1em;">\n'
-        +'    <img alt="سورة '+nm+'" border="0" data-original-height="675" data-original-width="1200" src="'+esc(img)+'" title="S24News_سورة '+nm+'" />\n'
-        +'  </a>\n</div></div>\n\n'
-      : '<!-- ضع هنا كتلة صورة الغلاف داخل <div class="s24-cover-thumb"> -->\n\n';
-    /* بلا رابط تعريفي: لا تُنشر روابط «#» ميتة */
-    var hat = info
-      ? 'للتعريف بالسورة انظر <a href="'+esc(info)+'">سورة '+nm+'</a>.'
-      : 'للتعريف بالسورة انظر فهرس <a href="/p/quran.html">الموسوعة القرآنية</a>.';
-    var nav = '<nav class="s24-enc-nav">\n  <a href="/p/quran.html">فهرس السور</a>\n'
-      + (info ? '  <a href="'+esc(info)+'">التعريف بالسورة</a>\n' : '')
-      + '</nav>\n\n';
-    return cover
-      + '<div class="s24-enc-body" dir="rtl">\n\n'
-      + '<p class="s24-enc-hatnote">هذا نص سورة '+nm+' كاملاً بالرسم العثماني برواية حفص عن عاصم. '+hat+'</p>\n\n'
-      + (bism ? '<span class="s24-quran-basmala">'+bism+'</span>\n\n' : '')
-      + '<div class="s24-quran-text" data-sura="'+s+'">\n  <p>'+joinAyat(list,{nums:true,span:true})+'</p>\n</div>\n\n'
-      + '<div class="s24-enc-refs">\n  <span class="s24-enc-box-title">مصدر النص</span>\n  <ol>\n'
-      + '    <li>نص المصحف بالرسم العثماني برواية حفص عن عاصم، مشروع <a href="https://tanzil.net" rel="nofollow" target="_blank">Tanzil</a>، مرخّص بموجب Creative Commons Attribution.</li>\n'
-      + '  </ol>\n</div>\n\n'
-      + nav
-      + '<div class="s24-ending"><a href="/p/quran.html">الموسوعة القرآنية</a> - <a href="/p/glossary.html">موسوعة Syria24.News</a></div>\n'
-      + '<div class="s24-ending-divider"></div>\n\n'
-      + '</div>\n';
-  }
-
   function render(){
     if(!AYAT) return;
-    var r=range(), s=r.s, isArt=(outMode==="article");
-
-    /* في وضع المقالة: السورة كاملة، فتُخفى حقول المدى والخيارات حتى تطابق المعاينةُ الناتجَ */
-    $("artFields").classList.toggle("is-hidden",!isArt);
-    document.querySelectorAll(".rangeF").forEach(function(x){ x.classList.toggle("is-hidden",isArt); });
-    $("brOpts").classList.toggle("is-hidden",isArt);
-
-    if(isArt){
-      var all=collect(s,1,r.max).list;
-      setPreview(all,true,basmalaFor(s));
-      plainText=all.map(function(x){return x.t;}).join(" ");
-      $("out").value=articleCode(s,all);
-      var badUrl=(safeUrl($("infoUrl").value)===null||safeUrl($("imgUrl").value)===null)
-        ? '<br/><span class="bad">⚠ رابط غير صالح أُهمل — يُقبل ما يبدأ بـ https:// أو /</span>' : '';
-      $("brMsg").innerHTML='<b>مقالة سورة '+suraName(s)+' جاهزة</b> — '+all.length+' آية.'
-        +'<br/>العنوان: <b>سورة '+suraName(s)+' (النص الكامل)</b> — الوسمان: <b>الموسوعة</b> + <b>الموسوعة القرآنية</b> — الرابط الثابت: <b>quran-'+s+'-text</b>'+badUrl;
-      return;
-    }
+    var r=range(), s=r.s;
 
     var showNums=$("nums").checked;
     var bism=($("bism").checked ? basmalaFor(s) : "");
