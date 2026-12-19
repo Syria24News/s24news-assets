@@ -176,7 +176,6 @@ iframe.mobile{width:390px;max-width:100%}
     { id: 'gallery', name: 'معرض صور' },
     { id: 'video', name: 'فيديو' },
     { id: 'enc', name: 'موسوعة', words: [1200, 2500] },
-    { id: 'quran', name: 'موسوعة قرآنية', words: [1200, 2500] },
     { id: 'book', name: 'ملخص كتاب', words: [1000, 1800] },
     { id: 'check', name: 'بعد التدقيق' } /* مخرج مهارة «توخي الدقة»: أي نوع مقالة، فلا حدّ كلمات */
   ];
@@ -443,7 +442,6 @@ iframe.mobile{width:390px;max-width:100%}
     var list = $('tags').value.split(/[,،]/).map(function (t) { return t.trim(); }).filter(Boolean);
     function need(t) { if (list.indexOf(t) < 0) list.push(t); }
     if (tab === 'gallery') need('صور');
-    if (tab === 'quran') { need('الموسوعة'); need('الموسوعة القرآنية'); } /* وسماها المهارة إلزاميان */
     if (tab === 'video') {
       /* وسم واحد من وسوم الفيديو: المختار يُضاف والآخران يُحذفان */
       var pick = $('vidLabel').value;
@@ -478,10 +476,6 @@ iframe.mobile{width:390px;max-width:100%}
     if (bracket) add('warn', 'قوس مربع باقٍ في الكود: ' + bracket[0]);
     if (/<script|<style/i.test(code)) add('bad', 'في الكود وسم script أو style');
     if (tab === 'gallery' && images.length < 2) add('bad', 'المعرض يحتاج صورتين على الأقل');
-    if (tab === 'quran') {
-      var ayat = (code.match(/\[آية \d+:\d+(-\d+)?\]/g) || []).length;
-      if (ayat) add('warn', ayat + ' مرجع آية [آية س:ن] — استبدلها بالنص العثماني بأداة الآيات قبل النشر');
-    }
     if (tab === 'video' && !videoBlock($('video').value)) add('bad', 'لا فيديو: الصق رابط يوتيوب أو كود التضمين');
     if (tab === 'video' && !/<img\b/i.test(code)) add('warn', 'لا صورة غلاف: لن تظهر للمقالة مصغّرة');
     if (conf.words && parsed.html) {
@@ -678,7 +672,9 @@ iframe.mobile{width:390px;max-width:100%}
 
   $('ver').textContent = APP_VERSION;
   applyTheme(load('dark', true));
-  openTab(load('tab', 'news'));
+  /* تبويب محفوظ لم يعد موجوداً (مثل «موسوعة قرآنية» بعد نقلها إلى quran.syria24.news) يرجع إلى «خبر» */
+  var savedTab = load('tab', 'news');
+  openTab(TABS.some(function (t) { return t.id === savedTab; }) ? savedTab : 'news');
 })();
 </script>
 </body>
