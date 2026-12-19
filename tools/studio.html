@@ -700,8 +700,8 @@ window.addEventListener('error', function (e) {
             </div>
             <div class="field"><label class="field-label">اتجاه الحركة</label>
               <select id="tickerDirection">
-                <option value="rtl" selected>⬅ من اليمين لليسار</option>
-                <option value="ltr">➡ من اليسار لليمين</option>
+                <option value="ltr" selected>➡ من اليسار لليمين</option>
+                <option value="rtl">⬅ من اليمين لليسار</option>
               </select>
             </div>
           </div>
@@ -852,13 +852,8 @@ window.addEventListener('error', function (e) {
           </div>
           <div class="field-group cols-2">
             <div class="field"><label class="field-label">نبرة الصوت</label>
-              <select id="ttsVoice">
-                <option value="Kore">Kore (حيوية وواضحة)</option>
-                <option value="Charon">Charon (إخباري رسمي)</option>
-                <option value="Puck">Puck (حماسي وديناميكي)</option>
-                <option value="Fenrir">Fenrir (عميق وفخم)</option>
-                <option value="Zephyr">Zephyr (طبيعي وهادئ)</option>
-              </select>
+              <select id="ttsVoice"><option value="Kore">Kore — حازم</option></select>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnTtsSample" style="margin-top:6px;" title="جملة قصيرة بهذا الصوت قبل التوليد — طلب واحد قصير">▶ سماع عينة</button>
             </div>
             <div class="field" style="display:flex;align-items:flex-end;">
               <button type="button" class="btn-icon btn-primary" id="btnGenerateTTS" style="width:100%;justify-content:center;">🎙️ توليد وتعيين كتعليق صوتي</button>
@@ -933,6 +928,7 @@ window.addEventListener('error', function (e) {
         <div class="card" style="border-color:var(--green);">
           <div class="card-title"><span class="ct-icon">📦</span> تصدير دفعة واحدة بعدة مقاسات</div>
           <p style="font-size:12px;color:#888;margin:0 0 4px;">اختر المقاسات ثم اضغط زرًا واحدًا: يُصنع الفيديو بكل مقاس تلقائيًا واحدًا بعد الآخر، ويُنزَّل كل ملف باسم مقاسه. بصيغة «MP4 سريع» يُصنع كل مقاس في وقت أقصر من مدته عادةً، وبالصيغ الأخرى يستغرق كل مقاس مدة الفيديو نفسها — أبقِ الصفحة مفتوحة حتى تنتهي الدفعة.</p>
+          <div style="margin:4px 0 6px;"><button type="button" class="btn btn-secondary btn-sm" id="btnBatchAll" style="width:auto;">☑ تحديد الكل</button></div>
           <div class="batch-grid" id="batchSizes"></div>
           <div id="batchEstimate" style="font-size:11px;color:var(--green);margin-bottom:8px;min-height:16px;"></div>
           <div class="btn-row">
@@ -1914,7 +1910,8 @@ window.addEventListener('error', function (e) {
     <ul>
       <li><b>اسم المتحدث (الشريط السفلي):</b> اضغط الصورة أو المقطع، ثم قسم «🪪 الثلث السفلي»: الاسم والصفة ومتى يظهر وكم يبقى. يظهر في الجهة المقابلة للشعار.</li>
       <li><b>الترجمة (تبويب الطبقات):</b> «📝 من نص التعليق الصوتي» يأخذ نص التعليق، ثم «⏱️ توليد التوقيت» يقسمه على مدة التعليق (أو الفيديو). عدّل أي سطر أو توقيته من الجدول.</li>
-      <li>«إظهارها داخل الفيديو» يكتبها في الصورة (أغلب المشاهدين بلا صوت). «⬇️ ملف SRT عربي» ملف منفصل ترفعه مع الفيديو على يوتيوب أو فيسبوك.</li>
+      <li>«إظهارها داخل الفيديو» يكتبها في الصورة (أغلب المشاهدين بلا صوت). «⬇️ ملف SRT عربي» ملف نصي صغير فيه الكلام وتوقيت كل جملة، ترفعه مع الفيديو على يوتيوب أو فيسبوك: يظهر الكلام أسفل الفيديو ويُظهره المشاهد أو يخفيه، ويوتيوب يترجمه تلقائياً ويساعد الفيديو في البحث.</li>
+      <li><b>من يقرأ التعليق (تبويب الصوت ← «نبرة الصوت»):</b> كل أصوات Gemini، رجال ونساء، و⭐ للأنسب للأخبار. «▶ سماع عينة» يُسمعك جملة قصيرة بالصوت قبل التوليد (طلب قصير واحد لكل صوت). آخر صوت تختاره يبقى في هذا المتصفح، وهو نفسه صوت النشرة (ويُختار أيضاً من «② الشكل» في النشرة).</li>
       <li><b>«إبراز الكلمة المنطوقة»:</b> تتلوّن الكلمة التي تُقال الآن بالأخضر، كترجمات الريلز وتيك توك. موضعها تقديري (وقت الجملة موزّع على كلماتها)، فقد يسبق الصوت أو يتأخر قليلاً. في النشرة يُفعَّل من «② الشكل».</li>
       <li><b>«🎚️ تسوية علو الصوت» (تبويب الصوت):</b> يرفع الصوت المنخفض ويخفض العالي ليكون كل فيديو بنفس العلو (-16 LUFS، معيار المنصات). اتركه مفعّلاً.</li>
     </ul>
@@ -1924,6 +1921,8 @@ window.addEventListener('error', function (e) {
       <li>شاهد «المعاينة الحية» على اليسار: هي نفسها ما سيُصدَّر.</li>
       <li>في ريلز (9:16) تُبعد «المنطقة الآمنة» (تبويب التصدير) النص والشريط والشعار عن أزرار المنصة تلقائياً. اتركها على «تلقائي».</li>
       <li>الصيغة الموصى بها «⚡ MP4 سريع»: أسرع من مدة الفيديو، وتعمل على كل المنصات. تحتاج Chrome أو Edge حديثاً.</li>
+      <li><b>عدة مقاسات بضغطة واحدة:</b> تبويب التصدير ← «📦 تصدير دفعة واحدة بعدة مقاسات». أشّر ما تريد (مثلاً FHD وريلز)، أو «☑ تحديد الكل»، ثم «صنع كل المقاسات المحددة». يُنزَّل كل ملف باسم مقاسه. في النشرة تُرسم بطاقات الافتتاح والأسعار والختام من جديد بمقاس كل ملف.</li>
+      <li><b>اتجاه الشريط الأحمر:</b> تبويب الطبقات ← شريط الأخبار ← «اتجاه الحركة». الافتراضي من اليسار لليمين، ويُحفظ مع المشروع. في النشرة يُختار من «② الشكل».</li>
     </ul>
 
     <h3>ما يضيع بلا تنبيه</h3>
@@ -1948,7 +1947,7 @@ window.addEventListener('error', function (e) {
     <h3>الكلفة</h3>
     <p>كل شيء يعمل على جهازك مجاناً. العناوين والتعليق الصوتي و«اختصار بالذكاء الاصطناعي» للمقالة وملف SRT الإنجليزي فقط تمرّ عبر خادم اللوحة إلى Gemini بالحصة المجانية، وكل ضغطة طلب واحد. في النشرة: الصياغة طلب واحد، والتعليق طلب لكل خبر، وكل مقطع من المكتبة الصوتية طلب واحد إلى خادم اللوحة (يُحفظ في الصفحة حتى تغلقها).</p>
   </div>
-  <div class="hf">آخر تحديث لهذا الدليل: 19 ديسمبر 2026 · v7.5</div>
+  <div class="hf">آخر تحديث لهذا الدليل: 19 ديسمبر 2026 · v7.6</div>
 </dialog>
 <script>
 (function () {
@@ -2150,7 +2149,8 @@ window.addEventListener('error', function (e) {
     // v7.3 (18 ديسمبر 2026): المكتبة الصوتية — «🎵 فتح مكتبة يوتيوب» و«📁 رفع إلى المكتبة» (st_audioUpload في Bulletin.gs).
     // v7.4 (18 ديسمبر 2026): حزمة النشر في النشرة (⑤ النشر: عنوان ووصف بفصول يوتيوب ونص منشور ووسوم وصورة غلاف)، وإبراز الكلمة المنطوقة في الترجمة.
     // v7.5 (18 ديسمبر 2026): المراجعة الشاملة — التعليق يُحفظ مع المشروع ويرجع مع التراجع، حارس توقيت النشرة، إعادة المحاولة عند حدود Gemini، غلاف الريلز، حذف مقاطع المكتبة، زر العدّاد والشريط.
-    const APP_VERSION = 'S24News_Studio_v7.5';
+    // v7.6 (19 ديسمبر 2026): الشريط يتحرك من اليسار لليمين افتراضياً، كل أصوات Gemini مع «▶ سماع عينة» وحفظ الاختيار، «تحديد الكل» في تصدير الدفعة، وبطاقات النشرة تُرسم بمقاس كل ملف في الدفعة.
+    const APP_VERSION = 'S24News_Studio_v7.6';
     let isExporting = false;
     let deleteItem; // تُعرَّف لاحقًا (كانت متغيرًا عامًّا ضمنيًا)
     const appVersionLabel = document.getElementById('appVersionLabel');
@@ -2437,7 +2437,7 @@ window.addEventListener('error', function (e) {
             tickerPreview.style.background = document.getElementById('tickerBgColor').value;
             tickerPreview.style.color = document.getElementById('tickerTextColor').value;
             tickerPreview.style.display = 'block';
-            const tickerDir = document.getElementById('tickerDirection')?.value || 'rtl';
+            const tickerDir = document.getElementById('tickerDirection')?.value || 'ltr';
             tickerPreviewInner.style.animationDirection = tickerDir === 'ltr' ? 'reverse' : 'normal';
         } else {
             tickerPreview.style.display = 'none';
@@ -2884,6 +2884,58 @@ window.addEventListener('error', function (e) {
     const btnTtsFillAll     = document.getElementById('btnTtsFillAll');
     const btnTtsFillSelected = document.getElementById('btnTtsFillSelected');
     const ttsGenStatus      = document.getElementById('ttsGenStatus');
+
+    // v7.6: كل أصوات Gemini TTS (الأسماء من توثيق Google)، والوصف تقريبي، وآخر اختيار يُحفظ في هذا المتصفح
+    const TTS_VOICES = [
+        ['m', 'Charon', 'إخباري واضح', 1], ['m', 'Rasalgethi', 'إخباري', 1], ['m', 'Alnilam', 'حازم'], ['m', 'Schedar', 'متّزن'],
+        ['m', 'Sadaltager', 'رصين'], ['m', 'Iapetus', 'واضح'], ['m', 'Orus', 'حازم'], ['m', 'Algieba', 'ناعم'],
+        ['m', 'Algenib', 'أجشّ'], ['m', 'Umbriel', 'مرتاح'], ['m', 'Achird', 'ودود'], ['m', 'Zubenelgenubi', 'عفوي'],
+        ['m', 'Enceladus', 'هامس'], ['m', 'Sadachbia', 'حيوي'], ['m', 'Puck', 'متفائل'], ['m', 'Fenrir', 'متحمّس'],
+        ['f', 'Kore', 'حازم', 1], ['f', 'Erinome', 'واضح', 1], ['f', 'Gacrux', 'ناضج'], ['f', 'Despina', 'ناعم'],
+        ['f', 'Sulafat', 'دافئ'], ['f', 'Vindemiatrix', 'لطيف'], ['f', 'Achernar', 'رقيق'], ['f', 'Pulcherrima', 'مباشر'],
+        ['f', 'Callirrhoe', 'مرتاح'], ['f', 'Aoede', 'منساب'], ['f', 'Zephyr', 'مشرق'], ['f', 'Autonoe', 'مشرق'],
+        ['f', 'Leda', 'شبابي'], ['f', 'Laomedeia', 'متفائل']
+    ];
+    const TTS_VOICE_KEY = 's24_studio_tts_voice';
+    function fillVoiceSelect(sel, value) {
+        if (!sel) return;
+        const group = (g, label) => '<optgroup label="' + label + '">' + TTS_VOICES.filter(v => v[0] === g)
+            .map(v => '<option value="' + v[1] + '">' + v[1] + ' — ' + v[2] + (v[3] ? ' ⭐' : '') + '</option>').join('') + '</optgroup>';
+        sel.innerHTML = group('m', 'أصوات رجال') + group('f', 'أصوات نساء');
+        sel.value = TTS_VOICES.some(v => v[1] === value) ? value : 'Kore';
+    }
+    function setTtsVoice(v) {
+        if (!TTS_VOICES.some(x => x[1] === v)) return;
+        ttsVoiceSelect.value = v;
+        try { localStorage.setItem(TTS_VOICE_KEY, v); } catch (e) {}
+    }
+    (function () { let v = 'Kore'; try { v = localStorage.getItem(TTS_VOICE_KEY) || 'Kore'; } catch (e) {} fillVoiceSelect(ttsVoiceSelect, v); })();
+    ttsVoiceSelect.addEventListener('change', () => setTtsVoice(ttsVoiceSelect.value));
+    // ▶ عينة: جملة قصيرة تُسمع ولا تُعيَّن للمشروع، وتُحفظ في الصفحة فلا تُطلب مرتين لنفس الصوت
+    const ttsSamples = {};
+    let ttsSampleAudio = null;
+    async function playTtsSample(voice, statusEl) {
+        const say = typeof statusEl === 'function' ? statusEl : (t, c) => { if (statusEl) { statusEl.textContent = t; statusEl.style.color = c || '#888'; } };
+        if (ttsSampleAudio) { ttsSampleAudio.pause(); ttsSampleAudio = null; }
+        try {
+            let blob = ttsSamples[voice];
+            if (!blob) {
+                say('⏳ جاري تجهيز عينة ' + voice + '…');
+                blob = await generateTTSWithAI('أهلاً بكم في نشرة سوريا 24. معكم الصوت ' + voice + '، وهذه أبرز الأخبار.', voice);
+                ttsSamples[voice] = blob;
+            }
+            ttsSampleAudio = new Audio(URL.createObjectURL(blob));
+            await ttsSampleAudio.play();
+            say('▶ عينة ' + voice + ' — العينة لا تُضاف إلى الفيديو.', 'var(--green)');
+        } catch (err) {
+            say('❌ تعذّر تجهيز العينة: ' + (err && err.message || err), 'var(--accent)');
+        }
+    }
+    document.getElementById('btnTtsSample')?.addEventListener('click', async e => {
+        const b = e.currentTarget; b.disabled = true;
+        await playTtsSample(ttsVoiceSelect.value, ttsGenStatus);
+        b.disabled = false;
+    });
 
     btnTtsFillAll?.addEventListener('click', () => {
         const allTexts = imageItems
@@ -4333,7 +4385,7 @@ window.addEventListener('error', function (e) {
         const position = document.getElementById('tickerPosition').value;
         const ins      = getSafeInsets();
         const yPos     = position === 'top' ? ins.top : OUT_H - ins.bottom - tickerH;
-        const tickerDir = document.getElementById('tickerDirection')?.value || 'rtl'; // 🆕 v4.16
+        const tickerDir = document.getElementById('tickerDirection')?.value || 'ltr'; // 🆕 v4.16
 
         if (lastTickerTime !== null) {
             const delta = (timestamp - lastTickerTime) / 1000;
@@ -6386,8 +6438,23 @@ window.addEventListener('error', function (e) {
         });
         updateBatchEstimate();
     }
-    batchBox.addEventListener('change', () => { saveBatchSel(selectedBatch().map(p => p.key)); updateBatchEstimate(); });
+    // v7.6: «تحديد الكل» يؤشّر كل المقاسات، وإن كانت كلها مؤشّرة يصير «إلغاء الكل»
+    const btnBatchAll = document.getElementById('btnBatchAll');
+    function syncBatchAll() {
+        const boxes = batchBox.querySelectorAll('input');
+        const all = boxes.length && Array.from(boxes).every(i => i.checked);
+        if (btnBatchAll) btnBatchAll.textContent = all ? '☐ إلغاء الكل' : '☑ تحديد الكل';
+    }
+    batchBox.addEventListener('change', () => { saveBatchSel(selectedBatch().map(p => p.key)); updateBatchEstimate(); syncBatchAll(); });
+    btnBatchAll?.addEventListener('click', () => {
+        if (batchRunning) return;
+        const boxes = Array.from(batchBox.querySelectorAll('input'));
+        const on = !boxes.every(i => i.checked);
+        boxes.forEach(i => { i.checked = on; });
+        saveBatchSel(selectedBatch().map(p => p.key)); updateBatchEstimate(); syncBatchAll();
+    });
     buildBatchBox();
+    syncBatchAll();
 
     async function runBatchExport() {
         if (!imageItems.length) { alert('أضف صوراً أو فيديوهات أولاً!'); return; }
@@ -6405,6 +6472,8 @@ window.addEventListener('error', function (e) {
             if (batchCancel) break;
             const p = list[i];
             setResolution(p.w, p.h);
+            // v7.6: بطاقات النشرة مرسومة بمقاس واحد، فتُعاد بمقاس هذا الملف
+            if (window.S24StudioBatchSize) { try { await window.S24StudioBatchSize(p); } catch (e) { addLog('⚠️', 'تعذّر رسم بطاقات النشرة بمقاس ' + p.label + '.'); } }
             const r = await generateVideo({ tag: ("(" + (i + 1) + "/" + (list.length) + " · " + (p.label) + ")") });
             if (r === 'downloaded') ok++; else failed++;
             await new Promise(res => setTimeout(res, 800)); // مهلة صغيرة بين التنزيلات
@@ -6413,6 +6482,7 @@ window.addEventListener('error', function (e) {
         btnBatch.disabled = false; btnBatchStop.style.display = 'none';
         document.getElementById('resolutionGrid').style.pointerEvents = '';
         setResolution(prev.w, prev.h);
+        if (window.S24StudioBatchSize) { try { await window.S24StudioBatchSize(null); } catch (e) {} }
         const msg = ("📦 انتهت الدفعة — الملفات الجاهزة: " + (ok) + "" + (failed ? (" — ⚠️ فشل: " + (failed) + "") : '') + "" + (batchCancel ? ' (أُوقفت يدويًا)' : '') + "");
         statusDiv.textContent = msg + ' — تجدها في مجلد التنزيلات.';
         addLog('📦', msg);
@@ -7401,6 +7471,8 @@ window.addEventListener('error', function (e) {
         tickerTextInput, statusDiv, ARTICLE_HOST, ARTICLE_SECTIONS, ARTICLE_KB, GEMINI_TEXT_MODEL_DEFAULT,
         articleJsonp, articlePath, articleCleanText, articleParse, articleSetThumbnail,
         addLog, addImageFiles, renderMediaGrid, updateTotalDuration, updateSidebarInfo, markDirty, scheduleHistory,
+        get batchRunning() { return batchRunning; },
+        TTS_VOICES, fillVoiceSelect, setTtsVoice, playTtsSample,
         closeDetail, lpStop, updateTickerPreview, setSubCues, generateTTSWithAI, setVoiceFromBlob,
         callGeminiAPI, geminiText, getModel, toolsLink
     };
@@ -7417,6 +7489,6 @@ window.addEventListener('error', function (e) {
 
 })();
 </script>
-<script src="bulletin.js?v=7.5"></script>
+<script src="bulletin.js?v=7.6"></script>
 </body>
 </html>
