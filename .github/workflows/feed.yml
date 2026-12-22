@@ -1,0 +1,49 @@
+# تحديث feed.xml و galleries.json كل 20 دقيقة تقريباً، ويمكن تشغيله يدوياً من Actions.
+# الرفع بمفتاح النشر (السرّ S24_DEPLOY_KEY)، وهو يطلق «نشر الموقع».
+
+name: خلاصة RSS
+
+on:
+  schedule:
+    # 7 و27 و47 دقيقة بعد كل ساعة (بعيداً عن رأس الساعة المزدحم، وعن الطقس :23)
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read    # الرفع بمفتاح النشر لا بصلاحية المهمة
+
+concurrency:
+  group: feed
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # الموعد المجدول يعمل حين يصير اسم المستودع s24news-assets. قبل ذلك: التشغيل اليدوي فقط
+    if: github.event_name != 'schedule' || github.repository == 'Syria24News/s24news-assets'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.S24_DEPLOY_KEY }}   # الرفع بمفتاح النشر
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: بناء feed.xml من خلاصة بلوجر
+        run: node .github/scripts/feed.mjs
+
+      - name: حفظ الملف في المستودع
+        run: |
+          git config user.name  "s24-feed-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add feed.xml feed-cache.json
+          [ -f galleries.json ] && git add galleries.json
+          if git diff --cached --quiet; then echo "لا تغيير"; exit 0; fi
+          git commit -m "خلاصة RSS: تحديث آلي"
+          for i in 1 2 3; do
+            git pull --rebase --quiet origin main && git push --quiet origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

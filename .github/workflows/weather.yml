@@ -1,0 +1,51 @@
+# تحديث weather.json أربع مرات يومياً. اللوحة المركزية تطلقه أيضاً إن تأخر، ويمكن تشغيله يدوياً من Actions.
+# الرفع بمفتاح النشر (السرّ S24_DEPLOY_KEY)، وهو يطلق «نشر الموقع».
+
+name: حالة الطقس
+
+on:
+  schedule:
+    # 23 دقيقة بعد الساعة (المواعيد الدقيقة على رأس الساعة مزدحمة في GitHub)
+    # 00:23 و06:23 و12:23 و18:23 UTC = 03:23 و09:23 و15:23 و21:23 بتوقيت سوريا
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read    # الرفع بمفتاح النشر لا بصلاحية المهمة
+
+concurrency:
+  group: weather
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # الموعد المجدول يعمل حين يصير اسم المستودع s24news-assets. قبل ذلك: التشغيل اليدوي فقط
+    if: github.event_name != 'schedule' || github.repository == 'Syria24News/s24news-assets'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.S24_DEPLOY_KEY }}   # الرفع بمفتاح النشر
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: جلب التوقعات وكتابة weather.json وweather-bar.json
+        run: node .github/scripts/weather.mjs
+
+      - name: حفظ الملف في المستودع
+        run: |
+          git config user.name  "s24-weather-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add weather.json
+          if [ -f weather-bar.json ]; then git add weather-bar.json; fi
+          if git diff --cached --quiet; then echo "لا تغيير"; exit 0; fi
+          git commit -m "حالة الطقس: تحديث آلي"
+          # Rates.gs ولوحة التحكم يكتبان في المستودع نفسه: دمج آخر نسخة قبل الرفع، مع إعادة المحاولة
+          for i in 1 2 3; do
+            git pull --rebase --quiet origin main && git push --quiet origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

@@ -1,0 +1,47 @@
+# تحديث فهرس الموسوعة وعلاقاتها مرتين يومياً، ويمكن تشغيله يدوياً من Actions.
+# الرفع بمفتاح النشر (السرّ S24_DEPLOY_KEY)، وهو يطلق «نشر الموقع».
+
+name: فهرس الموسوعة
+
+on:
+  schedule:
+    # 03:11 و15:11 بتوقيت إسطنبول (00:11 و12:11 UTC)، بعيداً عن رأس الساعة وعن الخلاصة والطقس
+    - cron: '11 0,12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read    # الرفع إلى main بمفتاح النشر لا بصلاحية المهمة
+
+jobs:
+  build:
+    # الموعد المجدول يعمل حين يصير اسم المستودع s24news-assets. قبل ذلك: التشغيل اليدوي فقط
+    if: github.event_name != 'schedule' || github.repository == 'Syria24News/s24news-assets'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: glossary
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.S24_DEPLOY_KEY }}   # الرفع بمفتاح النشر
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: بناء الفهرس والعلاقات من خلاصة بلوجر
+        run: node .github/scripts/glossary.mjs
+
+      - name: حفظ الملفات في المستودع
+        run: |
+          git config user.name  "s24-glossary-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A glossary
+          if git diff --cached --quiet; then echo "لا تغيير"; exit 0; fi
+          git commit -m "فهرس الموسوعة: تحديث آلي"
+          for i in 1 2 3; do
+            git pull --rebase --quiet origin main && git push --quiet origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1

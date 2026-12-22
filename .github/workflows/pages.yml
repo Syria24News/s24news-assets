@@ -5,6 +5,8 @@ name: نشر الموقع
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - feed-cache.json      # ذاكرة داخلية لا يحتاجها الزائر
   workflow_dispatch:
 
 jobs:
