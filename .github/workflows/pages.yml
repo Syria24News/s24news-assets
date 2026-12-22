@@ -1,0 +1,45 @@
+# نشر محتوى المستودع كما هو على GitHub Pages. الضغط والقفل يتمان قبل وصول الملفات إلى هنا.
+# يتطلب: Settings ← Pages ← Source = GitHub Actions.
+name: نشر الموقع
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: pages              # طابور واحد: لا يعمل نشران معاً
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main             # أحدث نسخة دائماً
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true  # خطأ عابر من خدمة Pages: يُعاد النشر مرة واحدة
+
+      - name: انتظار قبل إعادة النشر
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
