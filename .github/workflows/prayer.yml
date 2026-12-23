@@ -1,0 +1,110 @@
+# S24News — ملفات مواقيت الصلاة الجاهزة (23 ديسمبر 2026)
+# يعمل أسبوعياً، ويمكن تشغيله يدوياً من Actions ← «مواقيت الصلاة» ← Run workflow (أول مرة بعد الدمج).
+# الكود في .github/scripts/prayer.mjs — المصدر Aladhan بالإعدادات نفسها التي في prayer-times.js.
+# المخرجات: prayer/{المدينة}/{السنة}-{الشهر}.json على GitHub Pages، يقرؤها prayer-times.js أولاً،
+#   ويعود إلى Aladhan مباشرة إن غاب الملف.
+# الاستهلاك: مجاني (المستودع العام). أول تشغيل نحو 224 طلباً إلى Aladhan، بعده نحو 28 أسبوعياً. لا أسرار للبناء.
+# الرفع: بمفتاح النشر (S24_DEPLOY_KEY)، وفقط إن تغيّر المحتوى (فيطلق pages.yml).
+# نسخة هذا الملف في المستودعين الخاص والعام واحدة. في الخاص: فحص المطابقة وبناء تجريبي في طلبات الدمج فقط.
+# طريق العودة: حذف هذا الملف من المستودع العام؛ الموقع يعود إلى Aladhan وحده تلقائياً.
+
+name: مواقيت الصلاة
+
+on:
+  schedule:
+    # كل اثنين 04:37 بتوقيت سوريا (01:37 UTC)، بعيداً عن رأس الساعة وعن الطقس والخلاصة والموسوعة
+    - cron: '37 1 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/scripts/prayer.mjs
+      - .github/workflows/prayer.yml
+      - prayer-times.js
+
+permissions:
+  contents: read    # الرفع إلى main بمفتاح النشر لا بصلاحية المهمة
+
+jobs:
+  build:
+    # المستودع العام وحده (s24news-assets)
+    if: github.event_name != 'pull_request' && github.repository == 'Syria24News/s24news-assets'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: prayer
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.S24_DEPLOY_KEY }}   # الرفع بمفتاح النشر
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: بناء أشهر المواقيت من Aladhan
+        run: node .github/scripts/prayer.mjs
+
+      - name: حفظ الملفات في المستودع
+        run: |
+          git config user.name  "s24-prayer-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A prayer
+          if git diff --cached --quiet; then echo "لا تغيير"; exit 0; fi
+          git commit -m "مواقيت الصلاة: تحديث آلي"
+          for i in 1 2 3; do
+            git pull --rebase --quiet origin main && git push --quiet origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
+
+  check:
+    # طلبات الدمج في المستودع الخاص وحده (في العام prayer-times.js مضغوط فلا تصلح المطابقة):
+    # الإعدادات في prayer.mjs تطابق prayer-times.js، ثم بناء تجريبي كامل لا يُرفع
+    if: github.event_name == 'pull_request' && github.repository != 'Syria24News/s24news-assets' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - name: مطابقة الإعدادات مع prayer-times.js
+        run: |
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const P = await import(process.cwd() + "/.github/scripts/prayer.mjs");
+            const js = readFileSync("prayer-times.js", "utf8");
+            const num = (n) => +((js.match(new RegExp("var " + n + "\\s*=\\s*(\\d+)")) || [])[1]);
+            const tune = (js.match(/var TUNE\s*=\s*\x27([^\x27]+)\x27/) || [])[1];
+            const cities = [...js.matchAll(/\{\s*id:\s*\x27([a-z]+)\x27,\s*name:[^,]+,\s*lat:\s*([\d.]+),\s*lng:\s*([\d.]+)\s*\}/g)]
+              .map((m) => m[1] + ":" + (+m[2]) + ":" + (+m[3])).join(",");
+            const mine = P.CITIES.map((c) => c.id + ":" + c.lat + ":" + c.lng).join(",");
+            const bad = [];
+            if (num("METHOD") !== P.METHOD) bad.push("METHOD");
+            if (num("SCHOOL") !== P.SCHOOL) bad.push("SCHOOL");
+            if (tune !== P.TUNE) bad.push("TUNE");
+            if (cities !== mine) bad.push("CITIES");
+            if (bad.length) { console.log("::error::غير مطابق لـ prayer-times.js: " + bad.join(" ")); process.exit(1); }
+            console.log("مطابق: " + P.CITIES.length + " مدينة، الطريقة " + P.METHOD + "، المعايرة " + P.TUNE);
+          '
+
+      - name: بناء تجريبي (لا يُرفع)
+        env:
+          PRAYER_OUT: ${{ runner.temp }}/prayer
+        run: |
+          node .github/scripts/prayer.mjs
+          echo "### عينة: دمشق، الشهر الحالي" >> "$GITHUB_STEP_SUMMARY"
+          f=$(ls "$PRAYER_OUT/damascus" | sort | sed -n 2p)
+          echo "$f — $(ls "$PRAYER_OUT"/*/ | grep -c json) ملفاً، $(du -sh "$PRAYER_OUT" | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          node -e 'const j=require(process.argv[1]);const d=j.days[0];console.log("اليوم الأول:",JSON.stringify(d))' "$PRAYER_OUT/damascus/$f" >> "$GITHUB_STEP_SUMMARY"
+          # في السجل أيضاً: يوم اليوم لدمشق، للمقارنة بالصفحة الحية
+          node -e 'const t=new Date(Date.now()+3*3600e3),y=t.getUTCFullYear(),m=t.getUTCMonth()+1,d=t.getUTCDate();const j=require(process.argv[1]+"/damascus/"+y+"-"+String(m).padStart(2,"0")+".json");console.log("دمشق اليوم:",JSON.stringify(j.days[d-1]))' "$PRAYER_OUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prayer-preview
+          path: ${{ runner.temp }}/prayer
+          retention-days: 3
