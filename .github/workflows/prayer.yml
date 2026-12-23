@@ -59,8 +59,9 @@ jobs:
           exit 1
 
   check:
-    # طلبات الدمج: الإعدادات في prayer.mjs تطابق prayer-times.js، ثم بناء تجريبي كامل لا يُرفع
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # طلبات الدمج في المستودع الخاص وحده (في العام prayer-times.js مضغوط فلا تصلح المطابقة):
+    # الإعدادات في prayer.mjs تطابق prayer-times.js، ثم بناء تجريبي كامل لا يُرفع
+    if: github.event_name == 'pull_request' && github.repository != 'Syria24News/s24news-assets' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
