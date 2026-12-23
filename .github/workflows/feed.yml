@@ -34,12 +34,19 @@ jobs:
       - name: بناء feed.xml من خلاصة بلوجر
         run: node .github/scripts/feed.mjs
 
+      # الخريطة الحية (23 ديسمبر 2026): map.json من الخلاصة نفسها، .github/scripts/map.mjs.
+      # فشلها لا يوقف الخلاصة، ويبقى map.json القديم (والخريطة تقرأ الخلاصة مباشرة إن غاب).
+      - name: بناء map.json (الخريطة الحية)
+        continue-on-error: true
+        run: node .github/scripts/map.mjs
+
       - name: حفظ الملف في المستودع
         run: |
           git config user.name  "s24-feed-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add feed.xml feed-cache.json
           [ -f galleries.json ] && git add galleries.json
+          [ -f map.json ] && git add map.json
           if git diff --cached --quiet; then echo "لا تغيير"; exit 0; fi
           git commit -m "خلاصة RSS: تحديث آلي"
           for i in 1 2 3; do
