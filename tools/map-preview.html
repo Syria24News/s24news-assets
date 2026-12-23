@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><script>if(location.hostname!=="syria24news.github.io"){document.documentElement.remove();throw new Error("S24: this page only runs on syria24news.github.io")}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>معاينة الخريطة الحية — سوريا 24</title>
+
+<link rel="stylesheet" href="../maps.css">
+<style>:root{--sy-green: #77bd1d;--bg-card: #fff;--text-main: #111;--text-sec: #666;--border-color: #e0e0e0;--hover-bg: #f0f0f0}[data-theme=dark]{--bg-card: #1e1e1e;--text-main: #eee;--text-sec: #aaa;--border-color: #333;--hover-bg: #2a2a2a}body{margin:0;background:var(--bg-card);color:var(--text-main);font-family:Readex Pro,Tahoma,sans-serif}.wrap{max-width:1000px;margin:0 auto;padding:0 12px 40px}nav{display:flex;gap:12px;padding:12px 0 0;font-size:14px}nav a{color:var(--sy-green)}.post-outer{display:block}</style>
+</head>
+<body>
+<div class="wrap">
+  <nav><a href="?map=syria">خريطة سوريا</a><a href="?map=world">خريطة العالم</a><a href="#dark" onclick="setTimeout(function(){location.reload()},0)">ليلي</a><a href="#" onclick="setTimeout(function(){location.reload()},0)">نهاري</a></nav>
+  <div class="post-outer"><div class="s24map" id="m" data-feed="https://www.syria24.news"></div></div>
+</div>
+<script>document.getElementById("m").setAttribute("data-map",/[?&]map=world/.test(location.search)?"world":"syria"),location.hash==="#dark"&&document.documentElement.setAttribute("data-theme","dark");</script>
+<script src="../maps.js"></script>
+</body>
+</html>
