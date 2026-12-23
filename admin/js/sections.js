@@ -163,7 +163,8 @@ import{db as jt,$ as a,esc as u,clean as S,fmtDate as St,toast as O,errText as E
             <div class="field">
               <span>أزرار رأس القسم (اختياري)</span>
               <span class="hint">كل سطر زر واحد: اسم التسمية كما في بلوغر (مثل <code>*L</code> أو <code>دمشق</code>)،
-                أو <code>الاسم = النص الظاهر</code>. بلا مجموعات = تبقى أزرار القالب كما هي.</span>
+                أو <code>الاسم = النص الظاهر</code>.
+                ولفتح صفحة من الموقع: <code>/p/emergency.html = أرقام الطوارئ</code>. بلا مجموعات = تبقى أزرار القالب كما هي.</span>
               <div id="scBtnGroups" style="display:flex;flex-direction:column;gap:10px"></div>
               <div><button class="btn btn-sm" id="scBtnAdd" type="button">+ مجموعة أزرار</button></div>
             </div>

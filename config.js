@@ -135,7 +135,8 @@ window.S24_PLACES = window.S24_PLACES || {
   // v2 (15 ديسمبر 2026): الكاش صار يحفظ places أيضاً؛ تغيير المفتاح يجلب المستند من جديد مرة واحدة لكل زائر
   // v3 (15 ديسمبر 2026): ويحفظ priority (سلّم الأولويات) أيضاً
   // v4 (15 ديسمبر 2026): ويحفظ hidden (الوسوم المخفية بالاسم، تقرؤها misc.js) أيضاً
-  var KEY = 's24_sections_v4', TTL = 6 * 60 * 60 * 1000;
+  // v5 (23 ديسمبر 2026): أزرار الرأس تقبل روابط صفحات (/p/…)؛ المفتاح الجديد يجلبها لكل زائر فوراً بدل انتظار 6 ساعات
+  var KEY = 's24_sections_v5', TTL = 6 * 60 * 60 * 1000;
   var DOC = 'https://firestore.googleapis.com/v1/projects/s24n-views/databases/(default)/documents/site_settings/sections';
   function col(c) { c = String(c || ''); return /^#[0-9a-fA-F]{6}$/.test(c) ? '--sy-none, ' + c : c; }
   // فك قيم Firestore REST إلى قيم عادية (نسخة صغيرة مستقلة: utils.js قد لا يكون حُمِّل بعد)
