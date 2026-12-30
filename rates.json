@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "updated": "2026-12-29T16:06:47.362Z",
+  "updated": "2026-12-30T06:11:16.155Z",
   "source": {
     "market": "sptoday",
     "gold": "sptoday"
@@ -9,52 +9,52 @@
     "USD": {
       "buy": 142,
       "sell": 143,
-      "chg": 0.35
+      "chg": 0
     },
     "EUR": {
       "buy": 150.9,
       "sell": 153.2,
-      "chg": 0.39
+      "chg": 0
     },
     "TRY": {
       "buy": 2.73,
       "sell": 2.77,
-      "chg": 0.36
+      "chg": 0
     },
     "SAR": {
       "buy": 37.47,
       "sell": 38.12,
-      "chg": 0.37
+      "chg": 0
     },
     "AED": {
       "buy": 38.28,
       "sell": 38.94,
-      "chg": 0.36
+      "chg": 0
     },
     "EGP": {
       "buy": 2.61,
       "sell": 2.66,
-      "chg": 0.38
+      "chg": 0
     }
   },
   "official": {
     "USD": {
       "buy": 137.5,
       "sell": 138.5,
-      "date": "2026-12-28",
+      "date": "2026-12-29",
       "src": "cb"
     }
   },
   "compare": {
     "un": {
       "rate": 134.5,
-      "date": "2026-12-15"
+      "date": "2026-12-31"
     }
   },
   "gold": {
     "14": {
-      "buy": 9489,
-      "sell": 9631
+      "buy": 9498,
+      "sell": 9640
     },
     "18": {
       "buy": 12300,
@@ -69,5 +69,5 @@
       "sell": 17000
     }
   },
-  "ounceUsd": 3563.3
+  "ounceUsd": 3566.64
 }
