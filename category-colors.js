@@ -225,12 +225,14 @@ document.addEventListener("DOMContentLoaded", function() {
     const fetchCategoryPost = (labelName, colorCode, index) => {
         const cleanLabel = labelName.trim();
         const displayLabel = cleanLabel.startsWith('#') ? cleanLabel.substring(1) : cleanLabel;
-        const feedUrl = '/feeds/posts/summary/-/' + encodeURIComponent(cleanLabel) + '?alt=json&max-results=1';
+        // 3 لا 1: يُتخطّى «شورت فيديو وحده» إن كان الأحدث (1 يناير 2027)
+        const feedUrl = '/feeds/posts/summary/-/' + encodeURIComponent(cleanLabel) + '?alt=json&max-results=3';
         const categoryUrl = '/search/label/' + encodeURIComponent(cleanLabel);
 
         fetch(feedUrl)
             .then(response => response.json())
             .then(data => {
+                if (data.feed && data.feed.entry) data.feed.entry = data.feed.entry.filter(e => !(window.S24IsVideoShort && window.S24IsVideoShort(e)));
                 if (data.feed && data.feed.entry && data.feed.entry.length > 0) {
                     const entry = data.feed.entry[0];
                     const title = entry.title.$t;

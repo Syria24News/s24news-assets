@@ -226,6 +226,66 @@ window.S24TagName = function (code, place) {
 // الأسماء الكاملة متاحة فوراً لكل الأسكريبتات (قائمة الأقسام في category-colors.js تستخدمها)
 window.labelMap = window.S24TagNames('full');
 
+/* ============ 2-ب) «شورت فيديو وحده» (1 يناير 2027، بطلب حسان) ============
+   الشورت نوعان، وكلاهما بالوسم *SH:
+   1) شورت له مقالة (نص مكتوب): مقالة عادية في كل مكان + في «مقاطع قصيرة» وشريط Play، لا في «فيديوهات».
+   2) شورت فيديو وحده (صورة + فيديو بلا نص): في «مقاطع قصيرة» وشريط Play فقط، ولا تُفتح مقالته أبداً
+      (رابطه يحوَّل إلى مشغّل الشورتس /p/shorts.html?id=…).
+   التفريق تلقائي من النص: أقل من 60 حرفاً (بعد حذف الصور والفيديو والمسافات وتذييل الخلاصة) = فيديو وحده.
+   كل قائمة أخبار تتخطى النوع الثاني بـ S24IsVideoShort(entry). */
+window.S24_SHORT_LABEL = '*SH';
+// غلاف بديل لشورت بلا صورة: بطاقة خضراء داكنة عليها شعار سوريا 24 (بدل الرمادي)
+window.S24_SHORT_NO_COVER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 640'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231d4d23'/%3E%3Cstop offset='1' stop-color='%230c2410'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='360' height='640' fill='url(%23g)'/%3E%3Crect x='110' y='230' width='140' height='118' fill='%237cc42a'/%3E%3Ctext x='180' y='326' font-family='Arial,Helvetica,sans-serif' font-size='96' font-weight='900' fill='%23fff' text-anchor='middle'%3E24%3C/text%3E%3Crect x='110' y='348' width='140' height='42' fill='%23000'/%3E%3Ctext x='180' y='380' font-family='Arial,Helvetica,sans-serif' font-size='28' font-weight='700' fill='%23fff' text-anchor='middle' letter-spacing='2'%3ESYRIA%3C/text%3E%3C/svg%3E";
+window.S24_SHORT_TEXT_MIN = 60;
+window.S24IsBlankShortText = function (raw) {
+  var t = String(raw || '')
+    .replace(/<div[^>]*blogger-post-footer[\s\S]*?<\/div>/gi, ' ')
+    .replace(/<(script|style|iframe|video|noscript)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;|\u00a0/gi, ' ')
+    .replace(/&[a-z0-9#]+;/gi, ' ')
+    .replace(/هذا الخبر نُ?شر أولاً? عبر منصة سوريا 24/g, ' ')
+    .replace(/\s+/g, '');
+  return t.length < window.S24_SHORT_TEXT_MIN;
+};
+window.S24HasShortLabel = function (entry) {
+  return !!entry && (entry.category || []).some(function (c) { return c.term === window.S24_SHORT_LABEL; });
+};
+window.S24IsVideoShort = function (entry) {
+  if (!window.S24HasShortLabel(entry)) return false;
+  var raw = (entry.summary && entry.summary.$t) || (entry.content && entry.content.$t) || '';
+  return window.S24IsBlankShortText(raw);
+};
+// رابط المشغّل لمنشور من الخلاصة ('' إن تعذّر)
+window.S24ShortPlayerUrl = function (entry) {
+  var m = ((entry && entry.id && entry.id.$t) || '').match(/post-(\d+)/);
+  return m ? location.origin + '/p/shorts.html?id=' + m[1] : '';
+};
+// مسارات كل «شورت فيديو وحده» (للقوائم التي لا تقرأ الخلاصة: الأكثر قراءة، المحفوظات…)
+// خلاصة *SH صغيرة، وتُحفظ في الجلسة 10 دقائق
+window.S24VideoShortPaths = function () {
+  if (window.__s24VSP) return window.__s24VSP;
+  var KEY = 's24_video_short_paths_v1', TTL = 10 * 60 * 1000;
+  try {
+    var c = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    if (c && Date.now() - c.t < TTL) return (window.__s24VSP = Promise.resolve(new Set(c.p)));
+  } catch (e) {}
+  window.__s24VSP = fetch('/feeds/posts/summary/-/' + encodeURIComponent(window.S24_SHORT_LABEL) + '?alt=json&max-results=150')
+    .then(function (r) { return r.ok ? r.json() : {}; })
+    .then(function (d) {
+      var p = [];
+      ((d.feed && d.feed.entry) || []).forEach(function (e) {
+        if (!window.S24IsVideoShort(e)) return;
+        var alt = (e.link || []).filter(function (l) { return l.rel === 'alternate'; })[0];
+        if (alt) { try { p.push(new URL(alt.href).pathname); } catch (x) {} }
+      });
+      try { sessionStorage.setItem(KEY, JSON.stringify({ t: Date.now(), p: p })); } catch (e) {}
+      return new Set(p);
+    })
+    .catch(function () { return new Set(); });
+  return window.__s24VSP;
+};
+
 /* ============ 2-ج) رابط الأقسام بالعربية في شريط المتصفح (8 نوفمبر 2026) ============
    الرابط الحقيقي للقسم عند بلوغر هو /search/label/*S ولا يتغيّر. هذا الجزء:
    1) يبدّل اسم التبويب فوراً دون انتظار اكتمال بقية الملفات.
